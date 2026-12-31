@@ -1,0 +1,360 @@
+{
+  "id": "cmd-staff-claim-delete",
+  "name": "staff.claim.delete",
+  "description": "Deletes the target claim with its expenses and their receipts, while it is a draft or was sent back. One that was sent is taken back first; one that is approved or paid back is kept, since it says what the business owed.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "claim.delete",
+    "title": "Delete an expense claim",
+    "description": "Deletes the target claim with its expenses and their receipts, while it is a draft or was sent back. One that was sent is taken back first; one that is approved or paid back is kept, since it says what the business owed.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffClaim",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "expsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"claim\", op: \"eq\", value: id}, sort: [{field: \"date\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "exps",
+      "type": "records.query",
+      "title": "Its expenses",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let c = r; r == nil ? \"this claim is not there any more\" : !may \u0026\u0026 (me == \"\" || string(r.user ?? \"\") != me) ? \"only its person or a staff administrator does this\" : string(r.state) == \"sent\" ? \"take it back first\" : !(string(c.state) in [\"draft\", \"back\"]) ? \"an approved claim is kept\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(rows ?? [], ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "delete",
+      "type": "records.delete",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "expsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "expsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "exps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "delete",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "delete",
+        "pin": "then"
+      }
+    }
+  ]
+}

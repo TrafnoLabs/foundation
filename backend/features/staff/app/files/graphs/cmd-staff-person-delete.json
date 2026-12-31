@@ -102,6 +102,18 @@
       }
     },
     {
+      "id": "claims",
+      "type": "records.query",
+      "title": "Their claims",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
       "id": "why",
       "type": "data.expression",
       "position": {
@@ -110,7 +122,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "r == nil ? \"this person is not in the directory any more\" : len(used ?? []) \u003e 0 ? \"there is time off of theirs: say that they leave instead, so that it is kept\" : \"\""
+        "expr": "r == nil ? \"this person is not in the directory any more\" : len(used ?? []) + len(claims ?? []) \u003e 0 ? \"there is time off or a claim of theirs: say that they leave instead, so that it is kept\" : \"\""
       }
     },
     {
@@ -118,7 +130,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -208,6 +220,16 @@
     },
     {
       "from": {
+        "node": "usedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "state"
       },
@@ -224,6 +246,16 @@
       "to": {
         "node": "why",
         "pin": "used"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "claims"
       }
     },
     {

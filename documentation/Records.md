@@ -785,6 +785,7 @@ A query's `filter` takes two more things, everywhere a filter is taken (finds, l
   - **`about`** names the record the condition is about. When it is gone, or the caller may not read it, the query finds **nothing** and says why in `plan.problem`. Always give it: without it, *not in* a deleted group is everybody.
   - **`saved`** `{entity, id, field?}` narrows the records read by that record's own `where` and `filter` as they are now (a saved view), or, with `field`, by those of the record that relation of it names (the view a group follows). Gone, it is as `about`.
   - Conditions that name each other in a circle, or more than 4 deep, find nothing and say so too.
+- **A condition on a field people added that was since removed, or on a removed choice of one** (forge 57c), finds **nothing** and says so in `plan.problem`, at any depth, in `among` and in a saved view: left out, a view would list everything. Put back, it is answered again. A field the type never had is refused.
 - **`plan.problem`** is empty when the query was answered. A page shows it beside an empty list, since *nobody* and *not looked for* are different answers.
 - A live query with `among` is answered again when the values it takes change, debounced by `debounceMs`, and comes back by itself when a missing record does.
 - An index serves the condition as any `in`; `not` is checked on each record read. The caller needs `record.read` on the types named, and row rules apply to them.

@@ -1,0 +1,49 @@
+{
+  "id": "staffCategory",
+  "name": "Kind of expense",
+  "description": "What an expense of a claim is for, such as Travel, and the account it goes to in Billing. Everybody in the tenant but its guests reads it. Changed only by the app's commands (staff.category.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called",
+      "required": true
+    },
+    {
+      "id": "account",
+      "name": "Account in Billing",
+      "type": "text",
+      "description": "The number of Billing's expense account it counts as, such as 6300; empty to choose there"
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "bool",
+      "description": "No longer to be chosen"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.category.add",
+      "staff.category.update",
+      "staff.category.archive",
+      "staff.category.restore",
+      "staff.category.delete",
+      "staff.category.addUsual"
+    ]
+  },
+  "owner": "app:staff"
+}

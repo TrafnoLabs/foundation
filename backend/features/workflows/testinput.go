@@ -10,6 +10,7 @@ package workflows
 type TestCase struct {
 	Snapshot Snapshot `json:"snapshot"` // the draft, as a snapshot
 	Items    []any    `json:"items"`    // the items it runs on
+	Inputs   [][]any  `json:"inputs"`   // a Merge's, a list per branch
 	Steps    []any    `json:"steps"`    // the earlier steps' samples as wfStep-like records, for $node
 	Trigger  any      `json:"trigger"`  // the trigger's sample data, for $trigger
 	Problem  string   `json:"problem"`  // why it cannot be tested yet
@@ -21,82 +22,86 @@ type TestCase struct {
 // other step runs on the items its step before it last gave on the output
 // that leads here, and needs that step tested first (but the trigger).
 func TestInput(nodes, connections []any, node string) TestCase {
-	tc := TestCase{Items: []any{}, Steps: []any{}}
-	for _, v := range nodes {
-		m, ok := v.(map[string]any)
-		if !ok {
-			continue
-		}
-		n := Node{ID: str(m["_id"]), Name: str(m["name"]), Kind: str(m["kind"]), Action: str(m["action"])}
-		if n.Kind == "" {
-			n.Kind = "step"
-		}
-		n.Params, _ = m["params"].(map[string]any)
-		if f, ok := toFloat(m["retries"]); ok {
-			n.Retries = &f
-		}
-		tc.Snapshot.Nodes = append(tc.Snapshot.Nodes, n)
-	}
-	for _, v := range connections {
-		if m, ok := v.(map[string]any); ok {
-			c := Connection{From: str(m["from"]), To: str(m["to"])}
-			if f, ok := toFloat(m["output"]); ok {
-				c.Output = int(f)
-			}
-			tc.Snapshot.Connections = append(tc.Snapshot.Connections, c)
-		}
-	}
-	samples := map[string]any{}
-	for _, v := range nodes {
-		if m, ok := v.(map[string]any); ok {
-			samples[str(m["_id"])] = m["sample"]
-		}
-	}
+	tc := TestCase{Items: []any{}, Inputs: [][]any{}, Steps: []any{}}
+	var samples map[string]any
+	tc.Snapshot, samples = DraftSnapshot(nodes, connections)
+	g := graphOf(tc.Snapshot)
 	trigger, _ := tc.Snapshot.Trigger()
 	tc.Trigger = triggerData(trigger, samples[trigger.ID])
 
-	rows := Chain(nodes, connections)
-	byID := map[string]ChainRow{}
-	for _, r := range rows {
-		byID[r.ID] = r
-	}
-	row, ok := byID[node]
+	n, ok := g.at[node]
 	if !ok {
 		tc.Problem = "there is no step " + node
 		return tc
 	}
-	if row.Kind == "trigger" {
+	if n.Kind == "trigger" {
 		tc.Items = []any{tc.Trigger}
 		return tc
 	}
-	if row.After == "" {
+	if len(g.in[node]) == 0 {
 		tc.Problem = "nothing leads to this step yet, so it has nothing to run on"
 		return tc
 	}
-	prev := byID[row.After]
-	if prev.Kind == "trigger" {
-		tc.Items = []any{tc.Trigger}
-	} else {
-		items, tested := outputOf(samples[prev.ID], row.Output)
+	// a Merge runs on what every branch last gave, any other step on what
+	// the first of them that was tested did
+	untested := ""
+	for _, c := range g.in[node] {
+		prev := g.at[c.From]
+		items, tested := []any{tc.Trigger}, true
+		if prev.Kind != "trigger" {
+			items, tested = given(samples, c, g)
+		}
 		if !tested {
-			tc.Problem = "test " + nameOr(chainNode{name: prev.Name, kind: prev.Kind, action: prev.Action}) + " first: this step runs on what it gives"
-			return tc
+			if untested == "" {
+				untested = nameOf(prev)
+			}
+			continue
 		}
-		tc.Items = items
+		if prev.Action == StepLoop && c.Output == LoopEach {
+			size, _ := toFloat(prev.Params["size"])
+			items = items[:min(len(items), max(1, int(size)))]
+		}
+		if len(tc.Inputs) == 0 || n.Action == StepMerge {
+			tc.Items, tc.Inputs = append(tc.Items, items...), append(tc.Inputs, items)
+		}
 	}
-	// $node: every step before this one on its path, with what it last gave
-	for at := row.After; at != ""; at = byID[at].After {
-		r := byID[at]
-		if r.Kind == "trigger" || r.Name == "" {
+	if len(tc.Inputs) == 0 || n.Action == StepMerge && untested != "" {
+		tc.Items = []any{}
+		tc.Problem = "test " + untested + " first: this step runs on what it gives"
+		return tc
+	}
+	// $node: every step that may run before this one, with what it last gave
+	for _, id := range g.before(node) {
+		b := g.at[id]
+		if b.Kind == "trigger" || b.Name == "" || samples[id] == nil {
 			continue
 		}
-		out := samples[r.ID]
-		if out == nil {
-			continue
-		}
-		tc.Steps = append(tc.Steps, map[string]any{"name": r.Name, "output": out, "finishedAt": "0"})
+		tc.Steps = append(tc.Steps, map[string]any{"name": b.Name, "output": samples[id], "finishedAt": "0"})
 	}
 	return tc
+}
+
+// given is what a connection last carried in a test, and whether its step
+// was tested: for a loop's end, what the last steps of its rounds gave.
+func given(samples map[string]any, c Connection, g *graph) ([]any, bool) {
+	from := g.at[c.From]
+	if from.Action != StepLoop || c.Output != LoopDone {
+		return outputOf(samples[c.From], c.Output)
+	}
+	items, tested := []any{}, false
+	for _, id := range sortedKeys(g.follow(g.from(from.ID, LoopEach))) {
+		if len(g.out[id]) > 0 {
+			continue
+		}
+		lists, ok := samples[id].([]any)
+		tested = tested || ok
+		for _, l := range lists {
+			if xs, ok := l.([]any); ok {
+				items = append(items, xs...)
+			}
+		}
+	}
+	return items, tested
 }
 
 // triggerData is the trigger's sample data: its last test's first item,

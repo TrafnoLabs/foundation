@@ -200,10 +200,31 @@ func fieldOf(e records.EntityType, id string) (records.Field, error) {
 		return f, nil
 	}
 	f, _, ok := e.FieldByID(id)
+	if ok && f.Hidden && f.Own != nil {
+		return f, log.Code("filter_field_removed").Errorf("the field %q was removed", f.Name)
+	}
 	if !ok || f.Hidden {
 		return f, log.Code("bad_filter").Errorf("%s has no field %q", e.Name, id)
 	}
 	return f, nil
+}
+
+// removedChoice tells whether a value asked of a field people added is a
+// choice it no longer offers.
+func removedChoice(f records.Field, v json.RawMessage) bool {
+	if f.Own == nil || f.Type != "enum" && f.Type != "multiEnum" {
+		return false
+	}
+	var ids []string
+	var id string
+	if json.Unmarshal(v, &id) == nil {
+		ids = []string{id}
+	} else {
+		_ = json.Unmarshal(v, &ids)
+	}
+	return slices.ContainsFunc(ids, func(id string) bool {
+		return id != "" && !slices.ContainsFunc(f.Options, func(o records.Option) bool { return o.ID == id || strings.EqualFold(o.Name, strings.TrimSpace(id)) })
+	})
 }
 
 func compile(e records.EntityType, f Filter) (node, error) {
@@ -265,6 +286,9 @@ func compile(e records.EntityType, f Filter) (node, error) {
 	}
 	bad := func(format string, a ...any) (node, error) {
 		return node{}, log.Code("bad_filter").Errorf("%s %s: %s", f.Field, c.op, fmt.Sprintf(format, a...))
+	}
+	if removedChoice(field, f.Value) {
+		return node{}, log.Code("filter_field_removed").Errorf("a choice asked for of the field %q was removed", field.Name)
 	}
 	item, many := records.ItemOf(field)
 	check := func(f records.Field, v json.RawMessage) (json.RawMessage, error) {
@@ -454,6 +478,11 @@ func prepare(args features.ServiceArgs, d Deps, q Query) (*planned, error) {
 		var f Filter
 		if f, p.problem, err = q.Filter.answerable(args, d); err != nil {
 			return nil, err
+		}
+		// A field people added, or a choice of one, may be removed while a
+		// saved view still asks for it (forge 57c)
+		if _, err := compile(e, f); isRemoved(err) {
+			f, p.problem = matchesNothing, "a condition cannot be asked: "+err.Error()
 		}
 		and = append(and, f)
 	}

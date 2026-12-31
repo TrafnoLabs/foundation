@@ -1,0 +1,216 @@
+{
+  "id": "cmd-staff-category-addUsual",
+  "name": "staff.category.addUsual",
+  "description": "Adds kinds of expense to start from and change, when there are none: Travel, Meals, Software, Office and Other, with the accounts a new set of books in Billing has for them. The target is any new id.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "category.addUsual",
+    "title": "Add the usual kinds of expense",
+    "description": "Adds kinds of expense to start from and change, when there are none: Travel, Meals, Software, Office and Other, with the accounts a new set of books in Billing has for them. The target is any new id.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffCategory",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "The kinds of expense",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(cats ?? []) \u003e 0 ? \"there are kinds of expense already\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{id: \"travel\", values: {name: \"Travel\", account: \"6300\"}}, {id: \"meals\", values: {name: \"Meals\", account: \"6400\"}}, {id: \"software\", values: {name: \"Software\", account: \"6100\"}}, {id: \"office\", values: {name: \"Office\", account: \"6200\"}}, {id: \"other\", values: {name: \"Other\", account: \"6900\"}}]"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    }
+  ]
+}

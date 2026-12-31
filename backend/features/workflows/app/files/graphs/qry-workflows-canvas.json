@@ -1,0 +1,173 @@
+{
+  "id": "qry-workflows-canvas",
+  "name": "canvas",
+  "description": "A workflow's draft as the canvas draws it, live: Workflow canvas over its wfNode and wfConnection records, running again when they change. params {workflow}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:workflows",
+  "spec": {
+    "query": "canvas",
+    "title": "A workflow's canvas",
+    "description": "A workflow's draft as the canvas draws it, live: {nodes: [{id, name, kind, action, icon, position: {x, y}, placed, in, outs: [{output, name, label}], problems, unreached}], edges: [{id, from, output, to, input}], problems: [{node, message}]}. params {workflow: the workflow's id}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "workflow": {
+          "type": "string",
+          "description": "The workflow's id"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "workflow",
+            "name": "workflow",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: string(workflow ?? \"\") == \"\" ? \"-\" : string(workflow)}, limit: 1000}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "conns",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "canvas",
+      "type": "workflows.canvas",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "{nodes, edges, problems}"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "workflow"
+      },
+      "to": {
+        "node": "q",
+        "pin": "workflow"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "canvas",
+        "pin": "nodes"
+      }
+    },
+    {
+      "from": {
+        "node": "conns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "canvas",
+        "pin": "connections"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "canvas",
+        "pin": "canvas"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

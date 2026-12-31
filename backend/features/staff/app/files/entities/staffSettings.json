@@ -1,0 +1,23 @@
+{
+  "id": "staffSettings",
+  "name": "Staff settings",
+  "description": "How the business keeps expense claims: one record, with the currency they are in. Changed only by staff.settings.set.",
+  "titleField": "currency",
+  "fields": [
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "The three letters of the currency claims are in, such as usd"
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.settings.set"
+    ]
+  },
+  "owner": "app:staff"
+}

@@ -1,14 +1,14 @@
 {
   "id": "qry-staff-myDay",
   "name": "myDay",
-  "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+  "description": "The time off and expense claims that wait for the caller as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:staff",
   "spec": {
     "query": "myDay",
     "title": "To approve",
-    "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+    "description": "The time off and expense claims that wait for the caller as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
     "params": {
       "type": "object",
       "properties": {
@@ -69,6 +69,17 @@
       }
     },
     {
+      "id": "claims",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "staff.claimsToDecide"
+      }
+    },
+    {
       "id": "out",
       "type": "data.expression",
       "position": {
@@ -77,7 +88,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{items: map(filter(w?.timeOff ?? [], #.toMe), ({id: #.id, title: #.personName + \" asks for time off\", due: \"\", detail: #.kind + \", \" + date(#.start).Format(\"January 2\") + (#.start == #.end ? \"\" : \" to \" + date(#.end).Format(\"January 2\")), link: \"workbench:staffTimeOff/\" + #.id}))}"
+        "expr": "{items: concat(map(filter(w?.timeOff ?? [], #.toMe), ({id: #.id, title: #.personName + \" asks for time off\", due: \"\", detail: #.kind + \", \" + date(#.start).Format(\"January 2\") + (#.start == #.end ? \"\" : \" to \" + date(#.end).Format(\"January 2\")), link: \"workbench:staffTimeOff/\" + #.id})), map(filter(c?.claims ?? [], #.toMe), ({id: #.id, title: #.personName + \" claims expenses\", due: \"\", detail: #.title + \", \" + #.total + \" \" + upper(string(c.currency)), link: \"workbench:staffClaim/\" + #.id})), let n = len(c?.toPay ?? []); n == 0 ? [] : [{id: \"toPay\", title: n == 1 ? \"1 claim to pay back\" : string(n) + \" claims to pay back\", due: \"\", detail: join(uniq(map(c.toPay, #.personName)), \", \"), link: \"workbench:staff/expenses\"}])}"
       }
     },
     {
@@ -110,12 +121,32 @@
     },
     {
       "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
         "node": "wait",
         "pin": "data"
       },
       "to": {
         "node": "out",
         "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "c"
       }
     },
     {

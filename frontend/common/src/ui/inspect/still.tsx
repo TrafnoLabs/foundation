@@ -6,7 +6,7 @@ import { Box } from '@mui/material'
 import type { ComponentType } from 'react'
 import type { RendererContribution, RendererProps } from '../points.ts'
 
-const ACTS = new Set(['app.menu', 'app.panels', 'app.preview', 'chat.attach', 'chat.book', 'chat.composer', 'connection.form', 'feedback.action', 'feedback.crm', 'feedback.status', 'feedback.triage', 'form.fill', 'guide.lesson', 'mail.caution', 'mail.devices', 'mail.moves', 'mui.fileDrop', 'people.card'])
+const ACTS = new Set(['app.menu', 'app.panels', 'app.preview', 'chat.attach', 'chat.book', 'chat.composer', 'connection.form', 'feedback.action', 'feedback.crm', 'feedback.status', 'feedback.ticket', 'feedback.triage', 'form.fill', 'guide.lesson', 'mail.caution', 'mail.devices', 'mail.moves', 'mui.fileDrop', 'people.card'])
 
 const made = new Map<string, RendererContribution>()
 

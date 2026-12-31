@@ -1,0 +1,564 @@
+{
+  "id": "staff-receiptRead",
+  "name": "Read the receipt of an expense",
+  "description": "The job reading one receipt, as the app, with Billing's reader (billing-readReceipt): it fills in the day, whom was paid and the amount where its person typed none. One nobody can read, or in another currency, says so, and its person types it. A model that does not answer is asked again a few times.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "expense",
+            "type": "string"
+          },
+          {
+            "id": "reads",
+            "type": "number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "The expense",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "goes",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.receipt != nil \u0026\u0026 string(r.reading ?? \"\") == \"reading\" \u0026\u0026 int(r.reads ?? 1) == int(reads ?? 1)"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Still to be read?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "title": "The currency",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffSettings"
+      }
+    },
+    {
+      "id": "currency",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.currency ?? \"\") == \"\" ? \"usd\" : string(s.currency)"
+      }
+    },
+    {
+      "id": "ref",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(r?.receipt?.id ?? \"\"), heldBy: {entity: \"staffExpense\", record: string(id), field: \"receipt\"}}"
+      }
+    },
+    {
+      "id": "read",
+      "type": "flow.callGraph",
+      "title": "Read it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-readReceipt",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "file",
+            "type": "json"
+          },
+          {
+            "id": "currency",
+            "type": "string"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "read",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "problem",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "mute",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(e ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "muteIf",
+      "type": "flow.branch",
+      "title": "Did the model answer?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(n ?? 1) \u003c 4"
+      }
+    },
+    {
+      "id": "moreIf",
+      "type": "flow.branch",
+      "title": "Ask it again?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "later",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the receipt could not be read yet: \" + string(e ?? \"\")"
+      }
+    },
+    {
+      "id": "retry",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = v0 ?? {}; let bad = string(problem ?? \"\") != \"\" ? string(problem) : string(e ?? \"\") != \"\" || v0 == nil ? \"The receipt could not be read now. Read it again later, or type what it says.\" : \"\"; let far = v.foreign == true; bad != \"\" ? {reads: reads, failed: true, notes: [bad]} : {reads: reads, date: string(v.date ?? \"\"), vendor: string(v.vendor ?? \"\"), amount: far ? \"\" : string(v.total ?? \"\"), notes: concat(map(v.notes ?? [], string(#)), far ? [\"It is in \" + upper(string(v.currency)) + \": type what it cost in \" + upper(currency) + \".\"] : [])}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "staff.expense.setRead"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "goes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "currency",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ref",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "mute",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "mute",
+        "pin": "value"
+      },
+      "to": {
+        "node": "muteIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "more",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "later",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "later",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "args",
+        "pin": "v0"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "args",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "args",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "args",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "muteIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "muteIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "moreIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "moreIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "muteIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-callPrep",
   "name": "Prepare for a call",
-  "description": "What to know before calling a company, as the caller: what it does (its researched summary, offerings, headquarters and founding year, with the page each came from), its news of the last 90 days with why each matters, and our history with it (its active deals and latest activities). Each comes back as a citable passage, so talking points drawn from them cite their source; nothing here is made up by a model.",
+  "description": "What to know before calling a company, as the caller: what it does (its researched summary, offerings, headquarters and founding year, and what it has in the fields the business added, with the page each came from), its news of the last 90 days with why each matters, and our history with it (its active deals and latest activities). Each comes back as a citable passage, so talking points drawn from them cite their source; nothing here is made up by a model.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -125,7 +125,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let c = co;\nlet cut = date(time).Add(duration(\"-2160h\")).Format(\"2006-01-02\");\nlet src = c?.researchSources ?? {};\nlet recent = filter(news ?? [], string(#?.date ?? \"\") == \"\" ? string(#?.foundAt ?? \"\") \u003e= cut : string(#.date) \u003e= cut);\nlet open = filter(deals ?? [], string(#?.state ?? \"active\") == \"active\" \u0026\u0026 string(#?._expanded?.stage?.category ?? \"open\") == \"open\");\nlet about = trim(string(c?.summary ?? \"\"));\nlet facts = filter([len(c?.offerings ?? []) \u003e 0 ? \"Offerings: \" + join(c.offerings, \", \") : \"\", string(c?.headquarters ?? \"\") != \"\" ? \"Headquarters: \" + c.headquarters : \"\", string(c?.founded ?? \"\") != \"\" ? \"Founded: \" + c.founded : \"\"], # != \"\");\nc == nil ? {error: \"there is no company \" + string(company)} :\n{company: string(c.name ?? \"\"), website: string(c?.website ?? \"\"), summary: about, offerings: c?.offerings ?? [], headquarters: string(c?.headquarters ?? \"\"), founded: string(c?.founded ?? \"\"),\n researchedAt: c?.researchedAt, researchState: string(c?.researchState ?? \"\"),\n news: map(recent, ({title: string(#.title), date: string(#?.date ?? \"\"), kind: string(#?.kind ?? \"\"), summary: string(#?.summary ?? \"\"), whyItMatters: string(#?.whyItMatters ?? \"\"), url: string(#.url)})),\n deals: map(open, ({id: string(#._id), name: string(#?.name ?? \"\"), amount: #?.amount, stage: string(#?._expanded?.stage?.name ?? \"\"), closeDate: string(#?.closeDate ?? \"\")})),\n activities: map(acts ?? [], ({type: string(#?.type ?? \"\"), subject: string(#?.subject ?? \"\"), at: string(#?.at ?? \"\")})),\n passages: flatten([\n   about == \"\" ? [] : [{id: \"co-\" + string(company), title: string(c.name ?? \"\") + \": what it does\", text: about + (len(facts) \u003e 0 ? \"\\n\" + join(facts, \"\\n\") : \"\"), link: string(src?.summary?.url ?? \"\") != \"\" ? string(src.summary.url) : \"workbench:crmCompany/\" + string(company), entity: \"crmCompany\", recordId: string(company)}],\n   map(recent, ({id: \"news-\" + string(#._id), title: string(#.title) + (string(#?.date ?? \"\") != \"\" ? \" (\" + string(#.date) + \")\" : \"\"), text: string(#?.summary ?? \"\") + (string(#?.whyItMatters ?? \"\") != \"\" ? \"\\nWhy it matters: \" + string(#.whyItMatters) : \"\"), link: string(#.url), entity: \"crmCompanyNews\", recordId: string(#._id)})),\n   map(open, ({id: \"deal-\" + string(#._id), title: \"Deal: \" + string(#?.name ?? \"\"), text: \"Stage \" + string(#?._expanded?.stage?.name ?? \"\") + (#?.amount != nil ? \", amount \" + string(#.amount) : \"\") + (string(#?.closeDate ?? \"\") != \"\" ? \", closing \" + string(#.closeDate) : \"\"), link: \"workbench:crmDeal/\" + string(#._id), entity: \"crmDeal\", recordId: string(#._id)}))]),\n summaryLine: \"Call prep for \" + string(c.name ?? \"\") + \": \" + string(len(recent)) + \" news items, \" + string(len(open)) + \" active deals\"}"
+        "expr": "let c = co;\nlet cut = date(time).Add(duration(\"-2160h\")).Format(\"2006-01-02\");\nlet src = c?.researchSources ?? {};\nlet recent = filter(news ?? [], string(#?.date ?? \"\") == \"\" ? string(#?.foundAt ?? \"\") >= cut : string(#.date) >= cut);\nlet open = filter(deals ?? [], string(#?.state ?? \"active\") == \"active\" && string(#?._expanded?.stage?.category ?? \"open\") == \"open\");\nlet about = trim(string(c?.summary ?? \"\"));\nlet facts = filter([len(c?.offerings ?? []) > 0 ? \"Offerings: \" + join(c.offerings, \", \") : \"\", string(c?.headquarters ?? \"\") != \"\" ? \"Headquarters: \" + c.headquarters : \"\", string(c?.founded ?? \"\") != \"\" ? \"Founded: \" + c.founded : \"\"], # != \"\");\nlet ours = c == nil ? [] : map(filter(own?.fields ?? [], c[#.id] != nil), { let f = #; let v = c[f.id]; let name = { of: f.options ?? [] }; string(f.name) + \": \" + (f.type == \"enum\" ? string(find(name.of, #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? join(map(v, { let o = #; string(find(name.of, #.id == o)?.name ?? o) }), \", \") : f.type == \"tags\" ? join(v, \", \") : f.type == \"bool\" ? (v == true ? \"yes\" : \"no\") : f.type == \"money\" && type(v) == \"map\" ? string(v.amount) + \" \" + string(v.currency) : string(v)) });\nc == nil ? {error: \"there is no company \" + string(company)} :\n{company: string(c.name ?? \"\"), website: string(c?.website ?? \"\"), summary: about, offerings: c?.offerings ?? [], headquarters: string(c?.headquarters ?? \"\"), founded: string(c?.founded ?? \"\"),\n researchedAt: c?.researchedAt, researchState: string(c?.researchState ?? \"\"),\n news: map(recent, ({title: string(#.title), date: string(#?.date ?? \"\"), kind: string(#?.kind ?? \"\"), summary: string(#?.summary ?? \"\"), whyItMatters: string(#?.whyItMatters ?? \"\"), url: string(#.url)})),\n deals: map(open, ({id: string(#._id), name: string(#?.name ?? \"\"), amount: #?.amount, stage: string(#?._expanded?.stage?.name ?? \"\"), closeDate: string(#?.closeDate ?? \"\")})),\n activities: map(acts ?? [], ({type: string(#?.type ?? \"\"), subject: string(#?.subject ?? \"\"), at: string(#?.at ?? \"\")})),\n passages: flatten([\n   about == \"\" && len(ours) == 0 ? [] : [{id: \"co-\" + string(company), title: string(c.name ?? \"\") + \": what it does\", text: trim(join(concat([about], facts, ours), \"\\n\")), link: string(src?.summary?.url ?? \"\") != \"\" ? string(src.summary.url) : \"workbench:crmCompany/\" + string(company), entity: \"crmCompany\", recordId: string(company)}],\n   map(recent, ({id: \"news-\" + string(#._id), title: string(#.title) + (string(#?.date ?? \"\") != \"\" ? \" (\" + string(#.date) + \")\" : \"\"), text: string(#?.summary ?? \"\") + (string(#?.whyItMatters ?? \"\") != \"\" ? \"\\nWhy it matters: \" + string(#.whyItMatters) : \"\"), link: string(#.url), entity: \"crmCompanyNews\", recordId: string(#._id)})),\n   map(open, ({id: \"deal-\" + string(#._id), title: \"Deal: \" + string(#?.name ?? \"\"), text: \"Stage \" + string(#?._expanded?.stage?.name ?? \"\") + (#?.amount != nil ? \", amount \" + string(#.amount) : \"\") + (string(#?.closeDate ?? \"\") != \"\" ? \", closing \" + string(#.closeDate) : \"\"), link: \"workbench:crmDeal/\" + string(#._id), entity: \"crmDeal\", recordId: string(#._id)}))]),\n summaryLine: \"Call prep for \" + string(c.name ?? \"\") + \": \" + string(len(recent)) + \" news items, \" + string(len(open)) + \" active deals\"}"
       }
     },
     {
@@ -326,6 +326,31 @@
           }
         ]
       }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\"}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 700
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      },
+      "title": "The business's own fields"
     }
   ],
   "edges": [
@@ -687,6 +712,26 @@
       "to": {
         "node": "ok",
         "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "prep",
+        "pin": "own"
       }
     }
   ]

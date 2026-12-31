@@ -1,0 +1,995 @@
+{
+  "id": "fn-staff-claimExpense",
+  "name": "Claim an expense",
+  "description": "Adds an expense to the caller's claim, or changes one, with staff.claim.add, staff.expense.add and staff.expense.update.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "claim",
+            "type": "string",
+            "description": "The claim to put it in, by id from staff.myClaims; the newest that is not sent when left out, or a new one",
+            "optional": true
+          },
+          {
+            "id": "title",
+            "type": "string",
+            "description": "A title, to start a new claim",
+            "optional": true
+          },
+          {
+            "id": "expense",
+            "type": "string",
+            "description": "The id of an expense to change, in place of a new one",
+            "optional": true
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "description": "The day it was paid, 2026-12-31",
+            "optional": true
+          },
+          {
+            "id": "vendor",
+            "type": "string",
+            "description": "Whom was paid",
+            "optional": true
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "What was paid in all, such as 24.90, in the currency staff.myClaims says",
+            "optional": true
+          },
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "What kind it is, by name or id, such as Travel",
+            "optional": true
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What it was for",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "mine",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.claims"
+      }
+    },
+    {
+      "id": "new1",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "new2",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "The kinds of expense",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let e = trim(string(exp ?? \"\")); let n = lower(trim(string(kind ?? \"\"))); let on = filter(cats ?? [], #.archived != true); let k = n == \"\" ? nil : (find(on, string(#._id) == trim(string(kind)) || lower(string(#.name)) == n) ?? find(on, lower(string(#.name)) contains n));\nlet open = filter(m?.claims ?? [], #.state in [\"draft\", \"back\"]); let c = trim(string(claim ?? \"\")); let t = trim(string(title ?? \"\")); let use = c != \"\" ? c : t == \"\" \u0026\u0026 len(open) \u003e 0 ? open[0].id : \"\";\n{problem: len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffExpense\" \u0026\u0026 string(#.id) == e || #.entity == \"staffClaim\" \u0026\u0026 string(#.id) == use) ? \"this run may only change the records it was started for\" : n != \"\" \u0026\u0026 k == nil ? \"say which kind of expense: \" + join(map(on, string(#.name)), \", \") : \"\",\n how: e != \"\" ? \"update\" : \"add\", starts: e == \"\" \u0026\u0026 use == \"\", claim: use == \"\" ? string(n1) : use, title: t == \"\" ? {} : {title: t}, id: e != \"\" ? e : string(n2),\n args: fromPairs(filter([[\"claim\", e != \"\" ? \"\" : use == \"\" ? string(n1) : use], [\"date\", day], [\"vendor\", vendor], [\"amount\", amount], [\"category\", k?._id], [\"note\", note]], #[1] != nil \u0026\u0026 string(#[1]) != \"\"))}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.claim"
+      }
+    },
+    {
+      "id": "titled",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.title"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:staffClaim/\" + d.claim"
+      }
+    },
+    {
+      "id": "starts",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.starts"
+      }
+    },
+    {
+      "id": "adds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"add\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "startIf",
+      "type": "flow.branch",
+      "title": "A new claim?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "start",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.claim.add"
+      }
+    },
+    {
+      "id": "addIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.expense.add"
+      }
+    },
+    {
+      "id": "update",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "staff.expense.update"
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "addNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "addOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "expense",
+            "type": "string"
+          },
+          {
+            "id": "claim",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens the claim"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "expense",
+            "type": "string"
+          },
+          {
+            "id": "claim",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens the claim"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "d",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "d",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "d",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "data"
+      },
+      "to": {
+        "node": "d",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "d",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "d",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "new1",
+        "pin": "id"
+      },
+      "to": {
+        "node": "d",
+        "pin": "n1"
+      }
+    },
+    {
+      "from": {
+        "node": "new2",
+        "pin": "id"
+      },
+      "to": {
+        "node": "d",
+        "pin": "n2"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "d",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "vendor"
+      },
+      "to": {
+        "node": "d",
+        "pin": "vendor"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "d",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "note"
+      },
+      "to": {
+        "node": "d",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "titled",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "starts",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adds",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "starts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "startIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "titled",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "adds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "startIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "startIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "start",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "addIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "startIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "addIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "message"
+      },
+      "to": {
+        "node": "startNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "startNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "expense"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "message"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "expense"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "then"
+      }
+    }
+  ]
+}

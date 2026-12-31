@@ -1,0 +1,1146 @@
+{
+  "id": "staff-claimBooks",
+  "name": "Put a claim into Billing",
+  "description": "The job, as the app: each expense of a claim that is paid back becomes a draft expense in Billing, its id made from the expense's, so that it is there once however often this runs; one that is there is left as it is. When the claim is not paid back any more, those still drafts are deleted. Where Billing has no accounts yet, it sets up Billing's usual ones first and goes on in a job after that. It goes by how the claim is now.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "claim",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim",
+      "type": "records.get",
+      "title": "The claim",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "expsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"claim\", op: \"eq\", value: id}, sort: [{field: \"date\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "exps",
+      "type": "records.query",
+      "title": "Its expenses",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "The kinds of expense",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "chartQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "chart",
+      "type": "records.query",
+      "title": "Billing's accounts",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingAccount",
+        "quiet": true
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.person ?? \"none\")"
+      }
+    },
+    {
+      "id": "person",
+      "type": "records.get",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "paid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(c?.state ?? \"\") == \"paid\""
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let kind = fromPairs(map(cats ?? [], [string(#._id), string(#.account ?? \"\")])); let good = map(filter(chart ?? [], string(#.type) == \"expense\" \u0026\u0026 #.active != false), string(#._id));\nmap(rows ?? [], let e = #; let acc = string(kind[string(e.category ?? \"\")] ?? \"\"); {id: \"staff-\" + string(e._id), file: e.receipt == nil ? nil : {id: string(e.receipt.id), heldBy: {entity: \"staffExpense\", record: string(e._id), field: \"receipt\"}}, args: fromPairs(filter([[\"date\", string(e.date ?? \"\")], [\"vendor\", string(e.vendor ?? \"\")], [\"amount\", string(e.amount ?? \"0\")], [\"category\", acc in good ? acc : \"\"], [\"memo\", string(p?.name ?? \"Somebody\") + \", \" + string(c?.title ?? \"\") + (string(e.note ?? \"\") == \"\" ? \"\" : \": \" + (len(string(e.note)) \u003e 300 ? string(e.note)[:300] : string(e.note)))]], #[1] != \"\"))})"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m?.id ?? \"none\")"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.get",
+      "title": "There already?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense",
+        "quiet": true
+      }
+    },
+    {
+      "id": "puts",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "paid \u0026\u0026 h == nil"
+      }
+    },
+    {
+      "id": "drops",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!paid \u0026\u0026 h != nil \u0026\u0026 string(h.status ?? \"\") == \"draft\""
+      }
+    },
+    {
+      "id": "putIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "dropIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "filed",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "m?.file != nil"
+      }
+    },
+    {
+      "id": "fileIf",
+      "type": "flow.branch",
+      "title": "With a receipt?",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "file",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "m?.file"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "receipt.keep",
+      "title": "A copy of the receipt for Billing",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "plain",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "m?.args ?? {}"
+      }
+    },
+    {
+      "id": "withFile",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "f == nil ? a : fromPairs(concat(toPairs(a), [[\"receipt\", f]]))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.expense.save"
+      }
+    },
+    {
+      "id": "saveNo",
+      "type": "jobs.fail",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "saveFile",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.expense.save"
+      }
+    },
+    {
+      "id": "saveFileNo",
+      "type": "jobs.fail",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "del",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"billingExpense\"}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
+      "id": "dropNo",
+      "type": "jobs.fail",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "bare",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "paid \u0026\u0026 len(chart ?? []) == 0"
+      }
+    },
+    {
+      "id": "bareIf",
+      "type": "flow.branch",
+      "title": "No accounts in Billing yet?",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "once",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!(string(id) endsWith \"-set\")"
+      }
+    },
+    {
+      "id": "onceIf",
+      "type": "flow.branch",
+      "title": "Not set up by this yet?",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "late",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Billing has no accounts yet\""
+      }
+    },
+    {
+      "id": "wait",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "setup",
+      "type": "flow.callGraph",
+      "title": "Billing's usual accounts",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "graph": "fn-billing-setup",
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "made",
+            "type": "number",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id) + \"-set\""
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{claim: string(c)}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "jobs.enqueue",
+      "title": "Then the expenses",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "graph": "staff-claimBooks"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "expsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "expsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "chartQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chart",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "exps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "list",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "list",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "id",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "paid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "puts",
+        "pin": "paid"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "record"
+      },
+      "to": {
+        "node": "puts",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "paid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drops",
+        "pin": "paid"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "record"
+      },
+      "to": {
+        "node": "drops",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "puts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "putIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "drops",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "filed",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "filed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "file",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "plain",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "plain",
+        "pin": "value"
+      },
+      "to": {
+        "node": "withFile",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "file"
+      },
+      "to": {
+        "node": "withFile",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plain",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "saveNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "saveNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveFile",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "withFile",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveFile",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "saveFile",
+        "pin": "message"
+      },
+      "to": {
+        "node": "saveFileNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "saveFile",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "saveFileNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "message"
+      },
+      "to": {
+        "node": "dropNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "paid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bare",
+        "pin": "paid"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "bare",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "bare",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bareIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "id"
+      },
+      "to": {
+        "node": "once",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "once",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onceIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "id"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bareIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bareIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "onceIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "onceIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setup",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "onceIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setup",
+        "pin": "then"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bareIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "putIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "putIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fileIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "saveFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "putIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "dropIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "dropIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "dropNo",
+        "pin": "then"
+      }
+    }
+  ]
+}
