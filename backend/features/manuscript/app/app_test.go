@@ -160,6 +160,7 @@ func TestDocument(t *testing.T) {
 		"manuscript-naming", "manuscript-nameMaker", // names an AI gives (forge 81b-4)
 		"manuscript-shareSend", "manuscript-shareNext", // a book in a channel (forge 81n-2)
 		"manuscript-replace",                              // words over a whole book (forge 81a-2)
+		"manuscript-moveNotes",                            // notes out of the text (forge 81a-7)
 		"fn-manuscript-setAi", "fn-manuscript-setFactual") // a person says it, never a model, so it is no tool (forge 81c-1)
 	slices.Sort(graphs)
 	slices.Sort(need)
