@@ -270,6 +270,11 @@ func samePart(typ string, published, draft json.RawMessage) bool {
 	if typ == entities.TargetType {
 		for _, def := range []map[string]any{was, now} {
 			fields, _ := def["fields"].([]any)
+			// The fields people added are not the app's (forge 57a)
+			fields = slices.DeleteFunc(fields, func(f any) bool { m, _ := f.(map[string]any); return m["own"] != nil })
+			if def["fields"] != nil {
+				def["fields"] = fields
+			}
 			for _, f := range fields {
 				if m, ok := f.(map[string]any); ok {
 					delete(m, "returns")

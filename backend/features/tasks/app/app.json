@@ -196,7 +196,7 @@
       "id": "manager",
       "title": "Tasks manager",
       "installer": true,
-      "description": "Sees and changes every project, its tasks and its people",
+      "description": "Sees and changes every project, its tasks, its own fields and its people",
       "actions": [
         "entity:tasksProject.*",
         "entity:tasksStatus.*",
@@ -205,6 +205,7 @@
         "entity:taskComment.*",
         "entity:taskLabel.*",
         "entity:tasksOutsider.*",
+        "entity:tasksProject.define",
         "entity:taskSyncLog.*"
       ]
     },
@@ -224,7 +225,7 @@
       "id": "projectAdmin",
       "title": "Project admin",
       "byApp": true,
-      "description": "Granted on one project by the app to its admins: changes the project, its people, statuses and labels, and every task, checklist and comment in it",
+      "description": "Granted on one project by the app to its admins: changes the project, its people, statuses, labels and own fields, and every task, checklist and comment in it",
       "actions": [
         "entity:tasksProject.read",
         "entity:tasksProject.update",
@@ -235,6 +236,7 @@
         "entity:taskComment.*",
         "entity:taskLabel.*",
         "entity:tasksOutsider.*",
+        "entity:tasksProject.define",
         "entity:taskSyncLog.read"
       ],
       "rowRules": {

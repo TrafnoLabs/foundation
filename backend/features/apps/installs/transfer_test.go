@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
 )
@@ -345,5 +346,28 @@ func TestCheckNamesWhatIsOutside(t *testing.T) {
 	resp := svc.Export(appservice.ExportArgs{ServiceArgs: args(), App: "tasks"})
 	if resp.Common.Code != 422 || !slices.ContainsFunc(resp.Problems, func(p live.Problem) bool { return strings.Contains(p.Message, "invoice") }) {
 		t.Errorf("export of an app outside itself: %d %+v", resp.Common.Code, resp.Problems)
+	}
+}
+
+// TestExportLeavesOutFieldsPeopleAdded (forge 57a): the document is the app,
+// not the fields people in the tenant added to its records, nor what they
+// typed into them, so it imports where nobody has them.
+func TestExportLeavesOutFieldsPeopleAdded(t *testing.T) {
+	f := setup(t)
+	f.exportable()
+	resp := f.export(1, false)
+	def := resp.Parts.Entities[0].Entity
+	def.Own = &records.OwnRule{Max: 5}
+	f.publishIn(1, "entity", "task", f.ok("entity.import", "task", map[string]any{"entity": def}).Seq)
+	f.ok("entity.own.addField", "task", map[string]any{"name": "Region", "type": "text"})
+	f.ok("record.update", "t1", map[string]any{"entity": "task", "set": map[string]any{"own_region": "North"}})
+	f.publish(f.ok("app.setInfo", "tasks", map[string]any{"description": "With fields of our own"}).Seq)
+	doc := f.export(1, true)
+	raw, _ := json.Marshal(doc)
+	if strings.Contains(string(raw), "own_region") || doc.Parts.Entities[0].Entity.Own == nil {
+		t.Errorf("the document has the field people added, or not that the type takes them: %+v", doc.Parts.Entities[0])
+	}
+	if r := f.service().Import(appservice.ImportArgs{ServiceArgs: in(3), Document: doc}); r.Common.Code >= 300 {
+		t.Errorf("import: %s %+v", r.Common.Message, r.Problems)
 	}
 }

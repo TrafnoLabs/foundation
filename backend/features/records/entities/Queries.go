@@ -82,7 +82,7 @@ func viewAt(raw json.RawMessage, published bool) (View, bool) {
 func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "entity.describe", Source: "records"}, Title: "An entity type",
-		Description: "An entity type's draft as it is edited: {entity: {id, name, description, owner, titleField, fields: [{id, name, type, required, hidden, …}], indexes, access, version}, rev, published, publishedRev, changed}. Removed fields are there with hidden: true. With published, its last published version instead. Changes with every entity.* command.",
+		Description: "An entity type's draft as it is edited: {entity: {id, name, description, owner, titleField, fields: [{id, name, type, required, hidden, …}], indexes, access, version}, rev, published, publishedRev, changed}. Removed fields are there with hidden: true. With published, its last published version instead, which also has the fields people added (own; in names the projects one belongs to, those the reader may see). Changes with every entity.* command.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The entity type's id"},"published":{"type":"boolean","description":"The last published version rather than the draft"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"task"}`)},
 		Action:      "records.read",
@@ -121,6 +121,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 				if !ok {
 					continue
 				}
+				nv.Entity = seen(f.Args(), deps(), nv.Entity)
 				v, found = nv, true
 				if started {
 					raw, _ := json.Marshal(v)

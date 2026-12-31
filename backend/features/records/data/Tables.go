@@ -545,9 +545,12 @@ func (t *Tables) rebuild(ctx context.Context, tenant uint64, e records.EntityTyp
 			return err
 		}
 		w := s.writer()
-		for i := 0; i < len(ids); i += 200 {
+		// SQLite takes 32766 values in a statement, which a type with many
+		// fields reaches before 200 rows (forge 57a)
+		size := max(1, min(200, 30000/len(w.columns)))
+		for i := 0; i < len(ids); i += size {
 			batch := []Record{}
-			for _, id := range ids[i:min(i+200, len(ids))] {
+			for _, id := range ids[i:min(i+size, len(ids))] {
 				batch = append(batch, recs[id])
 			}
 			if err := w.insert(tx, batch); err != nil {
