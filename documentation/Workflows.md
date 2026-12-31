@@ -147,5 +147,13 @@ What an automation decides by rules needs no model, so a chat can make it as a w
 - **Deleting**: `workflows.workflow.delete` (`{}`; the tool `workflows.delete {workflow}`) deletes the workflow, its trigger, steps and connections and cancels its runs still going, in one commit. Finished runs stay until the daily pruning. A sales sequence's workflow is refused, since the sequence is what is deleted. Its agent's roles stay on an agent nothing runs any more.
 - **Verified** by `go test ./features/workflows` (`TestPlanDraft`) and Forge's `TestWorkflowsMakeAndDelete` (`features/starter/crm`).
 
+## Changed in forge 30p: workflows on a task's status, assignee or due date
+
+- **`trigger.task`** takes `on` (`created`, `completed`, `moved`, `assigned`, `due`), `project` (any when empty), `status` (for `moved`: a status by its name, so one workflow works in every project; any when empty), and for `due` `days`, `when` (`before` or `after`), `at` and `zone`. `$trigger` is `{event, id, record, status, project, assigned}`.
+- **`workflows-onTask`** starts the first four on a change of a `taskItem`. **`workflows-onDue`** looks for the tasks whose day it is, once a day at each workflow's own time, and **`workflows-fireDue`** starts them. Both go through `fn-workflows-fire` with a key made of the task, the event and the date, so a workflow starts once for each date a task is given, whichever process looks, and a moved date needs nothing undone. Archived tasks and templates start nothing.
+- **Ready-made**: *Say when a task is ready to review*, *Remind people the day before a task is due*, *Make a late task urgent* and *Say when a task is done*. `workflows.templates` gives each template's `trigger`, so a page may offer only those about tasks, and `workflows.fromTemplate` takes a project.
+
+Verified by Forge's `TestWorkflowsOnTasks` and `TestWorkflowsTemplates` (`features/starter/crm`).
+
 ## Changed in forge 40j: imported deals
 *A deal is made* and *a deal moves* do not start for a deal an import has just made (`crmDeal.imported`). Moving it later does.
