@@ -1,7 +1,7 @@
 {
   "id": "support-onTicket",
   "name": "A ticket was opened",
-  "description": "When a ticket is opened without a CRM contact but with an email address, enqueues support-matchContact as the app, once per ticket, one at a time per address, so two tickets from one new address make one contact.",
+  "description": "When a ticket is opened, or comes out of Spam, without a CRM contact but with an email address, enqueues support-matchContact as the app, once per ticket, one at a time per address, so two tickets from one new address make one contact. One in Spam makes none.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:support",
@@ -16,7 +16,8 @@
       "config": {
         "entity": "supTicket",
         "events": [
-          "created"
+          "created",
+          "updated"
         ],
         "ownChanges": true
       }
@@ -30,7 +31,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(r?.contact ?? \"\") == \"\" \u0026\u0026 string(r?.requesterEmail ?? \"\") != \"\""
+        "expr": "string(r?.contact ?? \"\") == \"\" \u0026\u0026 string(r?.requesterEmail ?? \"\") != \"\" \u0026\u0026 !(r?.spam ?? false) \u0026\u0026 (event == \"created\" || (old?.spam ?? false))"
       }
     },
     {
@@ -188,6 +189,26 @@
       "to": {
         "node": "enqueue",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "go",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "go",
+        "pin": "event"
       }
     }
   ]
