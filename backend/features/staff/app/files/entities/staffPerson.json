@@ -1,0 +1,150 @@
+{
+  "id": "staffPerson",
+  "name": "Person",
+  "description": "Somebody who works here: their name, job title, team, managers, place and work contact, and their sign-in when they have one. Everybody in the tenant but its guests reads it, so it holds nothing private. Changed only by the app's commands (staff.person.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What people call them",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here; empty for somebody who has none"
+    },
+    {
+      "id": "jobTitle",
+      "name": "Job title",
+      "type": "text",
+      "description": "What they do here",
+      "searchable": true
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "type": "relation",
+      "description": "The team they are in",
+      "relation": {
+        "entity": "staffTeam"
+      }
+    },
+    {
+      "id": "manager",
+      "name": "Manager",
+      "type": "relation",
+      "description": "Whom they report to, who approves what they ask for",
+      "relation": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "alsoManagers",
+      "name": "Other managers",
+      "type": "relation",
+      "description": "Others they report to in part, who approve nothing",
+      "relation": {
+        "entity": "staffPerson",
+        "many": true
+      }
+    },
+    {
+      "id": "location",
+      "name": "Place",
+      "type": "text",
+      "description": "Where they work, such as an office, a city or from home"
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "How they work here",
+      "options": [
+        {
+          "id": "employee",
+          "name": "Employee"
+        },
+        {
+          "id": "contractor",
+          "name": "Contractor"
+        },
+        {
+          "id": "other",
+          "name": "Other"
+        }
+      ],
+      "default": "employee"
+    },
+    {
+      "id": "email",
+      "name": "Work email",
+      "type": "text",
+      "description": "Where colleagues write to them",
+      "searchable": true
+    },
+    {
+      "id": "phone",
+      "name": "Work phone",
+      "type": "text",
+      "description": "Where colleagues ring them"
+    },
+    {
+      "id": "starts",
+      "name": "First day",
+      "type": "date",
+      "description": "When they began, or will"
+    },
+    {
+      "id": "left",
+      "name": "Last day",
+      "type": "date",
+      "description": "The last day they work here; empty while no such day is set"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "name"
+      ]
+    },
+    {
+      "id": "byUser",
+      "fields": [
+        "user"
+      ]
+    },
+    {
+      "id": "byManager",
+      "fields": [
+        "manager"
+      ]
+    },
+    {
+      "id": "byTeam",
+      "fields": [
+        "team"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user && all(record._changed ?? [], # in ['email', 'phone', 'location'])",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.person.add",
+      "staff.person.update",
+      "staff.person.leave",
+      "staff.person.return",
+      "staff.person.delete",
+      "staff.person.addMembers",
+      "staff.team.delete"
+    ]
+  },
+  "owner": "app:staff"
+}
