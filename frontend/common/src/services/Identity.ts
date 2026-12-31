@@ -33,6 +33,20 @@ export interface Account {
   tenants: Tenant[]
   lostUntil?: string // somebody gets in without the second step then, unless it is stopped (forge 88l-6)
   asks?: number // questions waiting in Account › Tenants (forge 79a-1)
+  agreement?: Agreement // to be accepted before anything else (forge 88n)
+}
+
+// The server's license agreement; text is Markdown
+export interface Agreement {
+  version: number
+  title: string
+  text: string
+  hash: string
+}
+
+export interface AgreementResponse extends ResponseStatus {
+  agreement?: Agreement // none while the server has none
+  acceptedAt?: string
 }
 
 export interface StatusResponse extends ResponseStatus {
@@ -184,6 +198,16 @@ const secret = { capture: false }
 export const Identity = {
   async status(): Promise<StatusResponse> {
     return (await http.get<StatusResponse>('/identity/status', quiet)).data
+  },
+
+  // The license agreement, to read again, and when the person accepted it
+  async agreement(): Promise<AgreementResponse> {
+    return (await http.get<AgreementResponse>('/identity/agreement')).data
+  },
+
+  // Accepts the words shown; 409 agreement_changed when there are newer ones
+  async acceptAgreement({ version, hash }: Agreement): Promise<AgreementResponse> {
+    return (await http.post<AgreementResponse>('/identity/agreement/accept', { version, hash })).data
   },
 
   async setup(request: SetupRequest): Promise<SessionResponse> {
