@@ -19,8 +19,29 @@ import (
 const FormatCSVID = "records.formatCsv"
 
 // csvColumn is one column of Format CSV: the value at path (dotted, such as
-// answers.email) under the heading title.
-type csvColumn struct{ path, title string }
+// answers.email) under the heading title. options name a choice field's
+// values, id → name.
+type csvColumn struct {
+	path, title string
+	options     map[string]string
+}
+
+// named is a choice, or a list of them, by name; anything else as it is.
+func (c csvColumn) named(v any) any {
+	switch v := v.(type) {
+	case string:
+		if n, ok := c.options[v]; ok {
+			return n
+		}
+	case []any:
+		out := make([]any, len(v))
+		for i, x := range v {
+			out[i] = c.named(x)
+		}
+		return out
+	}
+	return v
+}
 
 // FormatCSV writes rows as CSV text: a header of the columns' titles, then a
 // line per row. Cells a spreadsheet would take as a formula (starting with =,
@@ -44,7 +65,7 @@ func FormatCSV(rows []any, columns []any, delimiter rune) (string, error) {
 		m, _ := r.(map[string]any)
 		line := make([]string, len(cols))
 		for i, c := range cols {
-			line[i] = csvSafe(csvCell(lookup(m, c.path)))
+			line[i] = csvSafe(csvCell(c.named(lookup(m, c.path))))
 		}
 		if err := w.Write(line); err != nil {
 			return "", err
@@ -54,14 +75,14 @@ func FormatCSV(rows []any, columns []any, delimiter rune) (string, error) {
 	return b.String(), w.Error()
 }
 
-// csvColumns reads the columns given ({id or field, title or name}, or a
-// path), else every key of the rows but bookkeeping ones (_…), sorted.
+// csvColumns reads the columns given ({id or field, title or name,
+// options?}, or a path), else every key of the rows but bookkeeping ones (_…), sorted.
 func csvColumns(rows []any, columns []any) []csvColumn {
 	var out []csvColumn
 	for _, c := range columns {
 		switch c := c.(type) {
 		case string:
-			out = append(out, csvColumn{c, c})
+			out = append(out, csvColumn{path: c, title: c})
 		case map[string]any:
 			path := firstString(c, "id", "field", "path")
 			if path == "" {
@@ -71,7 +92,18 @@ func csvColumns(rows []any, columns []any) []csvColumn {
 			if title == "" {
 				title = path
 			}
-			out = append(out, csvColumn{path, title})
+			col := csvColumn{path: path, title: title}
+			if opts, _ := c["options"].([]any); len(opts) > 0 {
+				col.options = map[string]string{}
+				for _, o := range opts {
+					if o, ok := o.(map[string]any); ok {
+						if id, name := firstString(o, "id"), firstString(o, "name"); id != "" && name != "" {
+							col.options[id] = name
+						}
+					}
+				}
+			}
+			out = append(out, col)
 		}
 	}
 	if len(columns) > 0 {
@@ -83,7 +115,7 @@ func csvColumns(rows []any, columns []any) []csvColumn {
 			for k := range m {
 				if !strings.HasPrefix(k, "_") && !seen[k] {
 					seen[k] = true
-					out = append(out, csvColumn{k, k})
+					out = append(out, csvColumn{path: k, title: k})
 				}
 			}
 		}
@@ -148,7 +180,7 @@ func csvCell(v any) string {
 		}
 		return strings.Join(parts, "; ")
 	case map[string]any:
-		if s := firstString(v, "name", "title", "_title"); s != "" {
+		if s := firstString(v, "name", "_title", "title"); s != "" {
 			return s
 		}
 	}
@@ -176,7 +208,7 @@ func csvSafe(s string) string {
 func contributeFormatCSV(reg *extensions.Registry) {
 	node(reg, 693, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: FormatCSVID}, Title: "Format CSV",
-		Description: "Writes rows (records, or any objects) as CSV text for an export: a header of the columns' titles, then a line per row. Columns are [{id, title}] (id a field or a dotted path such as answers.email) or plain paths; without them every key of the rows but _bookkeeping ones, sorted. " +
+		Description: "Writes rows (records, or any objects) as CSV text for an export: a header of the columns' titles, then a line per row. Columns are [{id, title}] (id a field or a dotted path such as answers.email) or plain paths, with options [{id, name}] for a choice field whose names are written in place of its ids; without them every key of the rows but _bookkeeping ones, sorted. " +
 			"Lists are joined by \"; \", yes/no as Yes and No, a file or related record by its name or title, other objects as JSON. A cell starting with =, +, -, @, a tab or a carriage return is prefixed with ' so a spreadsheet opening the file runs no formula; a plain number such as -12.50 stays one. Give the text to Download to save it.",
 		Example:  "Format CSV of the form's submissions with a column per question, then Download it as responses.csv",
 		Examples: cognition.ConfigExample(FormatCSVID, `{"delimiter":","}`),
@@ -186,7 +218,7 @@ func contributeFormatCSV(reg *extensions.Registry) {
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				{ID: "rows", Name: "Rows", Type: "json", Description: "The rows: records or objects"},
-				{ID: "columns", Name: "Columns", Type: "json", Optional: true, Description: "The columns in order: [{id, title}] or paths; every key when empty"},
+				{ID: "columns", Name: "Columns", Type: "json", Optional: true, Description: "The columns in order: [{id, title, options?}] or paths; every key when empty"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("text", "Text", "string", "The CSV text, with a header line"),

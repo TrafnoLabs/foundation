@@ -353,3 +353,45 @@ func within(a, b string) bool {
 	rest, ok := strings.CutPrefix(a, b)
 	return ok && (rest == "" || rest[0] == '.' || rest[0] == '[' || rest[0] == '/')
 }
+
+// Did is one operation somebody did to a part on an app's main, with who
+// did it and when.
+type Did struct {
+	Op
+	By      uint64 // the person, 0 for none
+	Agent   uint64 // the agent whose it was, if any
+	Actor   string // who sent it for the person, such as the chat
+	Request string
+	At      time.Time
+}
+
+// OnMain reads the operations done to one part on an app's main, in order,
+// without those taken back whole. What a merge or an update brought is no
+// operation and is left out: it is asked what people did there themselves.
+func OnMain(ctx context.Context, p Projections, tenant uint64, typ, id string) ([]Did, error) {
+	types := live.BranchableTypes(p.Registry())
+	for _, pr := range live.Projectors.All(p.Registry()) {
+		if !pr.Branchable || types[typ] != pr.ID {
+			continue
+		}
+		target := live.Target{Area: live.AreaDefinitions, Type: typ, ID: id}
+		_, ops, err := history(ctx, p, tenant, pr, target, live.Branch{})
+		if err != nil {
+			return nil, err
+		}
+		who := map[uint64]live.Event{}
+		err = p.History(ctx, tenant, target, func(e live.Event) bool {
+			if e.Op != nil {
+				who[e.Seq] = e
+			}
+			return true
+		})
+		out := make([]Did, 0, len(ops))
+		for _, d := range kept(ops) {
+			e := who[d.seq]
+			out = append(out, Did{Op: d.Op, By: e.UserID, Agent: e.AgentID, Actor: e.Actor, Request: d.request, At: e.Time})
+		}
+		return out, err
+	}
+	return nil, nil
+}

@@ -429,3 +429,6 @@ The sign-up page sends `gtm.signup.record` at each step ([SignUp.md](SignUp.md) 
 ## Changed in forge 099-125: *Go to market* in My day
 
 `gtm.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): the person's own content due by the end of tomorrow and still an idea or a draft, their posts held or failed, and sales emails that wait for their yes.
+
+## Changed in forge 40l: merged contacts
+`gtm.merge.follow` is what the CRM's merge calls for ([CRM.md](CRM.md) › *Built in forge 40l*): bookings, joins, enrollments, sequence mails and replies, sends, score events, sign-ups, touches and revenue name the one that was kept; the profiles become one, with the later stage and the scores together; a sequence the merged contact is in ends (*merged*). Consent is never loosened. A link in an old mail to the preference page of a merged contact opens that of the one kept. The app alone may change `gtmMrrMovement` and `gtmScoreEvent` for this.

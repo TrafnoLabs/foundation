@@ -46,6 +46,13 @@
       "action": "entity:cwClient.update",
       "title": "End a client",
       "description": "Ends the target client: status ended with today's date and, args.days later (30 when left out, 0 never), the clients-endGuests job takes the client's people out of its space as the sender; refused when it has ended already. clients.end sends it"
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-clients-merge-follow",
+      "action": "entity:cwClient.update",
+      "title": "Follow a merge",
+      "description": "Moves a client's company and its approvers from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
     }
   ],
   "queries": [
@@ -245,6 +252,18 @@
       "graph": "clients-onConnected",
       "title": "A client connected an account",
       "description": "When a client signs in an account asked of them (an approvals connect request turning connected), reads the account from the network and makes the client's waiting account active, as the app"
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves a client's company and its approvers to the one that was kept",
+      "graph": "clients-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves a client's company and its approvers to the one that was kept",
+      "graph": "clients-onCompanyMerged"
     }
   ],
   "requires": {

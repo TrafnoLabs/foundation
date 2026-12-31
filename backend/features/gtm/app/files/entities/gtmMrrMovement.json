@@ -125,10 +125,16 @@
       "fields": [
         "subscription"
       ]
+    },
+    {
+      "id": "by_company",
+      "fields": [
+        "company"
+      ]
     }
   ],
   "access": {
-    "update": "false",
+    "update": "principal.kind == 'app'",
     "delete": "false",
     "commands": [
       "gtm.mrr.apply"
