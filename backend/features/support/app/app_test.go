@@ -34,7 +34,7 @@ func TestDocument(t *testing.T) {
 			t.Errorf("entity %s has no file", e)
 		}
 	}
-	need := []string{}
+	need := []string{"fn-support-publishArticle"} // the button of the Support app's page, in Forge, calls it
 	for _, c := range m.Commands {
 		need = append(need, c.Graph)
 	}

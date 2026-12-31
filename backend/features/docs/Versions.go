@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
@@ -53,6 +54,52 @@ func (d Deps) Snapshot(args features.ServiceArgs, pageID string) (id, hash strin
 		return "", "", log.Wrap(err)
 	}
 	return ref.ID, hash, nil
+}
+
+// Copy is a page as somebody passes it on (forge 60k-1).
+type Copy struct {
+	File        records.FileRef
+	Title, Text string
+	Hash        string // the page's own, to see when it has changed since
+	Suggestions bool   // whether some were left out
+}
+
+// CopyPage keeps a page's document as it is now, suggestions left out, as a
+// file args' principal uploaded, for a record's file field; they must be
+// able to read the page.
+func (d Deps) CopyPage(args features.ServiceArgs, pageID string) (Copy, error) {
+	page, file, err := d.pageAndFile(args, pageID, "read")
+	if err != nil {
+		return Copy{}, err
+	}
+	if page["trashedAt"] != nil && page["trashedAt"] != "" {
+		return Copy{}, fmt.Errorf("the page is in the trash")
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return Copy{}, fmt.Errorf("the page's document cannot be read")
+	}
+	doc, err := prosemirror.Parse(raw)
+	if err != nil {
+		return Copy{}, fmt.Errorf("the page's document cannot be read")
+	}
+	if d.Files == nil {
+		return Copy{}, errors.New("copies are not kept here")
+	}
+	plain := prosemirror.RejectSuggestions(doc)
+	was, _ := json.Marshal(doc)
+	now, _ := json.Marshal(plain)
+	out, err := json.Marshal(prosemirror.File{Format: prosemirror.Format, Doc: plain})
+	if err != nil {
+		return Copy{}, log.Wrap(err)
+	}
+	if int64(len(out)) > MaxSnapshotBytes {
+		return Copy{}, fmt.Errorf("the page's document is too large to copy")
+	}
+	sum := sha256.Sum256(raw)
+	c := Copy{Title: PageTitle(page), Text: prosemirror.PlainText(plain), Hash: hex.EncodeToString(sum[:]), Suggestions: !bytes.Equal(was, now)}
+	c.File, err = d.Files.Put(args.Context(), args.Principal.TenantID, args.Principal.UserID, fmt.Sprintf("page-%s-%s.doc.json", page["_id"], c.Hash[:12]), "application/json", bytes.NewReader(out), MaxSnapshotBytes)
+	return c, log.Wrap(err)
 }
 
 // Version is what a version record holds that its readers use.

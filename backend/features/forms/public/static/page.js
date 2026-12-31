@@ -12,6 +12,8 @@
 //   - while the form is under attack the page solves its challenge
 //     (sha256(stamp ":" n) starting with data-pow zero bits) as soon as it
 //     loads, and sending waits until it is solved;
+//   - on a form that has somewhere to ask (data-offer), what fits the
+//     words being written is offered to read, before they are sent;
 //   - a page sent within data-wait milliseconds, which the server would
 //     drop as a bot's, is held until then: a link can come with its answer
 //     chosen, and a person sends that at once.
@@ -171,6 +173,39 @@
         send.disabled = false; note.remove(); waiting = false
         if (!form.querySelector('[data-busy]')) form.submit() // a file still uploading: the person sends again
       })
+    })
+  }
+
+  // Something to read that may answer what is being written
+  var offers = form.getAttribute('data-offer'), offer = document.getElementById('offer')
+  if (offers && offer && window.fetch) {
+    var asking = 0, turn = 0
+    var offered = function (list) {
+      var ul = offer.querySelector('ul'); ul.textContent = ''
+      list.forEach(function (o) {
+        var li = document.createElement('li'), a = document.createElement('a')
+        a.href = o.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = o.title; li.appendChild(a)
+        if (o.summary) { var s = document.createElement('span'); s.textContent = ' ' + o.summary; li.appendChild(s) }
+        ul.appendChild(li)
+      })
+      offer.hidden = !list.length
+      postHeight()
+    }
+    form.addEventListener('input', function (e) {
+      if (!e.target.closest('[data-asks]')) return
+      clearTimeout(asking)
+      var mine = ++turn, parts = []
+      Array.prototype.forEach.call(form.querySelectorAll('[data-asks]'), function (f) {
+        var i = f.querySelector('input, textarea')
+        if (!f.hidden && i && i.value.trim()) parts.push(i.value.trim())
+      })
+      var text = parts.join('\n')
+      if (text.length < 8) { offered([]); return }
+      asking = setTimeout(function () {
+        fetch(offers, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }), credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : {} }).then(function (got) {
+          if (mine === turn) offered(got.articles || [])
+        }).catch(function () { /* nothing is offered */ })
+      }, 700)
     })
   }
 

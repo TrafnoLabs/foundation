@@ -120,7 +120,10 @@ type Deps struct {
 	// Presence says who has Axiom open and what they write; without it a
 	// chat goes by its hours alone.
 	Presence func() *presence.Presence
-	Limits   Limits
+	// Offer is where a chat's window asks for the help pages that fit what a
+	// visitor writes (forge 60k-3); empty, or without it, none are offered.
+	Offer  func(ctx context.Context, tenant uint64) string
+	Limits Limits
 	// Now is the clock (time.Now when nil), for tests.
 	Now func() time.Time
 }
