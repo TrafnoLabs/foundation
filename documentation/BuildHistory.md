@@ -3463,3 +3463,6 @@ Built 2026-12-31 ([CRM.md](CRM.md#calling-sessions-the-dialer-forge-63d-2)): `cr
 
 ### Forge 63d-2b: a sales sequence's calls
 Built 2026-12-31 ([GTM.md](GTM.md) › *Built in forge 62e-2*): the step `gtm.sequenceCall`, `gtmSequenceCall`, and the triggers `gtm-onSequenceCall` (the follow-up in the CRM) and `gtm-onSequenceCalled` (*Meeting booked* leaves the sequences). `gtm.sequenceSteps` makes this step for a call. Tests: `go test ./features/gtm/...`; Forge `go test ./features/starter/crm -run TestGTMSequenceCalls`.
+
+### Forge 60e-2: merging tickets, spam and deleting
+Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-2*). A ticket is merged into another and taken out again, marked as spam and freed, or deleted for good. Later parts: a report leaves out `spam` and `mergedInto`; a clock (60f) stops on both, since they are closed; whatever new carries messages in follows `mergedInto` first.
