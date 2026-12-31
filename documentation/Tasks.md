@@ -253,3 +253,7 @@ Test: `TestTasksAreOut`.
 ## Changed in forge 57a: a project's own fields
 
 A task takes fields people add to its project ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 60 in each. A project's admins add, change and remove them, and a Tasks manager in every project (`entity:tasksProject.define`). Members fill them in; a guest, who may change only a task's status, reads them. One field may be used in several projects. Nobody is told of the fields of a project they cannot see. Test: `TestAProjectsOwnFields`.
+
+## Changed in forge 57d: a project's own columns
+
+`taskItem` takes fields that a project's administrators add (`own: {by: "project"}`, [Records.md](Records.md)). `tasks.task.update` and `tasks.project.changeTasks` take them by their ids (`own_…`, as `entity.own` lists them) beside the other fields, and a null clears one. An id that no column has is refused by the record. One of another project's is kept and shown nowhere: the commands do not read the entity type.
