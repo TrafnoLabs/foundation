@@ -881,3 +881,11 @@ A space's Library shows a PDF's pages and a Word file as they are (`doc.file`), 
 ## Changed in forge 099-125: *Messages* in My day
 
 `nexus.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate. `nexusMessage` has the index `by_proposed`, so that proposals are found without reading every message.
+
+## Changed in forge 099-152: a person's own posts are read
+
+- **`nexus.message.post`** by a person, of a message that is no reply, raises their membership's `seen` by one in the same commit. A channel's unread number (`count` less `seen`) so leaves out their own messages and keeps those others wrote before. A topic they start gets its read mark in that commit too. Another command that adds a top-level message by a person must do the same.
+- **`onMessageShape`** moves the author's read marks (`nexusTopicRead`) in a forum, as the app, before it counts the post on its board: the board's to the post's time when they had seen all its activity until then, or there was none; the topic's to their reply's number when they had read every reply before it. Otherwise the marks stay, since somebody else's post is still unread.
+- Messages a bridge brings in, and lessons, still count for everyone.
+
+Tested by `TestOwnPostsAreRead`.
