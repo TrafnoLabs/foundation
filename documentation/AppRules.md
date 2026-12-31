@@ -28,4 +28,6 @@ App branches (forge 19a to 19e, `documentation/Apps.md` › *Built in forge 19a 
 
 **Some of an update** (forge 97d, `documentation/Apps.md` › *Built in forge 97d-1*): leave part of a packaged application's update out only through `updates.Take`'s `Choice` (*Review update*, *Take update*), which keeps what was left on the vendor branch so that no merge brings it back; and whether what a model built is right is decided by `forge.check` and `forge.example`, never by a model.
 
+**Changed by hand** (forge 97h-2, `documentation/Apps.md` › *Built in forge 97h-2*): what a tenant changed in a packaged application without a requirement is asked of `changes.ByHand` (*Changed by hand*) each time, never kept in a record, and it stays through updates and builds unless a requirement says otherwise. Compare places of a part only in one form: `diff.Places` and `replay.Change.Touches` name them as operations do, a part's own changes (`branches.App.Own`) by key path.
+
 **An undo scope for a feature's own definitions** (forge 98c, `documentation/Apps.md` › *scope*): never add a kind to the list in `ops.ParseScope` for a feature outside this repository; the feature calls `ops.DeclareScopeKind(<targetType>)` from its own wiring, and its editor asks for `<targetType>:<id>`.
