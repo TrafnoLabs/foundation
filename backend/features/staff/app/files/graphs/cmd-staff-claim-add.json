@@ -1,0 +1,584 @@
+{
+  "id": "cmd-staff-claim-add",
+  "name": "staff.claim.add",
+  "description": "Starts an expense claim at the target id, a draft to put expenses in with staff.expense.add: args {title? (named after the month when left out), person? (another's id in the directory, which only a staff administrator may give)}.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "claim.add",
+    "title": "Start an expense claim",
+    "description": "Starts an expense claim at the target id, a draft to put expenses in with staff.expense.add: args {title? (named after the month when left out), person? (another's id in the directory, which only a staff administrator may give)}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What it is about, such as Trade fair in Austin"
+        },
+        "person": {
+          "type": "string",
+          "description": "Whose, by id in the staff directory; the caller's own when left out"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffClaim",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.person ?? \"\")"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "pid != \"\" ? find(people ?? [], string(#._id) == pid) : find(people ?? [], me != \"\" \u0026\u0026 string(#.user ?? \"\") == me)"
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "find(places ?? [], p != nil \u0026\u0026 #.id == string(p._id))"
+      }
+    },
+    {
+      "id": "own",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil \u0026\u0026 me != \"\" \u0026\u0026 string(p.user ?? \"\") == me"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r != nil ? \"there is already a claim with this id\" : p == nil ? (pid == \"\" ? \"you are not in the staff directory: a staff administrator adds you\" : \"this person is not in the staff directory\") : !own \u0026\u0026 !may ? \"only a staff administrator claims for somebody else\" : len(string(args.title ?? \"\")) \u003e 200 ? \"a title holds at most 200 characters\" : \"\""
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = trim(string(args.title ?? \"\")); fromPairs(filter([[\"title\", t == \"\" ? \"Expenses, \" + date(today).Format(\"January 2006\") : t], [\"person\", string(p?._id ?? \"\")], [\"user\", p?.user], [\"approver\", string(at?.approver?.user ?? \"\") == \"\" ? nil : at.approver.user], [\"state\", \"draft\"], [\"total\", \"0.00\"], [\"count\", 0], [\"gaps\", 0]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "p",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "p",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "at",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "at",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "own",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

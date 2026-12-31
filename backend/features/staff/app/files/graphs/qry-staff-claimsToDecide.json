@@ -1,0 +1,358 @@
+{
+  "id": "qry-staff-claimsToDecide",
+  "name": "claimsToDecide",
+  "description": "The expense claims that wait for the caller: params {}. {claims: [{id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow} and toMe (whether the caller is their manager)] to approve, those for whom they are the manager and, for a staff administrator, everybody's, toPay (the approved ones, for a staff administrator to pay back), currency}, the oldest first.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "claimsToDecide",
+    "title": "Expense claims that wait for you",
+    "description": "The expense claims that wait for the caller: params {}. {claims: [{id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow} and toMe (whether the caller is their manager)] to approve, those for whom they are the manager and, for a staff administrator, everybody's, toPay (the approved ones, for a staff administrator to pay back), currency}, the oldest first.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "title": "The currency",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffSettings"
+      }
+    },
+    {
+      "id": "currency",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.currency ?? \"\") == \"\" ? \"usd\" : string(s.currency)"
+      }
+    },
+    {
+      "id": "waitQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"state\", op: \"in\", value: [\"sent\", \"approved\"]}, sort: [{field: \"sentAt\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "records.query",
+      "title": "What waits",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let users = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\"), [string(#.user), string(#.name)])); {claims: map(filter(rows ?? [], #.state == \"sent\" \u0026\u0026 me != \"\" \u0026\u0026 string(#.user ?? \"\") != me \u0026\u0026 (may || string(#.approver ?? \"\") == me)), let q = #; first(map([q], fromPairs(concat(toPairs({id: string(#._id), title: string(#.title), person: string(#.person), personName: string(by[string(#.person)]?.name ?? \"\"), user: string(#.user ?? \"\"), state: string(#.state), total: string(#.total ?? \"0.00\"), count: int(#.count ?? 0), gaps: int(#.gaps ?? 0), sentAt: string(#.sentAt ?? \"\"), decidedBy: string(#.decidedBy ?? \"\"), decidedByName: string(users[string(#.decidedBy ?? \"\")] ?? \"A staff administrator\"), decidedAt: string(#.decidedAt ?? \"\"), reason: string(#.reason ?? \"\"), paidAt: string(#.paidAt ?? \"\"), paidHow: string(#.paidHow ?? \"\")}), [[\"toMe\", string(q.approver ?? \"\") == me]]))))), toPay: may ? map(filter(rows ?? [], #.state == \"approved\"), ({id: string(#._id), title: string(#.title), person: string(#.person), personName: string(by[string(#.person)]?.name ?? \"\"), user: string(#.user ?? \"\"), state: string(#.state), total: string(#.total ?? \"0.00\"), count: int(#.count ?? 0), gaps: int(#.gaps ?? 0), sentAt: string(#.sentAt ?? \"\"), decidedBy: string(#.decidedBy ?? \"\"), decidedByName: string(users[string(#.decidedBy ?? \"\")] ?? \"A staff administrator\"), decidedAt: string(#.decidedAt ?? \"\"), reason: string(#.reason ?? \"\"), paidAt: string(#.paidAt ?? \"\"), paidHow: string(#.paidHow ?? \"\")})) : [], currency: currency}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "currency",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "waitQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
