@@ -1,7 +1,7 @@
 {
   "id": "crm-onCallDeleted",
   "name": "A call was deleted",
-  "description": "When a call is deleted, by hand or with its contact, has its recording deleted at the phone carrier, in the background as the app.",
+  "description": "When a call is deleted, by hand or with its contact, deletes its recording: the one kept here, and the phone carrier's if it still has one, in the background as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",
@@ -36,7 +36,7 @@
     {
       "id": "goIf",
       "type": "flow.branch",
-      "title": "Was it recorded?",
+      "title": "Does the carrier have a recording?",
       "position": {
         "x": 680,
         "y": 0
@@ -77,6 +77,30 @@
       "config": {
         "graph": "crm-forgetRecording"
       }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommand",
+      "title": "Delete the one kept here",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "command": "crm.recording.delete"
+      }
     }
   ],
   "edges": [
@@ -88,16 +112,6 @@
       "to": {
         "node": "go",
         "pin": "old"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "then"
-      },
-      "to": {
-        "node": "goIf",
-        "pin": "then"
       }
     },
     {
@@ -158,6 +172,56 @@
       "to": {
         "node": "forget",
         "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
       }
     }
   ]

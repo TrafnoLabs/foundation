@@ -1,0 +1,428 @@
+{
+  "id": "crm-onRecordingsDay",
+  "name": "Old recordings are deleted",
+  "description": "Every day at 05:00 UTC, as the app: deletes the recordings older than the calling settings keep them, at most 500 a day, asks the phone carrier again for those still coming after an hour, and erases from the history what was deleted before.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "at": "05:00"
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "erase",
+      "type": "records.eraseDeleted",
+      "title": "Erase those deleted before",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "oldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let keep = string(s?.keepFor ?? \"90\"); {filter: {field: \"at\", op: \"lt\", value: keep == \"always\" ? \"1970-01-01T00:00:00Z\" : date(time).UTC().Add(duration(\"-\" + string(int(keep) * 24) + \"h\")).Format(\"2006-01-02T15:04:05Z\")}, limit: 500}"
+      }
+    },
+    {
+      "id": "olds",
+      "type": "records.query",
+      "title": "The old ones",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(r ?? [], string(#._id))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each old one",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "del",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.recording.delete"
+      }
+    },
+    {
+      "id": "lateQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"recordingState\", op: \"eq\", value: \"coming\"}, {field: \"at\", op: \"lt\", value: date(time).UTC().Add(duration(\"-1h\")).Format(\"2006-01-02T15:04:05Z\")}]}, fields: [\"who\"], limit: 500}"
+      }
+    },
+    {
+      "id": "late",
+      "type": "records.query",
+      "title": "Those still coming",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "lateIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(r ?? [], string(#._id))"
+      }
+    },
+    {
+      "id": "again",
+      "type": "flow.forEach",
+      "title": "Each still coming",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-keep-\" + string(item) + \"-\" + date(time).UTC().Format(\"20060102\")"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{call: string(item), last: true}"
+      }
+    },
+    {
+      "id": "fetch",
+      "type": "jobs.enqueue",
+      "title": "Ask for it again",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-keepRecording"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "erase",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "olds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "olds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "erase",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "del",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "lateQ",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "lateQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "late",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lateIds",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lateIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "item"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "body"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

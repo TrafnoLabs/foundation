@@ -1,0 +1,91 @@
+{
+  "id": "crm-onRecordingDeleted",
+  "name": "A recording was deleted",
+  "description": "When a call's recording is deleted, by hand, with its call or because it is old, deletes its sound from the file store for good, as the app.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording",
+        "events": [
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "sound",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "old?.sound"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.dropFiles",
+      "title": "Delete the sound",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "sound",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "sound",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "files"
+      }
+    }
+  ]
+}
