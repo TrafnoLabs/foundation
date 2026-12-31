@@ -104,7 +104,7 @@ func ContributeShipped(reg *extensions.Registry) {
 	Add(reg, "followups", append(Stay(Work, "fuPlan"),
 		Goes("fuTemplate", func(r Record) bool { return r.Is("owner") && string(r.Values["shared"]) == "false" }))...)
 	Add(reg, "forms", Stay(Work, "formsForm", "formsSubmission")...)
-	Add(reg, "gtm", append(Stay(Work, "gtmCampaign", "gtmChannel", "gtmContentItem", "gtmEnrollment", "gtmMailbox", "gtmPlan", "gtmSequenceReply", "gtmSequenceSend"),
+	Add(reg, "gtm", append(Stay(Work, "gtmCampaign", "gtmChannel", "gtmContentItem", "gtmEnrollment", "gtmMailbox", "gtmPlan", "gtmSequenceCall", "gtmSequenceReply", "gtmSequenceSend"),
 		Stay(Proof, "gtmConsent", "gtmJoin")...)...)
 	// An idea on a shared shelf was given to those who read it
 	Add(reg, "ideas", append(each(Of("owner"), "ideaAnswer", "ideaApart", "ideaBecame", "ideaImport", "ideaLink", "ideaPerson", "ideaSorting", "ideaThreads"),

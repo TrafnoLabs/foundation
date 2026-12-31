@@ -289,4 +289,4 @@ A person works through a list of people, one call at a time. Nothing here starts
 - **`crm.dialSessions`** lists them with counts; **`crm.dialer {session}`** gives who is next with their number and follow-up, everybody on the list and the counts. Somebody without a number, archived or not to be called is passed over with why, looked at each time, not when the session starts.
 - **`crm.call.start {dial}`** takes the person of a session, kept as `crmCall.dial`. **`crm.call.save`** with `done` writes how it went on them and finishes their follow-up, which moves its plan on, unless nobody answered, the line was busy or they are to be called back. A call that never went out leaves them waiting.
 
-Deleting a contact deletes their places in sessions, and a merge moves them. A sales sequence's call step is a task in Tasks and is not in the dialer. Forge's `TestDialer` tests this.
+Deleting a contact deletes their places in sessions, and a merge moves them. A sales sequence's call step makes such a follow-up too ([GTM.md](GTM.md), forge 63d-2b). Forge's `TestDialer` tests this.
