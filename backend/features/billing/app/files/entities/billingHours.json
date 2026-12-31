@@ -1,0 +1,134 @@
+{
+  "id": "billingHours",
+  "name": "Billed hours",
+  "owner": "app:billing",
+  "description": "A time entry that was put on an invoice, or left out of billing. Its id is the time entry's, so an entry is billed once however many people bill at once. It copies the day, title, person and minutes as they were billed, so changing the time later changes no invoice. Deleted when the invoice's line is taken off or its draft voided, which offers the hours again.",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "On an invoice, or left out",
+      "options": [
+        {
+          "id": "billed",
+          "name": "On an invoice"
+        },
+        {
+          "id": "left",
+          "name": "Left out"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "invoice",
+      "name": "Invoice",
+      "type": "relation",
+      "description": "The invoice it is on",
+      "relation": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "type": "text",
+      "description": "The id of the invoice's line it is in"
+    },
+    {
+      "id": "customer",
+      "name": "Customer",
+      "type": "relation",
+      "description": "Who it was billed to",
+      "relation": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "project",
+      "name": "Project",
+      "type": "text",
+      "description": "The project's id"
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What the time was spent on",
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "user",
+      "description": "Whoever spent the time"
+    },
+    {
+      "id": "date",
+      "name": "Day",
+      "type": "date",
+      "description": "The day it was spent, in the business's time zone",
+      "required": true
+    },
+    {
+      "id": "minutes",
+      "name": "Minutes",
+      "type": "number",
+      "description": "How long, in whole minutes",
+      "required": true
+    },
+    {
+      "id": "item",
+      "name": "Item",
+      "type": "relation",
+      "description": "The item it was billed as",
+      "relation": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "rate",
+      "name": "Rate",
+      "type": "decimal",
+      "description": "The price of an hour",
+      "scale": 2
+    },
+    {
+      "id": "by",
+      "name": "By",
+      "type": "user",
+      "description": "Who billed it or left it out"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_invoice",
+      "fields": [
+        "invoice"
+      ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
+    },
+    {
+      "id": "by_status",
+      "fields": [
+        "status",
+        "date"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "billing.invoice.save",
+      "billing.invoice.void",
+      "billing.hours.leave",
+      "billing.hours.free"
+    ]
+  }
+}

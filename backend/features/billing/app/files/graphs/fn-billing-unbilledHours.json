@@ -1,0 +1,153 @@
+{
+  "id": "fn-billing-unbilledHours",
+  "name": "Look at hours to bill",
+  "description": "The billable hours on no invoice yet, as billing.hours gives them, read as the caller.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The first day, YYYY-MM-DD; twelve months ago when left out"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The last day, YYYY-MM-DD; today when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(string(a ?? \"\") == \"\" ? [] : [[\"from\", string(a)]], string(b ?? \"\") == \"\" ? [] : [[\"to\", string(b)]]))"
+      }
+    },
+    {
+      "id": "hs",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "billing.hours"
+      }
+    },
+    {
+      "id": "out_",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{on: h?.on, \"from\": h?.from, to: h?.to, hours: h?.hours, waiting: h?.waiting, more: h?.more, projects: map(h?.projects ?? [], ({id: #.id, name: #.name, hours: #.hours, customer: #.customer, item: #.item, rate: #.rate, work: map(#.work, ({title: #.title, hours: #.hours}))}))}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "hours",
+            "type": "json",
+            "description": "{on, from, to, hours, waiting, more, projects: [{id, name, hours, customer, item, rate, work: [{title, hours}]}]}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not read"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hs",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "hs",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out_",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out_",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "hours"
+      }
+    }
+  ]
+}
