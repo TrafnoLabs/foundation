@@ -1,0 +1,6 @@
+{{template "head" .}}</div></header>
+<div class="in"><main><p class="path"><a href="{{.Home}}">All articles</a></p>
+{{template "look" .}}
+{{if .Hits}}<ul class="hits">{{range .Hits}}<li><a href="{{.At}}">{{.Title}}</a>{{if .Around}}<p>{{range .Around}}{{if .Hit}}<mark>{{.Text}}</mark>{{else}}{{.Text}}{{end}}{{end}}</p>{{else if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>
+{{else}}<h1>Nothing found</h1><p>No article has “{{.Query}}”. Try fewer or other words, or look through <a href="{{.Home}}">all articles</a>.</p>{{end}}
+</main>{{template "foot" .}}

@@ -1,0 +1,178 @@
+{
+  "id": "qry-support-articlePages",
+  "name": "articlePages",
+  "description": "How the Docs pages of the help articles stand, those the caller may read: gives {pages}, a map from an article's id to {hash, trashed} of its page. An article that is not in it has a page that is deleted or closed to the caller",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "query": "articlePages",
+    "title": "The help articles' pages",
+    "description": "How the Docs pages of the help articles stand, live: {pages: {\u003carticle\u003e: {hash, trashed}}}, only those the caller may read",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "artsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000, fields: [\"page\"]}"
+      }
+    },
+    {
+      "id": "arts",
+      "type": "records.query",
+      "title": "The articles",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "supArticle",
+        "quiet": true
+      }
+    },
+    {
+      "id": "pagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], uniq(map(filter(arts ?? [], string(#.page ?? \"\") != \"\"), string(#.page))))}, limit: 1000, fields: [\"hash\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "title": "Their pages, where Docs is installed",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage",
+        "quiet": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(pages ?? [], [string(#._id), #]));\n{pages: fromPairs(map(filter(arts ?? [], by[string(#.page ?? \"\")] != nil), let p = by[string(#.page)]; [string(#._id), {hash: string(p.hash ?? \"\"), trashed: string(p.trashedAt ?? \"\") != \"\"}]))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "artsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "arts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "arts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "arts"
+      }
+    },
+    {
+      "from": {
+        "node": "pagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "arts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "arts"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

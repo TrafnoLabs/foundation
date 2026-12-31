@@ -24,7 +24,7 @@ func init() {
 		Routes: func(router gin.IRouter, env *Env) {
 			supportchat.Register(router, func() supportchat.Deps {
 				users := env.RecordDeps().Users
-				return supportchat.Deps{Records: env.RecordDeps(), Subscriptions: env.Subscriptions, JetStream: env.JetStreamFor, Presence: func() *presence.Presence { return env.Presence }, Name: func(_ context.Context, tenant, user uint64) string {
+				return supportchat.Deps{Records: env.RecordDeps(), Offer: func(ctx context.Context, tenant uint64) string { return helpOffer(ctx, env, tenant) }, Subscriptions: env.Subscriptions, JetStream: env.JetStreamFor, Presence: func() *presence.Presence { return env.Presence }, Name: func(_ context.Context, tenant, user uint64) string {
 					if users == nil {
 						return ""
 					}

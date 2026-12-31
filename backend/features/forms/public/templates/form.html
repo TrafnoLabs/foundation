@@ -37,6 +37,8 @@ input[type=file] { display: block; margin-top: .35rem; font: inherit; }
 .step { border-top: 1px solid var(--line); margin-top: 1.5rem; }
 .step h2 { outline: none; }
 .count { display: block; font-size: .9rem; font-weight: 400; color: var(--muted); }
+.offer { margin: 1.25rem 0 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.offer p { margin: 0; font-weight: 600; } .offer ul { margin: .35rem 0 0; padding-left: 1.25rem; } .offer span { color: var(--muted); }
 .nav { display: flex; gap: .75rem; flex-wrap: wrap; }
 button.back { color: var(--fg); background: transparent; border: 1px solid var(--line); }
 .js-steps .step { border-top: 0; margin-top: 0; }
@@ -66,7 +68,7 @@ button.back { color: var(--fg); background: transparent; border: 1px solid var(-
 </div>
 {{end}}
 <p class="help">Fields marked <span class="req" aria-hidden="true">*</span><span class="hp">with an asterisk</span> are required.</p>
-<form id="form" method="post" action="{{.Action}}"{{if .Multipart}} enctype="multipart/form-data" data-upload="{{.Upload}}"{{end}} data-wait="{{.Wait}}" novalidate>
+<form id="form" method="post" action="{{.Action}}"{{if .Multipart}} enctype="multipart/form-data" data-upload="{{.Upload}}"{{end}} data-wait="{{.Wait}}"{{with .Offer}} data-offer="{{.}}"{{end}} novalidate>
 <input type="hidden" name="_stamp" value="{{.Stamp}}">{{if .Pow}}
 <input type="hidden" name="_pow" value="" data-pow="{{.Pow}}">{{end}}
 <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
@@ -102,7 +104,7 @@ button.back { color: var(--fg); background: transparent; border: 1px solid var(-
   {{if .Error}}<p class="error" id="e-{{.ID}}">{{.Error}}</p>{{end}}
   </div>
 {{else}}
-  <div class="field" data-field="{{.ID}}" data-input="{{.Input}}" data-kind="{{.Kind}}"{{with .Condition}} data-condition="{{.}}"{{end}}>
+  <div class="field" data-field="{{.ID}}" data-input="{{.Input}}" data-kind="{{.Kind}}"{{if .Asks}} data-asks{{end}}{{with .Condition}} data-condition="{{.}}"{{end}}>
   <label for="f-{{.ID}}">{{.Label}}{{if .Required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>
   {{if eq .Input "textarea"}}<textarea id="f-{{.ID}}" name="{{.ID}}"{{if .Required}} aria-required="true"{{end}}{{if .Error}} aria-invalid="true" aria-errormessage="e-{{.ID}}"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}h-{{.ID}}{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}e-{{.ID}}{{end}}"{{end}}>{{.Value}}</textarea>
   {{else if eq .Input "select"}}<select id="f-{{.ID}}" name="{{.ID}}"{{if .Required}} aria-required="true"{{end}}{{if .Error}} aria-invalid="true" aria-errormessage="e-{{.ID}}"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}h-{{.ID}}{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}e-{{.ID}}{{end}}"{{end}}><option value="">Choose…</option>{{range .Options}}<option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Name}}</option>{{end}}</select>
@@ -115,7 +117,8 @@ button.back { color: var(--fg); background: transparent; border: 1px solid var(-
 {{if $steps}}</section>{{end}}
 {{end}}
 {{if .TurnstileKey}}<div class="cf-turnstile" data-sitekey="{{.TurnstileKey}}"></div>{{end}}
-<div class="nav"><button type="submit">{{or .SubmitText "Send"}}</button></div>
+{{if .Offer}}<div id="offer" class="offer" role="status" hidden><p>This may answer it:</p><ul></ul></div>
+{{end}}<div class="nav"><button type="submit">{{or .SubmitText "Send"}}</button></div>
 </form>
 {{if or .Errors .Error}}<script>document.getElementById('summary').focus()</script>{{end}}
 {{end}}

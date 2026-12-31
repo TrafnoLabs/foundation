@@ -151,3 +151,6 @@ Built 2026-12-31. A published form for signed-in members could only be opened by
 
 ## Changed in forge 60e-4: files inside the app
 **`POST /api/v1/forms/files`** (`public/member.go`, client `services/Forms.ts`) takes `form`, `field` and `file` as a multipart body from somebody signed in, and answers `{file}`, the reference `form.submit` takes in the answer, for that form alone. The form must be published and theirs to fill in: any form of their tenant for a member, a public one for a guest; else 404. The file is checked and kept as a visitor's is (`keep`): the question's kinds and size, 10 MB at most, read from its first bytes. One person sends at most four times a visitor's submissions a minute. A file input takes `upload` when a file is kept some other way than for a record. Test: `TestMemberFiles`.
+
+## Built in forge 60k-3: something to read while a form is filled in
+`Deps.Offer(tenant, entity)` of the public pages may name an address of the same origin and one field of the type a form makes. The page then sends what is written in its long fields and that one there, 700 ms after the last key, and lists the `{articles: [{title, summary, link}]}` that come back above *Send*. The deployment gives one for forms that make support tickets alone ([Support.md](Support.md)).
