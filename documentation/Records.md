@@ -824,6 +824,7 @@ People add fields of their own to an application's records, such as *Region* on 
 | `entity.own.updateField {field, …, in?}` | Changes what is given; another type converts the values |
 | `entity.own.moveField {field, after?, in?}` | Puts it after another, or first |
 | `entity.own.useField {field, in}` | Uses it in one more project: the same field, with the same choices |
+| `entity.own.useFields {fields, in}` | Makes a project's own fields exactly those named, at once: a copy gets its source's, a deleted project gives all of them up. Undoing it gives back the ones before |
 | `entity.own.removeField {field, in?}` | With `in`, takes it out of that project. Without, or from the last, removes it everywhere. Values are kept |
 | `entity.own.restoreField {field, in?}` | Puts it back with its values |
 
@@ -832,6 +833,10 @@ Every one undoes, and is an op of no application. At most 300 are kept on a type
 **Who may**: `record.define`, which a role names as `entity:<type>.define`, on the type, or with `by` on the record named by `in`. The *Sales manager* has it, the *Tasks manager*, and a *Project admin* on their project. A field used in several projects is changed, or without `in` moved, removed or put back, only by somebody who may in each of them. Filling one in is changing the record.
 
 **Who is told of them**: a column's name may say what a private project is about, so `entity.describe` and `entity.own` leave out a field used only in records the reader may not read (`Deps.Sees`, `data.Sees`), and name in `in` only those they may. It is asked when the type is read or changes, not when somebody joins a project. A new way to read a type's fields must do the same.
+
+**Whose field it is** (forge 57e): `own.made` is the project a field was first made in. Renaming it, its help text and adding a choice need the right there alone. What can lose what was filled in (another type, format or currency, or taking a choice away) needs the right in every project that uses it. `made` is left out for a reader who may not see that project. `own.in` is kept sorted, so its order means nothing.
+
+An application's own jobs may read definitions in their tenant (`records.read` has `Apps: true`), which a job that copies own fields needs.
 
 The query **`entity.own {entity, in?}`** is for a page that manages them: `{takes, by, max, fields, removed, others (used in other projects), types (what can be added), mayChange, version}`.
 

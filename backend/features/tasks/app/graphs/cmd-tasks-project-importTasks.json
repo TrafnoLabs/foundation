@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-project-importTasks",
   "name": "tasks.project.importTasks",
-  "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels}. Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
+  "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels} and the project's own columns by their ids (own_…, as entity.own lists them). Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "project.importTasks",
     "title": "Bring in tasks from a list",
-    "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels}. Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
+    "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels} and the project's own columns by their ids (own_…, as entity.own lists them). Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
     "args": {
       "type": "object",
       "properties": {
@@ -143,7 +143,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "map(args.rows ?? [], ({title: trim(string(#.title ?? \"\")), text: trim(string(#.description ?? \"\")), status: trim(string(#.status ?? \"\")), assignees: map(#.assignees ?? [], string(#)), start: string(#.start ?? \"\"), due: string(#.due ?? \"\"), priority: lower(string(#.priority ?? \"\")), labels: uniq(filter(map(#.labels ?? [], trim(string(#))), # != \"\"))}))"
+        "expr": "map(args.rows ?? [], ({title: trim(string(#.title ?? \"\")), text: trim(string(#.description ?? \"\")), status: trim(string(#.status ?? \"\")), assignees: map(#.assignees ?? [], string(#)), start: string(#.start ?? \"\"), due: string(#.due ?? \"\"), priority: lower(string(#.priority ?? \"\")), labels: uniq(filter(map(#.labels ?? [], trim(string(#))), # != \"\")), own: filter(toPairs(#), hasPrefix(#[0], \"own_\") \u0026\u0026 #[1] != nil)}))"
       }
     },
     {
@@ -327,7 +327,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let begin = find(allS, #.category == \"todo\") ?? allS[0];\nmap(rows, let r = #; let st = find(allS, #.name == lower(r.status) \u0026\u0026 r.status != \"\") ?? begin;\n ({id: batch + \"-\" + string(#index + 1), values: fromPairs(filter([[\"project\", target], [\"title\", r.title], [\"state\", state?.template ?? false ? \"template\" : \"active\"], [\"status\", st.id], [\"rank\", ranks[#index]], [\"source\", {kind: \"import\"}],\n   [\"completedAt\", st.category == \"done\" \u0026\u0026 !(state?.template ?? false) ? clock : nil], [\"assignees\", len(r.assignees) == 0 ? nil : r.assignees], [\"start\", r.start], [\"due\", r.due], [\"priority\", r.priority],\n   [\"labels\", map(filter(allL, #.name in map(r.labels, lower(#))), #.id)],\n   [\"description\", r.text == \"\" ? nil : {type: \"doc\", content: map(split(r.text, \"\\n\"), (# == \"\" ? {type: \"paragraph\"} : {type: \"paragraph\", content: [{type: \"text\", text: #}]}))}]], #[1] != nil \u0026\u0026 #[1] != \"\"))}))"
+        "expr": "let begin = find(allS, #.category == \"todo\") ?? allS[0];\nmap(rows, let r = #; let st = find(allS, #.name == lower(r.status) \u0026\u0026 r.status != \"\") ?? begin;\n ({id: batch + \"-\" + string(#index + 1), values: fromPairs(filter(concat(r.own, [[\"project\", target], [\"title\", r.title], [\"state\", state?.template ?? false ? \"template\" : \"active\"], [\"status\", st.id], [\"rank\", ranks[#index]], [\"source\", {kind: \"import\"}],\n   [\"completedAt\", st.category == \"done\" \u0026\u0026 !(state?.template ?? false) ? clock : nil], [\"assignees\", len(r.assignees) == 0 ? nil : r.assignees], [\"start\", r.start], [\"due\", r.due], [\"priority\", r.priority],\n   [\"labels\", map(filter(allL, #.name in map(r.labels, lower(#))), #.id)],\n   [\"description\", r.text == \"\" ? nil : {type: \"doc\", content: map(split(r.text, \"\\n\"), (# == \"\" ? {type: \"paragraph\"} : {type: \"paragraph\", content: [{type: \"text\", text: #}]}))}]]), #[1] != nil \u0026\u0026 #[1] != \"\"))}))"
       }
     },
     {
