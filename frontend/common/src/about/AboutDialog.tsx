@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from 'react'
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material'
+import { Identity, type AgreementResponse } from '../services/Identity.ts'
+import { AgreementDialog } from '../session/agreement/AgreementDialog.tsx'
 import { newerBuild, textOf } from '../maintenance/staleBuild.ts'
 import { buildOf, copyright, details, developer, links, versionText } from './about.ts'
 
@@ -19,12 +21,16 @@ function About({ onClose }: { onClose: () => void }) {
   const [build] = useState(() => buildOf(document))
   const [newer, setNewer] = useState<string>() // the version served now, '' when it names none
   const [said, setSaid] = useState('')
+  const [agreed, setAgreed] = useState<AgreementResponse>()
+  const [reading, setReading] = useState(false)
 
   useEffect(() => {
     let gone = false
     void newerBuild().then((version) => {
       if (!gone) setNewer(version)
     })
+    // The link is left out where there is none, or nobody signs in
+    Identity.agreement().then((got) => !gone && setAgreed(got), () => undefined)
     return () => {
       gone = true
     }
@@ -73,6 +79,11 @@ function About({ onClose }: { onClose: () => void }) {
                 <Link href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</Link>
               </Typography>
             ))}
+            {agreed?.agreement && (
+              <Typography>
+                <Link component="button" type="button" variant="body1" onClick={() => setReading(true)}>{agreed.agreement.title}</Link>
+              </Typography>
+            )}
           </Box>
           <Typography variant="body2" color="text.secondary">{copyright(build, new Date())}</Typography>
         </Stack>
@@ -82,6 +93,7 @@ function About({ onClose }: { onClose: () => void }) {
         <Button onClick={copy}>Copy details</Button>
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
+      {reading && agreed?.agreement && <AgreementDialog agreement={agreed.agreement} acceptedAt={agreed.acceptedAt} onClose={() => setReading(false)} />}
     </>
   )
 }
