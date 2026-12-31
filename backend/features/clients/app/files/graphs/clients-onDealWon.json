@@ -1,7 +1,7 @@
 {
   "id": "clients-onDealWon",
   "name": "A deal on the Client work pipeline was won",
-  "description": "When a deal on the Client work pipeline (crmPipeline client-work) moves to a won stage, proposes the deal's company as a client, as the app (clients.client.propose: a cwClient with status proposed, at the company's id, so once per company), and notifies the deal's owner, keyed clients:\u003ccompany\u003e:proposed. Nothing else is made until someone makes the client space (clients.makeSpace) or dismisses it.",
+  "description": "When a deal on the Client work pipeline (crmPipeline client-work) moves to a won stage, proposes the deal's company as a client, as the app (clients.client.propose: a cwClient with status proposed, at the company's id, so once per company), and notifies the deal's owner, keyed clients:\u003ccompany\u003e:proposed. Nothing else is made until someone makes the client space (clients.makeSpace) or dismisses it. A deal that an import has just made proposes nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:clients",
@@ -31,7 +31,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(record?.pipeline ?? \"\") == \"client-work\" \u0026\u0026 string(record?.stage ?? \"\") != \"\" \u0026\u0026 string(record?.stage ?? \"\") != string(old?.stage ?? \"\") \u0026\u0026 string(record?.company ?? \"\") != \"\""
+        "expr": "string(record?.pipeline ?? \"\") == \"client-work\" \u0026\u0026 string(record?.stage ?? \"\") != \"\" \u0026\u0026 string(record?.stage ?? \"\") != string(old?.stage ?? \"\") \u0026\u0026 string(record?.company ?? \"\") != \"\" \u0026\u0026 (old != nil || record?.imported == nil)"
       }
     },
     {
@@ -100,7 +100,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(stage?.category ?? \"\") == \"won\" \u0026\u0026 !tidied"
+        "expr": "string(stage?.category ?? \"\") == \"won\" \u0026\u0026 !tidied \u0026\u0026 !any(clients ?? [], string(#._id) != string(#.company))"
       }
     },
     {
@@ -261,6 +261,30 @@
       "config": {
         "type": "bool",
         "expr": "string(old?.stage ?? \"\") != \"\" \u0026\u0026 (was == nil || string(was.into ?? \"\") != \"\")"
+      }
+    },
+    {
+      "id": "thereQ",
+      "type": "data.expression",
+      "title": "Whether it is a client",
+      "position": {
+        "x": 680,
+        "y": 660
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {company: companyId}, limit: 1}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 820
+      },
+      "config": {
+        "entity": "cwClient"
       }
     }
   ],
@@ -633,6 +657,36 @@
       "to": {
         "node": "notify",
         "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "companyId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "thereQ",
+        "pin": "companyId"
+      }
+    },
+    {
+      "from": {
+        "node": "thereQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "won",
+        "pin": "clients"
       }
     }
   ]

@@ -55,6 +55,6 @@
   ],
   "access": {
     "create": "principal.kind == 'app'",
-    "update": "false"
+    "update": "principal.kind == 'app'"
   }
 }

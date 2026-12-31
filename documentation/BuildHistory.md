@@ -3377,6 +3377,12 @@ Built 2026-12-29: the tool `followups.change` ([FollowUps.md](FollowUps.md)). **
 ### Forge 099-138: cards in a row are as tall as each other
 Built 2026-12-30: `mui.grid` gives every place a context (`ui/placeContext.ts`), and a `mui.card` alone in one fills the row, its actions at the bottom; `mui.button` and `mui.list` take `flush` ([ServerUI.md](ServerUI.md)). **Later parts**: a renderer that holds several things and may stand alone in a grid's place clears the context for them, as `MuiStack` does, or each card in it would take the whole height.
 
+### Forge 97h-2: what was changed by hand
+Built 2026-12-30: `changes.ByHand` and the node *Changed by hand* (`change.byHand`) tell what a tenant changed in an app that came with Axiom from what its changes with a sentence did, each thing with its differences in words, who did it and its operations; `replay.OnMain`; *Review update*'s changes without a sentence no longer list page nodes that have one ([Apps.md](Apps.md) › *Built in forge 97h-2*). **Later parts**: ask it each time and keep no copy; whatever builds or rebuilds an app asks it first and leaves those things alone unless a requirement says otherwise.
+
+### Forge 40j to 40n: the CRM's deals imported, duplicates merged, why a deal was lost, a quote's deal
+Built 2026-12-31: `crm.deal.import`, `crm.record.merge` with each app's `merge.follow`, `crm.duplicates`, `lostReason` on a deal, `deal` on a quote ([CRM.md](CRM.md), [Billing.md](Billing.md)), and *Prepare rows*, *Format CSV* and *Query* grown for them ([Records.md](Records.md)). **Later parts**: an app whose records name a contact or a company adds a trigger on `mergedInto` and a `merge.follow` of its own, and whatever finds a contact by address looks in `otherEmails` too.
+
 ### Forge 57a: fields people add to an application's records
 Built 2026-12-31: `own` on an entity type, the commands `entity.own.addField`, `updateField`, `moveField`, `useField`, `removeField` and `restoreField`, the query `entity.own`, and the projection `records.ownFields`, joined to the type whenever it is published ([Records.md](Records.md#built-in-forge-57a-fields-people-add)); `live.Command.ResourceOf`, for a command whose right depends on its arguments. On for `crmContact`, `crmCompany`, `crmDeal` and, by project, `taskItem`. Rebuilding a large table writes fewer rows at a time when it has many columns. **No page shows how to add one yet**: later parts add them, and work with `entity.own` and the ordinary field editors. Tests to keep passing: `records/entities/own_test.go`, `TestFieldsPeopleAddInALargeTable`, `TestAProjectsOwnFields`, Forge's `TestUpdateKeepsFieldsPeopleAdded`.
 
@@ -3385,3 +3391,6 @@ Built 2026-12-31: a form no longer takes its own saved amount for somebody else'
 
 ### Forge 55m-1: billable hours on an invoice
 Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md](Billing.md#built-in-forge-55m-1-billable-hours-on-an-invoice)); a row rule can name another app's role as `<app>:<role>` ([RBAC.md](RBAC.md)). Later parts: another application that uses something up once keeps a record under that thing's own id, as `billingHours` does, and frees it in the commit that lets it go; whoever makes an invoice from time passes `hours` to `billing.invoice.save`, never writes `billingHours`. Tests: `authz` `TestAppGrantsItsOwnRolesAndOwner`, Forge's `starter/crm` `TestBillingHours`.
+
+### Forge 63c-1: phone calls, the contract and a test server
+Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Telephony test server `voicetest.phone` with `voicetest.control@1` and `voicetest.call`. Later parts: a carrier is a type passing `voice/contracttest.Run` against its own simulator, keeping recordings with `voice.StoreRecording`; whoever keeps calls takes their events in any order and never goes back from `ended`; a call is started only from a person's own press. Tests: `go test ./features/voice/...`.

@@ -119,10 +119,16 @@
       "fields": [
         "date"
       ]
+    },
+    {
+      "id": "by_customer",
+      "fields": [
+        "customer"
+      ]
     }
   ],
   "access": {
-    "update": "false",
+    "update": "principal.kind == 'app'",
     "delete": "false",
     "commands": [
       "billing.entry.post"

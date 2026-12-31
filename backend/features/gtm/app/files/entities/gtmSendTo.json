@@ -158,6 +158,12 @@
       "fields": [
         "key"
       ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact"
+      ]
     }
   ]
 }

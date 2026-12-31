@@ -198,6 +198,13 @@
       "action": "entity:fuPlan.update",
       "title": "Let go of what was deleted",
       "description": "Lets go of what is not there any more, sent by the Follow-ups app only: args {entity}. For a deleted contact, company or deal (the target) its plans are deleted, those with a contact left only stop naming the company or deal, at most 150 at once, so it is sent again for the rest. For a deleted plan (entity fuPlan, followUps their ids) its open follow-ups are deleted."
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-followups-merge-follow",
+      "action": "entity:fuPlan.update",
+      "title": "Follow a merge",
+      "description": "Moves follow-up plans from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
     }
   ],
   "queries": [
@@ -371,6 +378,18 @@
       "needs": [
         "support"
       ]
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves follow-up plans to the one that was kept",
+      "graph": "followups-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves follow-up plans to the one that was kept",
+      "graph": "followups-onCompanyMerged"
     }
   ],
   "requires": {

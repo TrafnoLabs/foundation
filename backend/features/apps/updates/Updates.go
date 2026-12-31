@@ -222,7 +222,19 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 	}
 	for _, o := range a.Own {
 		k := o.Type + "." + o.ID
-		changes := slices.DeleteFunc(slices.Clone(o.Changes), func(c diff.Change) bool { return whose(o.Type, o.ID, c.Path) != "" })
+		// Without what a change named did. The places are compared as
+		// operations name them, which is not how a diff names a node of a
+		// template, so the part is taken as it would be without them.
+		changes := o.Changes
+		base, end := diff.Definition(o.Type, a.Taken.Parts[k].Value), diff.Definition(o.Type, now[k].Value)
+		if said := slices.DeleteFunc(diff.Places(o.Type, o.ID, base, end), func(p string) bool {
+			return whose(o.Type, o.ID, strings.TrimSuffix(p, "#order")) == ""
+		}); len(said) > 0 && base != nil && end != nil {
+			only, _ := diff.Some(o.Type, o.ID, base, end, said)
+			changes = diff.Definitions(o.Type, o.ID, base, only)
+		} else if len(said) > 0 {
+			changes = nil // all of the part is a change's: made by it, or removed
+		}
 		g := group(o.Type, o.ID, changes, now[k].Value, a.Taken.Parts[k].Value)
 		g.Waiting = !manifests.InUse(args, d.Projections, now[k])
 		if len(g.Lines) > 0 {

@@ -154,3 +154,6 @@ What an automation decides by rules needs no model, so a chat can make it as a w
 - **Ready-made**: *Say when a task is ready to review*, *Remind people the day before a task is due*, *Make a late task urgent* and *Say when a task is done*. `workflows.templates` gives each template's `trigger`, so a page may offer only those about tasks, and `workflows.fromTemplate` takes a project.
 
 Verified by Forge's `TestWorkflowsOnTasks` and `TestWorkflowsTemplates` (`features/starter/crm`).
+
+## Changed in forge 40j: imported deals
+*A deal is made* and *a deal moves* do not start for a deal an import has just made (`crmDeal.imported`). Moving it later does.
