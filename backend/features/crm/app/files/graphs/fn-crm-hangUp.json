@@ -44,7 +44,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "c == nil ? \"there is no such call\" : string(c.state) == \"ended\" ? \"the call is over\" : \"\""
+        "expr": "c == nil ? \"there is no such call\" : string(c.owner ?? \"\") != me ? \"that is somebody else's call\" : string(c.state) == \"ended\" ? \"the call is over\" : \"\""
       }
     },
     {
@@ -342,6 +342,14 @@
           }
         ]
       }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
     }
   ],
   "edges": [
@@ -603,6 +611,16 @@
       "to": {
         "node": "done",
         "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
       }
     }
   ]

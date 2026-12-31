@@ -2,7 +2,7 @@
   "id": "crmCall",
   "name": "Call",
   "owner": "app:crm",
-  "description": "A phone call made from the CRM through the business's own phone carrier: whom it was to, who made it, how it went on the line and what came of it. Started by a person with crm.call.start and kept from then on by what the carrier says of it. When it ends it is put on the timeline as an activity.",
+  "description": "A phone call through the business's own phone carrier, made from the CRM or come in: whom it was with, who here made or answered it, how it went on the line and what came of it. Started by a person with crm.call.start, or by somebody calling, and kept from then on by what the carrier says of it. When it ends it is put on the timeline as an activity.",
   "titleField": "who",
   "storage": {
     "projection": "sql"
@@ -12,15 +12,31 @@
       "id": "who",
       "name": "Who",
       "type": "text",
-      "description": "Whom it was to: the contact, else the company, else the number",
+      "description": "Whom it was with: the contact, else the company, else the number",
       "required": true,
       "searchable": true
+    },
+    {
+      "id": "direction",
+      "name": "Direction",
+      "type": "enum",
+      "description": "in for one that came in; empty or out for one made from here",
+      "options": [
+        {
+          "id": "out",
+          "name": "Out"
+        },
+        {
+          "id": "in",
+          "name": "In"
+        }
+      ]
     },
     {
       "id": "contact",
       "name": "Contact",
       "type": "relation",
-      "description": "The contact called",
+      "description": "The contact called, or who called",
       "relation": {
         "entity": "crmContact"
       }
@@ -53,7 +69,25 @@
       "id": "owner",
       "name": "Caller",
       "type": "user",
-      "description": "The person who made the call"
+      "description": "The person who made or answered the call; empty while one that came in waits for an answer, and for one nobody answered"
+    },
+    {
+      "id": "rang",
+      "name": "Rang",
+      "type": "user",
+      "description": "The person whose own number was called; empty for one that rang everybody in sales, on the shared number, and for one made from here"
+    },
+    {
+      "id": "ignored",
+      "name": "Ignored by",
+      "type": "json",
+      "description": "The user ids of those who chose not to be rung for it",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
     },
     {
       "id": "connection",
@@ -78,7 +112,7 @@
       "id": "from",
       "name": "From",
       "type": "text",
-      "description": "The number it was made from, E.164"
+      "description": "The number it was made from, E.164; empty when somebody who called withheld theirs"
     },
     {
       "id": "to",
@@ -96,7 +130,7 @@
       "id": "state",
       "name": "State",
       "type": "enum",
-      "description": "Where it stands: starting until the carrier has it, then ringing, answered and ended",
+      "description": "Where it stands: starting until the carrier has it, then ringing, answered and ended. One that came in and nobody answered is at the voicemail before it ends",
       "options": [
         {
           "id": "starting",
@@ -109,6 +143,10 @@
         {
           "id": "answered",
           "name": "Answered"
+        },
+        {
+          "id": "voicemail",
+          "name": "At the voicemail"
         },
         {
           "id": "ended",
@@ -128,7 +166,7 @@
       "id": "outcome",
       "name": "On the line",
       "type": "enum",
-      "description": "How an ended call ended on the line",
+      "description": "How an ended call ended on the line; noAnswer for one that came in and nobody answered",
       "options": [
         {
           "id": "completed",
@@ -275,6 +313,12 @@
       ]
     },
     {
+      "id": "voicemail",
+      "name": "Voicemail",
+      "type": "bool",
+      "description": "Whether whoever called left a message, which is then its recording"
+    },
+    {
       "id": "activity",
       "name": "Activity",
       "type": "relation",
@@ -287,7 +331,7 @@
       "id": "wrapped",
       "name": "Finished with",
       "type": "bool",
-      "description": "Whether the caller is done with it, so that the call bar lets it go",
+      "description": "Whether the caller is done with it, so that the call bar lets it go; for a missed call, whether somebody has seen to it",
       "default": false
     }
   ],
@@ -326,12 +370,19 @@
         "state",
         "at"
       ]
+    },
+    {
+      "id": "by_direction",
+      "fields": [
+        "direction",
+        "at"
+      ]
     }
   ],
   "access": {
-    "create": "string(record.owner ?? '') == principal.user",
-    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
-    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app' || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user || (string(record.direction ?? '') == 'in' && string(record.owner ?? '') == '')",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user || string(record.rang ?? '') == principal.user",
     "commands": [
       "crm.call.start",
       "crm.call.join",
@@ -341,7 +392,11 @@
       "crm.call.save",
       "crm.call.delete",
       "crm.recording.keep",
-      "crm.recording.delete"
+      "crm.recording.delete",
+      "crm.call.incoming",
+      "crm.call.answer",
+      "crm.call.handled",
+      "crm.call.ignore"
     ]
   }
 }

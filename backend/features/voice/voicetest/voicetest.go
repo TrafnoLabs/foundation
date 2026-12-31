@@ -52,7 +52,7 @@ const settings = `{"type":"object","properties":{
 func Type() connectors.Type {
 	return connectors.Type{
 		ID: TypeID, Contracts: []string{voice.ContractRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings),
-		Meta: connectors.Meta{Title: "Telephony test server", Description: "A pretend phone carrier in memory: implements voice.calls@1 (numbers, calls with hold and keys, announced recordings as a quiet tone, and the events of each call) and lets tests answer, hang up, be busy or let it ring through voicetest.control@1. For tests and trying calls by hand; it calls nobody.", Tags: []string{"phone", "calls", "test"}},
+		Meta: connectors.Meta{Title: "Telephony test server", Description: "A pretend phone carrier in memory: implements voice.calls@1 (numbers, calls with hold and keys, announced recordings as a quiet tone, and the events of each call) and lets tests answer, hang up, be busy, let it ring, call in and leave a message through voicetest.control@1. For tests and trying calls by hand; it calls nobody.", Tags: []string{"phone", "calls", "test"}},
 	}
 }
 
@@ -75,7 +75,18 @@ func ControlContract() connectors.Contract {
 			move("busy", "Be busy", "The called number is busy, which ends the call."),
 			move("noAnswer", "Let it ring", "Nobody answers, which ends the call."),
 			move("unreachable", "Not work", "The called number does not work, which ends the call as failed."),
-			move("hangup", "Hang up at the far end", "The other person of an answered call hangs up."),
+			move("hangup", "Hang up at the far end", "The other person of an answered call hangs up, or somebody who called gives up waiting."),
+			move("message", "Leave a message", "Somebody who called and is at the voicemail leaves a message of three seconds and hangs up."),
+			{
+				ID: "incoming", Title: "Call in", Description: "Somebody calls a number of the account, which must take calls (number.receive). They wait until they are answered, and reach the voicemail when the number's time to wait is up.",
+				Effect: connectors.EffectWrite,
+				Args: json.RawMessage(`{"type":"object","properties":{
+  "from":{"type":"string","description":"The number they call from; +15125550123 when left out"},
+  "withheld":{"type":"boolean","description":"They withhold their number"},
+  "to":{"type":"string","description":"The number they call; the first that takes calls when left out"}}}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"from":"+15125550123"}`), Result: json.RawMessage(`{"ok":true}`)}},
+				Errors: []string{connectors.CodeInvalid, connectors.CodeConflict},
+			},
 			{
 				ID: "fail", Title: "Fail the next calls", Description: "Makes the next times calls of a voice.calls operation fail with the error kind given (rateLimited and unavailable are retried by jobs).",
 				Effect: connectors.EffectWrite,
@@ -92,7 +103,7 @@ func ControlContract() connectors.Contract {
 				Result: json.RawMessage(`{"type":"object","properties":{
   "calls":{"type":"array","description":"The calls, newest first","items":{"type":"object","properties":{
     "key":{"type":"string","description":"Its key"},
-    "client":{"type":"string","description":"The browser that called"},
+    "client":{"type":"string","description":"The browser that called, or answered"},
     "heard":{"type":"string","description":"The announcement the far end heard on answering"},
     "digits":{"type":"string","description":"The keys pressed"},
     "events":{"type":"array","items":{"type":"string"},"description":"Its events in order"},
@@ -132,6 +143,7 @@ type call struct {
 	heard, digits     string
 	recording         string
 	events            []string
+	ring              time.Duration // how long one that came in waits
 }
 
 type event struct {
@@ -154,13 +166,20 @@ type account struct {
 	faults     map[string]*fault
 	events     []event
 	wake       chan struct{}
+	takes      map[string]receiving // by number
+}
+
+// receiving is a number that takes calls, and the connection it does so for.
+type receiving struct {
+	voice.Receive
+	conn string
 }
 
 func (s *Server) account(tenant uint64, name string) *account {
 	k := fmt.Sprintf("%d/%s", tenant, name)
 	a := s.accounts[k]
 	if a == nil {
-		a = &account{keys: map[string]*call{}, recordings: map[string]int{}, faults: map[string]*fault{}, wake: make(chan struct{})}
+		a = &account{keys: map[string]*call{}, recordings: map[string]int{}, faults: map[string]*fault{}, wake: make(chan struct{}), takes: map[string]receiving{}}
 		s.accounts[k] = a
 	}
 	return a
@@ -215,17 +234,71 @@ func (a *account) end(c *call, outcome, reason string, at time.Time) {
 	}
 	a.raise(c, "ended", at, extra)
 	if c.Recorded && outcome == voice.Completed {
-		c.recording = "r-" + strings.TrimPrefix(c.ID, "c-")
-		a.recordings[c.recording] = c.Seconds
-		a.order = append(a.order, c.recording)
-		a.raise(c, "recordingReady", at, map[string]any{"recording": c.recording, "seconds": c.Seconds})
+		a.record(c, c.Seconds, at, map[string]any{})
 	}
+}
+
+func (a *account) record(c *call, seconds int, at time.Time, extra map[string]any) {
+	c.recording = "r-" + strings.TrimPrefix(c.ID, "c-")
+	a.recordings[c.recording] = seconds
+	a.order = append(a.order, c.recording)
+	extra["recording"], extra["seconds"] = c.recording, seconds
+	a.raise(c, "recordingReady", at, extra)
+}
+
+// toVoicemail has somebody who called hear the greeting, the number's own
+// when none is given.
+func (a *account) toVoicemail(c *call, greeting string, at time.Time) {
+	if greeting == "" {
+		if greeting = a.takes[c.To].Greeting; greeting == "" {
+			greeting = voice.DefaultGreeting
+		}
+	}
+	c.State, c.heard = voice.Voicemail, greeting
+	a.raise(c, "voicemail", at, nil)
+}
+
+// comesIn is somebody calling a number that takes calls.
+func (a *account) comesIn(in opArgs, now time.Time) error {
+	to := in.To
+	if to == "" {
+		for n := range a.takes {
+			if to == "" || n < to {
+				to = n
+			}
+		}
+	} else if n, _, err := voice.Number(to); err != nil {
+		return err
+	} else {
+		to = n
+	}
+	r, ok := a.takes[to]
+	if !ok {
+		return errf(connectors.CodeConflict, "no number of the account takes calls: number.receive has it do so")
+	}
+	from := ""
+	if !in.Withheld {
+		if in.From == "" {
+			in.From = "+15125550123"
+		}
+		if from = voice.CallerNumber(in.From); from == "" {
+			return errf(connectors.CodeInvalid, "from is no phone number")
+		}
+	}
+	c := &call{start: voice.Start{Key: fmt.Sprintf("%s%d-%d", voice.KeyIn, now.UnixNano(), len(a.calls)+1)}, started: now, heard: r.Welcome, ring: time.Duration(r.Ring) * time.Second,
+		Call: voice.Call{ID: fmt.Sprintf("c-%d", len(a.calls)+1), Incoming: true, State: voice.Ringing, From: from, To: to, StartedAt: stamp(now)}}
+	a.calls = append(a.calls, c)
+	a.raise(c, "incoming", now, map[string]any{"from": from, "to": to})
+	return nil
 }
 
 // settle lets the far ends that act by themselves do what is due by now.
 func (a *account) settle(now time.Time) {
 	for _, c := range a.calls {
-		if c.State != voice.Ringing || c.answerAfter <= 0 {
+		if c.Incoming && c.State == voice.Ringing && !now.Before(c.started.Add(c.ring)) {
+			a.toVoicemail(c, "", c.started.Add(c.ring))
+		}
+		if c.Incoming || c.State != voice.Ringing || c.answerAfter <= 0 {
 			continue
 		}
 		due := c.started.Add(c.answerAfter)
@@ -299,7 +372,8 @@ func errf(code, format string, args ...any) error { return connectors.Errorf(cod
 
 type opArgs struct {
 	Call, Client, Digits, Key, Recording, Name string
-	On                                         bool
+	On, Withheld                               bool
+	From, To, Greeting                         string
 	Operation, Kind                            string
 	Times                                      int
 }
@@ -327,7 +401,18 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	case "check":
 		return ok, nil
 	case "numbers.list":
-		return json.Marshal(map[string]any{"numbers": x.numbers})
+		list := []voice.OwnNumber{}
+		for _, n := range x.numbers {
+			if r, ok := a.takes[n.Number]; ok && r.conn == x.conn {
+				n.Takes = voice.TakesHere
+			} else if ok {
+				n.Takes = voice.TakesElsewhere
+			}
+			list = append(list, n)
+		}
+		return json.Marshal(map[string]any{"numbers": list})
+	case "number.receive":
+		return x.receive(a, args)
 	case "client.token":
 		if !voice.ValidClient(in.Client) {
 			return nil, errf(connectors.CodeInvalid, "client is letters, digits, _ and -")
@@ -346,10 +431,28 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	switch op {
 	case "call.get":
 		return json.Marshal(c.Call)
+	case "call.answer":
+		return x.answer(a, c, args, now)
+	case "call.voicemail":
+		switch {
+		case !c.Incoming || c.State == voice.Answered || c.State == voice.Ended:
+			return nil, errf(connectors.CodeConflict, "nobody is waiting on that call any more")
+		case len([]rune(in.Greeting)) > voice.MaxAnnouncement:
+			return nil, errf(connectors.CodeInvalid, "the voicemail greeting is over %d characters", voice.MaxAnnouncement)
+		case c.State == voice.Ringing:
+			a.toVoicemail(c, strings.TrimSpace(in.Greeting), now)
+		}
+		return json.Marshal(c.Call)
 	case "call.hangup":
 		switch c.State {
+		case voice.Voicemail:
+			a.end(c, voice.NoAnswer, "", now)
 		case voice.Ringing:
-			a.end(c, voice.Canceled, "", now)
+			outcome := voice.Canceled
+			if c.Incoming {
+				outcome = voice.NoAnswer
+			}
+			a.end(c, outcome, "", now)
 		case voice.Answered:
 			a.end(c, voice.Completed, "", now)
 		}
@@ -369,6 +472,66 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		return ok, nil
 	}
 	return nil, errf(connectors.CodeNotSupported, "the test server has no operation %s", op)
+}
+
+func (x *session) receive(a *account, args json.RawMessage) (json.RawMessage, error) {
+	var r voice.Receive
+	if err := json.Unmarshal(args, &r); err != nil {
+		return nil, errf(connectors.CodeInvalid, "the arguments cannot be read: %v", err)
+	}
+	r, err := voice.CheckReceive(r)
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range x.numbers {
+		if n.Number != r.Number {
+			continue
+		}
+		now, taken := a.takes[r.Number]
+		here := taken && now.conn == x.conn
+		switch {
+		case r.On && taken && !here && !r.Replace:
+			return nil, errf(connectors.CodeConflict, "another connection answers this number already")
+		case r.On:
+			a.takes[r.Number] = receiving{Receive: r, conn: x.conn}
+			taken, here = true, true
+		case here:
+			delete(a.takes, r.Number)
+			taken = false
+		}
+		out := voice.OwnNumber{Number: r.Number}
+		if here && taken {
+			out.Takes = voice.TakesHere
+		} else if taken {
+			out.Takes = voice.TakesElsewhere
+		}
+		return json.Marshal(out)
+	}
+	return nil, errf(connectors.CodeInvalid, "the account does not hold that number")
+}
+
+func (x *session) answer(a *account, c *call, args json.RawMessage, now time.Time) (json.RawMessage, error) {
+	var in voice.Answer
+	if err := json.Unmarshal(args, &in); err != nil {
+		return nil, errf(connectors.CodeInvalid, "the arguments cannot be read: %v", err)
+	}
+	in, err := voice.CheckAnswer(in)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case !c.Incoming:
+		return nil, errf(connectors.CodeConflict, "only a call that came in is answered")
+	case c.State == voice.Answered && c.start.Client == in.Client:
+		return json.Marshal(c.Call) // asked again
+	case c.State == voice.Answered:
+		return nil, errf(connectors.CodeConflict, "somebody else answered it")
+	case c.State != voice.Ringing:
+		return nil, errf(connectors.CodeConflict, "nobody is waiting on that call any more")
+	}
+	c.start.Client, c.start.Announcement, c.Recorded = in.Client, in.Announcement, in.Record
+	a.answer(c, now)
+	return json.Marshal(c.Call)
 }
 
 func (a *account) faulted(op string) error {
@@ -474,7 +637,12 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 func (a *account) control(op string, in opArgs, now time.Time) (json.RawMessage, error) {
 	ok := json.RawMessage(`{"ok":true}`)
 	switch op {
-	case "answer", "busy", "noAnswer", "unreachable", "hangup":
+	case "incoming":
+		if err := a.comesIn(in, now); err != nil {
+			return nil, err
+		}
+		return ok, nil
+	case "answer", "busy", "noAnswer", "unreachable", "hangup", "message":
 		c := a.find(in.Call)
 		if in.Call == "" {
 			for _, v := range a.calls {
@@ -487,8 +655,15 @@ func (a *account) control(op string, in opArgs, now time.Time) (json.RawMessage,
 			return nil, errf(connectors.CodeNotFound, "there is no call %q going on", in.Call)
 		}
 		want := voice.Ringing
-		if op == "hangup" {
+		switch {
+		case op == "hangup" && c.Incoming && c.State != voice.Ended: // gives up waiting too
+			want = c.State
+		case op == "hangup":
 			want = voice.Answered
+		case op == "message":
+			want = voice.Voicemail
+		case c.Incoming:
+			return nil, errf(connectors.CodeConflict, "the call came in: a person here answers it")
 		}
 		if c.State != want {
 			return nil, errf(connectors.CodeConflict, "the call is %s, not %s", c.State, want)
@@ -503,7 +678,14 @@ func (a *account) control(op string, in opArgs, now time.Time) (json.RawMessage,
 		case "unreachable":
 			a.end(c, voice.Failed, "the number is not in service", now)
 		case "hangup":
-			a.end(c, voice.Completed, "", now)
+			outcome := voice.Completed
+			if c.State != voice.Answered {
+				outcome = voice.NoAnswer
+			}
+			a.end(c, outcome, "", now)
+		case "message":
+			a.end(c, voice.NoAnswer, "", now)
+			a.record(c, 3, now, map[string]any{"voicemail": true})
 		}
 		return ok, nil
 	case "fail":
