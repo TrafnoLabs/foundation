@@ -38,6 +38,9 @@ type Deps struct {
 	// versions before one commits: the records' converter, which converts
 	// values when a field's type changes.
 	OnPublish func(args features.ServiceArgs) error
+	// Sees reports whether the principal may read a record: who is told of
+	// the fields people added to one project (forge 57a). Nil lets everybody.
+	Sees func(args features.ServiceArgs, entity, id string) bool
 }
 
 // decision is one command's view of its entity type.
@@ -109,13 +112,17 @@ func newID(base string, taken func(string) bool) string {
 // prepare gives a new field its id and completes it.
 func (c *decision) prepare(f *records.Field, path string) []live.Problem {
 	if f.ID == "" {
-		f.ID = newID(slug(f.Name), func(id string) bool { _, _, ok := c.entity().FieldByID(id); return ok })
+		base := slug(f.Name)
+		if strings.HasPrefix(base, records.OwnPrefix) && !c.entity().UserDefined {
+			base = "field_" + base // own_ is for the fields people add
+		}
+		f.ID = newID(base, func(id string) bool { _, _, ok := c.entity().FieldByID(id); return ok })
 	} else if !live.ValidToken(f.ID) {
 		return problem(path+".id", fmt.Sprintf("%q is not a valid field id", f.ID), "use letters, digits, '-' and '_', or leave it out to get one from the name")
 	} else if _, _, dup := c.entity().FieldByID(f.ID); dup {
 		return problem(path+".id", fmt.Sprintf("there is already a field %q", f.ID), "leave the id out to get a new one")
 	}
-	f.Hidden = false
+	f.Hidden, f.Own = false, nil
 	records.Normalize(f)
 	return nil
 }
@@ -229,6 +236,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			Report: func(args features.ServiceArgs, t live.Target, seq uint64) any { return report(args, deps(), t.ID, seq) },
 		})
 	}
+	contributeOwn(reg, deps)
 	contributeQueries(reg, deps)
 }
 
@@ -379,9 +387,9 @@ func commandSpecs() []spec {
 				}
 				e := *a.Entity
 				e.ID, e.Version, e.Hidden = c.Target.ID, 0, false
-				if e.Fields == nil {
-					e.Fields = []records.Field{}
-				}
+				// What people added is kept apart from the definition (forge
+				// 57a), so a document never brings any
+				e = e.Shipped()
 				if e.Indexes == nil {
 					e.Indexes = []records.Index{}
 				}
@@ -477,7 +485,7 @@ func commandSpecs() []spec {
 				}
 				for k, v := range patch {
 					switch {
-					case k == "field" || k == "id" || k == "hidden":
+					case k == "field" || k == "id" || k == "hidden" || k == "own":
 					case string(v) == "null":
 						delete(merged, k)
 					default:
@@ -626,7 +634,11 @@ func commandSpecs() []spec {
 				}
 				e := *c.entity()
 				e.Version = c.draft.Published + 1
-				e.Fields = slices.Clone(e.Fields)
+				own, err := c.ownFields()
+				if err != nil {
+					return nil, problem("", "the fields people added cannot be read: "+err.Error(), "")
+				}
+				e = join(e, own)
 				if problems := records.Resolve(&e, c.published); problems != nil {
 					for i := range problems {
 						problems[i].Path = "entity." + problems[i].Path
@@ -634,8 +646,7 @@ func commandSpecs() []spec {
 					return nil, problems
 				}
 				prev := c.lastPublished()
-				return ev(EventPublished, Publication{Version: e.Version, Entity: e, TypeChanges: typeChanges(prev, e), IndexChanges: indexChanges(prev, e),
-					ComputedChanges: computedChanges(prev, e), SearchChanged: searchChanged(prev, e)}), nil
+				return ev(EventPublished, publication(prev, e)), nil
 			},
 		},
 		{
@@ -748,6 +759,12 @@ func (c *decision) lastPublished() *records.EntityType {
 		return nil
 	}
 	return &prev
+}
+
+// publication is e published after prev, with what changed between them.
+func publication(prev *records.EntityType, e records.EntityType) Publication {
+	return Publication{Version: e.Version, Entity: e, TypeChanges: typeChanges(prev, e), IndexChanges: indexChanges(prev, e),
+		ComputedChanges: computedChanges(prev, e), SearchChanged: searchChanged(prev, e)}
 }
 
 // typeChanges are the fields of e whose type differs from prev's.
