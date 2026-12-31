@@ -3201,3 +3201,6 @@ Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name
 
 ### Forge 099-153
 Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
+
+### Forge 081a-7
+Built 2026-12-31: notes that stand in a book's text move to the notes of their chapter (`features/manuscript`; `Manuscript.md` › *Changed in forge 81a-7*). The function `moveToNotes`, the command `manuscript.book.moveNotes` with its job, and `addNotes` and `notesWas` on `manuscript.section.set`. **Later parts**: whatever writes `msSection.notes` sends `notesWas` or `addNotes`. Tests: `notes_test.go`.
