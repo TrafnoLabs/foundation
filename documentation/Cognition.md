@@ -208,7 +208,7 @@ Forge's chat modes, part 6i ([ChatCompletion.md › Built in slice 44](ChatCompl
 ## Changed in slice 46
 For Forge's *Call connector* ([Connectors.md › Built in slice 46](Connectors.md#nodes)):
 - **`NodeType.SampleFor(config)`** gives a stubbed External node's sample from its config, in place of `Sample`: *Call connector*'s outputs follow from the operation it names, so a sandboxed run (`forge.test`, `bp.test`) gives that operation's result example.
-- **`bp.import` normalizes the nodes it can**: each node whose type has `Normalize` gets its completed config (a connector call's pins from its contract, a *Call graph*'s signature). A config that cannot be completed, such as a *Call graph* whose callee is imported later, is kept as exported.
+- **`bp.import` normalizes the nodes it can**: each node whose type has `Normalize` gets its completed config (a connector call's pins from its contract, a *Call graph*'s signature). A config that cannot be completed, such as a *Call graph* whose callee is imported later, is kept as exported. Importing a graph as its draft already is commits nothing.
 - The `app.trigger` kind allows the `connector.on` event node.
 
 ## Changed in forge 15b

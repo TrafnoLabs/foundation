@@ -368,6 +368,15 @@ func commandSpecs() []spec {
 						}
 					}
 				}
+				// One already as it would be left is left alone, so seeding a
+				// graph again writes nothing (forge 099-137)
+				if c.exists {
+					cur := c.draft.Graph
+					cur.Version = 0
+					if same(cur, g) {
+						return nil, nil
+					}
+				}
 				return ev(EventCreated, map[string]any{"graph": g}), nil
 			},
 		},
