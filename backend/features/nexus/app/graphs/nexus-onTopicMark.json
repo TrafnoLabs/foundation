@@ -1,7 +1,7 @@
 {
   "id": "nexus-onTopicMark",
   "name": "Apply a topic's mark",
-  "description": "Sets the flags a nexusTopicMark names (sticky, locked, solved, answer) on its forum topic, as the app: nexus.topic.setFlags has checked who may make the mark, and a moderator may not change another person's message.",
+  "description": "Sets the flags a nexusTopicMark names (sticky, locked, solved, answer) on its forum topic, as the app: nexus.topic.setFlags has checked who may make the mark, and a moderator may not change another person's message. A reply deleted since it was accepted is not made the answer.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
@@ -37,12 +37,12 @@
       "id": "args",
       "type": "data.expression",
       "position": {
-        "x": 340,
-        "y": 200
+        "x": 1020,
+        "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{entity: \"nexusMessage\", set: record?.set ?? {}}"
+        "expr": "let set = record?.set ?? {};\nlet gone = string(set.answer ?? \"\") != \"\" \u0026\u0026 (ans == nil || (ans.deleted ?? false));\n{entity: \"nexusMessage\", set: gone ? fromPairs(filter(toPairs(set), !(#[0] in [\"solved\", \"answer\"]))) : set}\n"
       }
     },
     {
@@ -50,7 +50,7 @@
       "type": "live.sendCommand",
       "title": "Mark the topic",
       "position": {
-        "x": 680,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -61,7 +61,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 1360,
+        "x": 2720,
         "y": 0
       }
     },
@@ -69,16 +69,121 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 2380,
         "y": 0
       },
       "config": {
         "type": "string",
         "expr": "\"cannot mark the topic: \" + (message ?? \"\")"
       }
+    },
+    {
+      "id": "ansId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "expr": "string(record?.set?.answer ?? \"\") == \"\" ? \"none\" : string(record.set.answer)",
+        "type": "string"
+      }
+    },
+    {
+      "id": "ans",
+      "type": "records.get",
+      "title": "The reply accepted",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "any",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "expr": "len(args.set) \u003e 0",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "ifAny",
+      "type": "flow.branch",
+      "title": "Anything left to set?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ansId",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "ansId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ans",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ans",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "ans"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "any",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "any",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAny",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAny",
+        "pin": "true"
+      },
+      "to": {
+        "node": "apply",
+        "pin": "then"
+      }
+    },
     {
       "from": {
         "node": "event",
@@ -105,7 +210,7 @@
         "pin": "then"
       },
       "to": {
-        "node": "apply",
+        "node": "ifAny",
         "pin": "then"
       }
     },

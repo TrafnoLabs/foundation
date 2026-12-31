@@ -1,0 +1,171 @@
+{
+  "id": "nexus-onAnswerSweep",
+  "name": "Topics whose answer is gone are open again",
+  "description": "Every hour, as the app: a forum topic still marked solved by an accepted answer that has been deleted is no longer solved. Deleting an answer opens its topic at once; this mends topics whose answer was deleted before that was so. At most 200 an hour; the next run takes the rest.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:nexus",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "every": "1h"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "expr": "{filter: {field: \"answer\", op: \"in\", among: {entity: \"nexusMessage\", filter: {field: \"deleted\", op: \"eq\", value: true}}}, limit: 200}\n",
+        "type": "json"
+      }
+    },
+    {
+      "id": "stuck",
+      "type": "records.query",
+      "title": "Topics whose answer was deleted",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "expr": "string(item._id)",
+        "type": "string"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "expr": "{entity: \"nexusMessage\", set: {solved: false, answer: \"\"}, expect: item._seq}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "open",
+      "type": "live.sendCommand",
+      "title": "No longer solved",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stuck",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stuck",
+        "pin": "records"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "args"
+      }
+    }
+  ]
+}
