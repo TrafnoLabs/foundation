@@ -1,0 +1,1 @@
+**Staff** (`features/staff`, forge 65a-1, `documentation/Staff.md`): who somebody's manager is, and who approves for them, is asked of *Staff tree* (`staff.tree`), never read from `manager` alone, since a manager may have left or have no sign-in. `staffPerson` is read by every member: nothing private about a person is ever a field of it.
