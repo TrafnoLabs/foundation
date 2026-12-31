@@ -450,6 +450,9 @@ func steps() []step {
 		s("entity.own.removeField", "crate", m{"field": "own_weight", "in": "t2"}),
 		s("entity.own.removeField", "crate", m{"field": "own_weight", "in": "t1"}),
 		s("entity.own.restoreField", "crate", m{"field": "own_weight", "in": "t1"}),
+		s("entity.own.useFields", "crate", m{"fields": []string{"own_weight", "own_region"}, "in": "t2"}),
+		s("entity.own.useFields", "crate", m{"fields": []string{"own_region"}, "in": "t1"}),
+		s("entity.own.useFields", "crate", m{"fields": []string{}, "in": "t2"}),
 		// Graphs
 		s("bp.create", "greet", m{"kind": "function", "name": "Greet", "owner": own}),
 		s("bp.create", "prj-count", m{"kind": "projector", "name": "Count", "owner": own}),

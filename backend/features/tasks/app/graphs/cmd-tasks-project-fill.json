@@ -291,7 +291,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = state?.template ?? false ? \"template\" : \"active\"; let l = rows ?? []; let ids = map(l, string(#._id)); let shift = int(c.shift ?? 0);\nlet done = map(filter(statuses ?? [], #.category == \"done\"), string(#._id)); let open = filter(statuses ?? [], #.category != \"done\"); let start = string(open == [] ? \"\" : (find(open, #.category == \"todo\") ?? open[0])._id);\n!first ? [] : len(starter) \u003e 0 ? map(0..len(starter) - 1, ({id: target + \"-\" + string(# + 1), values: {project: target, state: st, title: starter[#].t, status: target + \"-todo\", rank: ranks[#], milestone: starter[#].m,\n    start: date(string(c.start)).AddDate(0, 0, int(starter[#].s)).Format(\"2006-01-02\"), due: date(string(c.start)).AddDate(0, 0, int(starter[#].d)).Format(\"2006-01-02\")}}))\n  : len(l) == 0 ? [] : map(0..len(l) - 1, ({id: target + \"-\" + trimPrefix(string(l[#]._id), from + \"-\"), values: fromPairs(filter([[\"project\", target], [\"state\", st], [\"title\", l[#].title], [\"rank\", ranks[#]],\n    [\"status\", string(l[#].status ?? \"\") in done || string(l[#].status ?? \"\") == \"\" ? target + \"-\" + trimPrefix(string(start), from + \"-\") : target + \"-\" + trimPrefix(string(l[#].status), from + \"-\")],\n    [\"description\", l[#].description], [\"priority\", l[#].priority], [\"milestone\", l[#].milestone], [\"recurrence\", l[#].recurrence], [\"estimateMinutes\", l[#].estimateMinutes], [\"minChunkMinutes\", l[#].minChunkMinutes],\n    [\"deadlineKind\", l[#].deadlineKind], [\"autoSchedule\", l[#].autoSchedule], [\"hours\", l[#].hours], [\"assignees\", c.assignees ?? false ? l[#].assignees : nil],\n    [\"due\", string(l[#].due ?? \"\") == \"\" ? nil : date(string(l[#].due)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")], [\"start\", string(l[#].start ?? \"\") == \"\" ? nil : date(string(l[#].start)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")],\n    [\"parent\", string(l[#].parent ?? \"\") in ids ? target + \"-\" + trimPrefix(string(l[#].parent), from + \"-\") : nil],\n    [\"labels\", map(l[#].labels ?? [], target + \"-\" + trimPrefix(string(#), from + \"-\"))], [\"blockedBy\", map(filter(l[#].blockedBy ?? [], string(#) in ids), target + \"-\" + trimPrefix(string(#), from + \"-\"))]], #[1] != nil))}))"
+        "expr": "let st = state?.template ?? false ? \"template\" : \"active\"; let l = rows ?? []; let ids = map(l, string(#._id)); let shift = int(c.shift ?? 0);\nlet mine = map(l, {let r = #; map(filter(own?.fields ?? [], r[#.id] != nil \u0026\u0026 (#.type != \"user\" || (c.assignees ?? false))), {let f = #; [f.id, f.type == \"date\" ? date(string(r[f.id])[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\") : r[f.id]]})});\nlet done = map(filter(statuses ?? [], #.category == \"done\"), string(#._id)); let open = filter(statuses ?? [], #.category != \"done\"); let start = string(open == [] ? \"\" : (find(open, #.category == \"todo\") ?? open[0])._id);\n!first ? [] : len(starter) \u003e 0 ? map(0..len(starter) - 1, ({id: target + \"-\" + string(# + 1), values: {project: target, state: st, title: starter[#].t, status: target + \"-todo\", rank: ranks[#], milestone: starter[#].m,\n    start: date(string(c.start)).AddDate(0, 0, int(starter[#].s)).Format(\"2006-01-02\"), due: date(string(c.start)).AddDate(0, 0, int(starter[#].d)).Format(\"2006-01-02\")}}))\n  : len(l) == 0 ? [] : map(0..len(l) - 1, ({id: target + \"-\" + trimPrefix(string(l[#]._id), from + \"-\"), values: fromPairs(filter(concat(mine[#], [[\"project\", target], [\"state\", st], [\"title\", l[#].title], [\"rank\", ranks[#]],\n    [\"status\", string(l[#].status ?? \"\") in done || string(l[#].status ?? \"\") == \"\" ? target + \"-\" + trimPrefix(string(start), from + \"-\") : target + \"-\" + trimPrefix(string(l[#].status), from + \"-\")],\n    [\"description\", l[#].description], [\"priority\", l[#].priority], [\"milestone\", l[#].milestone], [\"recurrence\", l[#].recurrence], [\"estimateMinutes\", l[#].estimateMinutes], [\"minChunkMinutes\", l[#].minChunkMinutes],\n    [\"deadlineKind\", l[#].deadlineKind], [\"autoSchedule\", l[#].autoSchedule], [\"hours\", l[#].hours], [\"assignees\", c.assignees ?? false ? l[#].assignees : nil],\n    [\"due\", string(l[#].due ?? \"\") == \"\" ? nil : date(string(l[#].due)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")], [\"start\", string(l[#].start ?? \"\") == \"\" ? nil : date(string(l[#].start)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")],\n    [\"parent\", string(l[#].parent ?? \"\") in ids ? target + \"-\" + trimPrefix(string(l[#].parent), from + \"-\") : nil],\n    [\"labels\", map(l[#].labels ?? [], target + \"-\" + trimPrefix(string(#), from + \"-\"))], [\"blockedBy\", map(filter(l[#].blockedBy ?? [], string(#) in ids), target + \"-\" + trimPrefix(string(#), from + \"-\"))]]), #[1] != nil))}))"
       }
     },
     {
@@ -435,6 +435,29 @@
       },
       "config": {
         "entity": "tasksProject"
+      }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"taskItem\", \"in\": from}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "query": "entity.own"
       }
     }
   ],
@@ -1117,6 +1140,36 @@
       "to": {
         "node": "update",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownP",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "own"
       }
     }
   ]

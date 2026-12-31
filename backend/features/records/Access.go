@@ -18,7 +18,9 @@ func ContributeAccess(reg *extensions.Registry) {
 		// that app's use, not its making
 		SeatFree: "entity:" + UserDefinedPrefix,
 		Actions: []authz.Action{
-			{Name: "read", Title: "See entity types", Class: authz.ClassRead},
+			// An app's jobs read what its records hold, the fields people
+			// added to them too (forge 57e)
+			{Name: "read", Title: "See entity types", Class: authz.ClassRead, Apps: true},
 			{Name: "write", Title: "Edit entity type drafts", Class: authz.ClassWrite, Seat: authz.Builder},
 			{Name: "publish", Title: "Publish entity types, so records follow their new version", Class: authz.ClassWrite, Seat: authz.Builder},
 		},
