@@ -71,7 +71,7 @@ func Administers(ctx context.Context, p features.Principal) bool {
 		return false
 	}
 	return authz.IsOwner(ctx, p) || authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleOwner, 10)) ||
-		authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleAdmin, 10)) || authz.HasRole(ctx, p, "admin", "tenant")
+		authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleAdmin, 10)) || authz.HasRoleOf(ctx, p, "nexus", "admin", "tenant")
 }
 
 func contributeOwners(reg *extensions.Registry, deps func() data.Deps) {
