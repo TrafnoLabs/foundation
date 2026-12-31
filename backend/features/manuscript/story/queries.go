@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -146,6 +147,55 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			return nil
 		})
+	live.Queries.Register(reg, live.Query{
+		Descriptor:  extensions.Descriptor{ID: SearchQuery, Source: manuscript.AppID},
+		Title:       "Find a passage in a book",
+		Description: "The paragraphs of a book that have some words, best first: {book, title, words, titles: [scenes, chapters and parts called so], places: [{key, scene, where (its chapter and title), text (around the words), marks (the words as they are written there), show: {page, text, words} for a doc.richText to go to it}], total (paragraphs that have them), some (none has all of the words, so these have some)}. The words as a phrase come first, then what has them most and is about little else; other forms of a word are found too. With meaning, the 15 passages nearest in meaning instead, from the search index, where words need not be the same; why is then off when the book is closed to AI, or unavailable when no model answers, and unread how many scenes the index has yet to read for it. Only the text is looked in, not notes or the story bible. story.find gives every single place of exact words." + who,
+		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"The book's page id"},"words":{"type":"string","description":"What to look for"},"meaning":{"type":"boolean","description":"By meaning, not by words: slower, and it asks an AI model"},"order":{"type":"string","enum":["best","read"],"description":"best first, or in the order the book is read"},"most":{"type":"integer","description":"How many paragraphs, 50 when left out, at most 500"}}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K","words":"harbour lamps"}`)},
+		Model:       live.ModelMay,
+		Run: func(f live.Feed) error {
+			var p struct {
+				Book string
+				SearchArgs
+			}
+			_ = json.Unmarshal(f.Params(), &p)
+			// Asked of the index once: what is written while it is shown only
+			// takes away what is no longer there
+			var near []Near
+			why, asked := "", false
+			return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
+				// What the book is kept in is noted, so that a model it may
+				// not reach is not sent its paragraphs
+				args.Ctx = dataclass.Ensure(args.Context())
+				s, err := storyOf(args, d, "", p.Book, "")
+				if s == nil || err != nil {
+					return nil, err
+				}
+				if !p.Meaning {
+					if v, ok := s.SearchView(p.Book, p.SearchArgs); ok {
+						return v, nil
+					}
+					return nil, nil
+				}
+				if s.Closed { // also when it was closed since
+					near, why, asked = nil, WhyOff, true
+				} else if !asked {
+					near, why = s.near(args, d, p.Book, p.SearchArgs)
+					asked = true
+				}
+				v, ok := s.NearView(p.Book, p.SearchArgs, near)
+				if !ok {
+					return nil, nil
+				}
+				v.Why = why
+				if why == "" && v.Words != "" {
+					v.Unread = s.unread(p.Book)
+				}
+				return v, nil
+			})
+		},
+	})
 	register(QuestionsQuery, "The next question that builds a world",
 		"One question at a time about a place or society of a story bible, or without an entry about the whole world: {project, write, entry, has (whether the bible has a kind for the answer), ask: {id, ask, field (where the answer goes; the notes when empty), title (of the rule of the world an answer makes), notes}, left, of, skipped, answered: [{id, ask, text, rule}], told: [{id, ask, text, scene}] those a passage of the books seems to answer, with its words}. The questions are fixed; no model is asked."+who,
 		projectParam+`,`+pageParam+`,"entry":{"type":"string","description":"A place or society, by id; the whole world when empty"},"skip":{"type":"array","items":{"type":"string"},"description":"Questions to pass over, by id"},"again":{"type":"array","items":{"type":"string"},"description":"Questions to ask though the books seem to answer them"}`,

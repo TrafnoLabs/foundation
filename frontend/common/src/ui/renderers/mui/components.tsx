@@ -59,13 +59,14 @@ import {
   Typography,
 } from '@mui/material'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
 import { useLiveTenant } from '../../../live/useQuery.ts'
 import { MessageFiles } from '../../../services/MessageFiles.ts'
 import type { RendererProps } from '../../points.ts'
 import { ErrorBox } from '../../UiRenderer.tsx'
+import { markParts } from './markText.ts'
 import { NamedIcon } from './icons.tsx'
 import { timeText, timeTitle, type TimeFormat } from './timeText.ts'
 import { arrive, follow } from './followed.ts'
@@ -242,6 +243,12 @@ export function MuiText(p: P) {
   return <PlainText {...p} />
 }
 
+// A text with the words looked for in bold (forge 81a-8)
+function marked(text: string, words: unknown): ReactNode {
+  const parts = markParts(text, words)
+  return parts.length < 2 && !parts[0]?.marked ? text : parts.map((x, i) => (x.marked ? <Box key={i} component="mark" sx={{ bgcolor: 'transparent', color: 'text.primary', fontWeight: 700 }}>{x.text}</Box> : x.text))
+}
+
 function PlainText(p: P) {
   // A time before the text, in the viewer's zone (forge 40h follow-up)
   const time = p.props.time ? timeText(p.props.time, (p.props.timeFormat as TimeFormat) ?? 'dateTime') : ''
@@ -249,7 +256,7 @@ function PlainText(p: P) {
     <Typography variant={(p.props.variant as 'body1') ?? 'body1'} color={p.props.color as string}
       sx={p.props.lines ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', ...sxOf(p) } : sxOf(p)}
       title={time ? timeTitle(p.props.time) : undefined}>
-      {time + str(p.props.text)}
+      {time}{marked(str(p.props.text), p.props.mark)}
     </Typography>
   )
 }
@@ -414,6 +421,11 @@ export function MuiTextField(p: P) {
   const mentions = (p.props.mentions as Mentionable[] | undefined) ?? []
   const anchor = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
+  // The field that has the cursor from the start had it before it listened
+  const selects = !!p.props.selectOnFocus
+  useEffect(() => {
+    if (selects && document.activeElement === input.current) input.current?.select()
+  }, [selects])
   const [caret, setCaret] = useState(0)
   const [active, setActive] = useState(0)
   const [dismissed, setDismissed] = useState(false)
@@ -452,7 +464,10 @@ export function MuiTextField(p: P) {
           track(el)
           emoji.moved(el.value, el.selectionStart ?? el.value.length)
         }}
-        onFocus={withEmoji ? warmEmoji : undefined}
+        onFocus={(e) => {
+          if (withEmoji) warmEmoji()
+          if (p.props.selectOnFocus) e.target.select()
+        }}
         onBlur={() => {
           emoji.close()
           change.flush()

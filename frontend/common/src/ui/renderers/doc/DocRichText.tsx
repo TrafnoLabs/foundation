@@ -29,6 +29,7 @@ import { aiMessage, modeOf, type AiRequest } from '../../../editors/richtext/aiA
 import { askChat } from '../../../editors/chat/requests.ts'
 import { revealPassage } from '../../../editors/richtext/reveal.ts'
 import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
+import { shownOf, type Shown } from '../../../editors/richtext/find.ts'
 import { keeperOf, type KeeperInfo } from '../../../editors/richtext/keepers.ts'
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
@@ -61,6 +62,10 @@ export interface RichTextFieldProps {
   disabled?: boolean
   keepPlace?: boolean
   onPick?(text: string): void
+  // A place in the page to go to and mark (forge 81a-8)
+  show?: Shown
+  onShown?(found: boolean): void
+  onFindMore?(text: string): void
   label?: string
   onSaved?(at: number): void
   onLink?(href: string, text: string): boolean | Promise<boolean>
@@ -106,6 +111,8 @@ export default function DocRichText(p: RendererProps) {
       keepPlace={!!p.props.keepPlace}
       // What was pressed is asked for again where it is to be written in (forge 81a-2)
       onPick={p.handles('pick') ? (text) => { revealPassage(str(p.props.page), text); emit.current('pick', { text }) } : undefined}
+      show={shownOf(p.props.show)} onShown={(found) => handles.current('shown') && emit.current('shown', { found })}
+      onFindMore={p.handles('findMore') ? (text) => emit.current('findMore', { text }) : undefined}
       onSaved={(at) => handles.current('saved') && emit.current('saved', { at })}
       onSelection={(s) => handles.current('selection') && emit.current('selection', { ...s })}
       items={Array.isArray(p.props.items) ? (p.props.items as SlashItem[]) : undefined}
@@ -165,7 +172,7 @@ function RoomEditor({ fileId, readOnly, suggestOnly, p, onClosed }: { fileId: st
   // A quiet reader's page is its text alone (forge 81a-2)
   const alone = !!p.quiet && !!p.disabled
   return (
-    <RichTextView session={session} quiet={p.quiet} keepPlace={p.keepPlace} onPick={p.onPick} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} bare={p.bare} outline={p.outline} placeholder={p.placeholder}
+    <RichTextView session={session} quiet={p.quiet} keepPlace={p.keepPlace} show={p.show} onShown={p.onShown} onFindMore={p.onFindMore} onPick={p.onPick} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} bare={p.bare} outline={p.outline} placeholder={p.placeholder}
       minHeight={p.minHeight} maxHeight={p.maxHeight} label={p.label} page={p.page} onLink={p.onLink} onSelection={p.onSelection}
       items={p.items} onCommand={p.onCommand} suggestOnly={suggestOnly} comments={p.page && !alone ? { page: p.page, people: p.people } : undefined} onAsk={alone ? undefined : p.onAsk} chips={p.chips} keeper={p.keeper} />
   )

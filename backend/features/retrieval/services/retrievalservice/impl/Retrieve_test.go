@@ -172,7 +172,7 @@ func TestAssembleMergesDedupesAndBudgets(t *testing.T) {
 	small := seg("library", "e.md", 0, 40, "k5")
 	got := assemble([]retrieval.Scored{
 		scored(small, 0.1), scored(first, 0.9), scored(overlap, 0.8), scored(copyOf, 0.7), scored(touching, 0.6), scored(big, 0.5),
-	}, 8, 200)
+	}, 8, 200, false)
 	if len(got) != 2 {
 		t.Fatalf("got %d segments: %+v", len(got), got)
 	}
@@ -185,7 +185,7 @@ func TestAssembleMergesDedupesAndBudgets(t *testing.T) {
 	if got[1].Key != "k5" || got[1].Number != 2 {
 		t.Errorf("second %+v", got[1])
 	}
-	if n := len(assemble([]retrieval.Scored{scored(small, 1), scored(big, 0.5), scored(first, 0.2)}, 1, 10000)); n != 1 {
+	if n := len(assemble([]retrieval.Scored{scored(small, 1), scored(big, 0.5), scored(first, 0.2)}, 1, 10000, false)); n != 1 {
 		t.Errorf("top-K 1 gave %d", n)
 	}
 }
@@ -198,7 +198,7 @@ func TestAssemblePages(t *testing.T) {
 		s.Title, s.Location.Page, s.Location.PageEnd = "a.pdf, "+retrieval.Location{Page: page, PageEnd: pageEnd}.PageSpan(), page, pageEnd
 		return retrieval.Scored{Segment: s, Keys: []string{key}, Score: 1, Tokens: tokens(s.Text)}
 	}
-	got := assemble([]retrieval.Scored{on(200, 320, 3, 4, "k2"), on(100, 210, 2, 3, "k1"), on(320, 400, 5, 5, "k3")}, 8, 1000)
+	got := assemble([]retrieval.Scored{on(200, 320, 3, 4, "k2"), on(100, 210, 2, 3, "k1"), on(320, 400, 5, 5, "k3")}, 8, 1000, false)
 	if len(got) != 2 || got[0].Location.Page != 2 || got[0].Location.PageEnd != 4 || got[0].Title != "a.pdf, pages 2 to 4" || got[1].Title != "a.pdf, page 5" {
 		t.Fatalf("got %+v", got)
 	}

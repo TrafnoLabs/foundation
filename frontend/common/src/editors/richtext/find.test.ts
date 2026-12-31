@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findInBlocks, findInText, nextMatch, replacements } from './find.ts'
+import { findInBlocks, findInText, nextMatch, replacements, findShown, shownOf } from './find.ts'
 
 test('finds every match, ignoring case unless asked', () => {
   assert.deepEqual(findInText('Cat cat CAT', 'cat'), [{ from: 0, to: 3 }, { from: 4, to: 7 }, { from: 8, to: 11 }])
@@ -44,4 +44,19 @@ test('next and previous wrap round', () => {
   assert.equal(nextMatch(m, 8, true), 0)
   assert.equal(nextMatch(m, 2, true), 1)
   assert.equal(nextMatch([], 0), -1)
+})
+
+test('a place shown is the one whose text is around it', () => {
+  const blocks = [{ text: 'The gate was shut.', start: 1 }, { text: 'She said the gate was open. The gate!', start: 21 }]
+  const at = (text: string | undefined, words: string) => findShown(blocks, { text, words })
+  assert.deepEqual(at('said the gate was open', 'gate'), { from: 21 + 13, to: 21 + 17 })
+  assert.deepEqual(at('gone since, gate', 'gate'), { from: 5, to: 9 }) // written over: the first that has it
+  assert.deepEqual(at(undefined, 'open'), { from: 21 + 22, to: 21 + 26 })
+  assert.deepEqual(at('She said the', 'he'), { from: 21 + 1, to: 21 + 3 }) // no word of its own, so the first
+  assert.equal(at('x', 'walrus'), undefined)
+})
+
+test('a show prop is read or left', () => {
+  assert.deepEqual(shownOf({ page: 7, text: 'a b', words: 'b' }), { page: '7', text: 'a b', words: 'b' })
+  for (const v of [undefined, null, '', 'b', {}, { words: '' }, { words: 3 }]) assert.equal(shownOf(v), undefined)
 })
