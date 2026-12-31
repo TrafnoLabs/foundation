@@ -157,3 +157,36 @@ func TestDriveFolderRefusals(t *testing.T) {
 		t.Fatalf("copied the second time: %+v", r)
 	}
 }
+
+// A sign-in that may not read the drive stops an import in words that say
+// what to do, and marks its connection, whose form is then shown; once it may,
+// the same import looks again.
+func TestDriveFolderLooksAgain(t *testing.T) {
+	s := newStack(t)
+	s.runTriggers()
+	d := drivetest.New("tok", "ana@example.test")
+	d.Add(drivetest.File{ID: "top-0123456789", Name: "Salt", MimeType: folderType},
+		drivetest.File{ID: "c1", Name: "01 The bell.txt", MimeType: "text/plain", Body: []byte("It rang."), Parent: "top-0123456789"})
+	conn := s.driving(d)
+	d.Unscope(true)
+	id := s.made("startImport", cognition.Values{"drive": map[string]any{"connection": conn, "link": "https://drive.google.com/drive/folders/top-0123456789"}, "volume": volumeID})
+	r := s.settled(id, "choosing", "failed")
+	if r.State != "failed" || !strings.Contains(r.Error, "without permission to read your Drive") || r.Drive.Connection != conn {
+		t.Fatalf("stopped: %+v %+v", r, r.Drive)
+	}
+	until(t, "the connection marked", func() bool {
+		c, _, _ := connections.Get(context.Background(), s.connDeps().Projections, s.args().Principal.TenantID, conn)
+		return c.Status == connections.StatusError
+	})
+	// Signed in again, as setting its token does here
+	d.Unscope(false)
+	s.do("connection.update", conn, map[string]any{"settings": map[string]any{"accessToken": "tok"}})
+	s.do("manuscript.import.again", id, map[string]any{})
+	until(t, "it looking again", func() bool { return s.imported(s.args(), id).State != "failed" })
+	if r = s.settled(id, "choosing", "failed"); r.State != "choosing" || r.Error != "" || r.Title != "Salt" || len(r.Drive.Files) != 1 {
+		t.Fatalf("looked again: %+v %+v", r, r.Drive)
+	}
+	if res := s.try("manuscript.import.again", id, map[string]any{}); res.Common.Code < 300 {
+		t.Fatal("it was looked into once more after it was found")
+	}
+}
