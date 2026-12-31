@@ -1,0 +1,512 @@
+{
+  "id": "tasks-fillProject",
+  "name": "Fill a project that is a copy",
+  "description": "The job behind project.copy, as the app: tells the new project to write its statuses, labels and tasks, then its checklists a part at a time, until nothing is left.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:tasks",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "name": "project",
+            "type": "string"
+          },
+          {
+            "id": "after",
+            "name": "after",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pr",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksProject"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "pr?.copying != nil"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "over",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): concat([{field: \"project\", op: \"eq\", value: string(pr?.copying?.from ?? \"\") == \"\" ? \"none\" : string(pr.copying.from)}], after == \"\" ? [] : [{field: \"_id\", op: \"gt\", value: after}])}, sort: [{field: \"_id\"}], limit: 400}"
+      }
+    },
+    {
+      "id": "kids",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{after: after, last: len(kids ?? []) \u003c 400}"
+      }
+    },
+    {
+      "id": "fill",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "tasks.project.fill"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(kids ?? []) \u003e= 400"
+      }
+    },
+    {
+      "id": "againIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"fill-\" + project"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{project: project, after: string(last(kids ?? [])?._id ?? \"\")}"
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"fill-\" + project + \"-\" + string(last(kids ?? [])?._id ?? \"\")"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "graph": "tasks-fillProject"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "pr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "more",
+        "pin": "pr"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "over",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "q",
+        "pin": "pr"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "q",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kids",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "args",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "kids",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "kids"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "fill",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fill",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fill",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fill",
+        "pin": "message"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "fill",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kids",
+        "pin": "records"
+      },
+      "to": {
+        "node": "again",
+        "pin": "kids"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "fill",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "againIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "againIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "key",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "next",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "kids",
+        "pin": "records"
+      },
+      "to": {
+        "node": "next",
+        "pin": "kids"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "kids",
+        "pin": "records"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "kids"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "againIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

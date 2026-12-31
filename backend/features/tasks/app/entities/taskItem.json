@@ -219,7 +219,7 @@
       "id": "state",
       "name": "State",
       "type": "enum",
-      "description": "proposed (by an agent, until someone accepts it), active or archived",
+      "description": "proposed (by an agent, until someone accepts it), active, archived, or template: a task of a template, which is nobody's work",
       "options": [
         {
           "id": "proposed",
@@ -232,6 +232,10 @@
         {
           "id": "archived",
           "name": "Archived"
+        },
+        {
+          "id": "template",
+          "name": "In a template"
         }
       ],
       "default": "active"

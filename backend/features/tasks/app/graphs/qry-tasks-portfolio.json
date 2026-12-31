@@ -31,7 +31,7 @@
         "y": 200
       },
       "config": {
-        "expr": "{filter: {field: \"archived\", op: \"ne\", value: true}, sort: [{field: \"name\"}], limit: 200}",
+        "expr": "{filter: {(\"and\"): [{field: \"archived\", op: \"ne\", value: true}, {field: \"template\", op: \"ne\", value: true}]}, sort: [{field: \"name\"}], limit: 200}",
         "type": "json"
       }
     },

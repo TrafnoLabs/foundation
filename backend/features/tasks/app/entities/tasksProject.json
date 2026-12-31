@@ -175,6 +175,18 @@
       "name": "Being deleted",
       "type": "bool",
       "description": "Whether it is being deleted, which takes a while for a large one"
+    },
+    {
+      "id": "template",
+      "name": "Template",
+      "type": "bool",
+      "description": "Whether it is a template: its tasks are nobody's work, and new projects are made from it"
+    },
+    {
+      "id": "copying",
+      "name": "Being filled",
+      "type": "json",
+      "description": "While it is filled as a copy: {from, starter, start, shift, assignees}; empty once it is"
     }
   ],
   "indexes": [

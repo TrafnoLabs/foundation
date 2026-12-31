@@ -169,6 +169,20 @@
       "description": "Takes back that tasks of a project (the target) are out: args {tasks}, their ids, at most 500. They stay done, and those that are not out are left alone."
     },
     {
+      "type": "project.copy",
+      "graph": "cmd-tasks-project-copy",
+      "action": "entity:tasksProject.create",
+      "title": "New project from another",
+      "description": "Makes a project, its target the new project's id, from another one or from a ready-made one: args {name, from or starter, start?, template?, people?, assignees?}. It gets the statuses, labels and tasks that are not archived, with their checklists, what they are part of and what they wait for; every task is to be done again, and comments, files and logged time stay behind. With start (YYYY-MM-DD) all dates move so that the first falls on it. With template the new one is a template: its tasks are nobody's work until a project is made from it. At most 500 tasks."
+    },
+    {
+      "type": "project.fill",
+      "graph": "cmd-tasks-project-fill",
+      "action": "entity:tasksProject.update",
+      "title": "Fill a project that is a copy",
+      "description": "Run by the Tasks app after project.copy: writes the new project's statuses, labels and tasks, then its checklists a part at a time, args {after?, last?}. Only the app may."
+    },
+    {
       "type": "project.archiveTasks",
       "graph": "cmd-tasks-project-archiveTasks",
       "action": "entity:taskItem.update",
@@ -223,6 +237,13 @@
       "action": "entity:tasksStatus.delete",
       "title": "Remove a status",
       "description": "Removes a status (the target) from its project: args {to?}, the status its tasks go to, archived ones too; needed when it holds any. A project keeps at least one status that is not done and one that is. At most 500 tasks move at once."
+    },
+    {
+      "type": "project.changeTasks",
+      "graph": "cmd-tasks-project-changeTasks",
+      "action": "entity:taskItem.update",
+      "title": "Change many tasks at once",
+      "description": "Changes tasks of a project (the target) alike: args {tasks, set}, their ids, at most 500, and what to set: any of status (a status of the project; they go there, last), assignees (user ids, replacing them), due and start (YYYY-MM-DD, null for none), priority, milestone and labels (replacing them). What is left out stays as it is."
     }
   ],
   "queries": [
