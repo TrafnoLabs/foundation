@@ -1,0 +1,192 @@
+{
+  "id": "support-onHelper",
+  "name": "An AI helper was made",
+  "description": "As the app, gives each new AI helper of the desk the role that lets it read and sort tickets and draft answers.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelper",
+        "events": [
+          "created"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "agent",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "role",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"supHelper\""
+      }
+    },
+    {
+      "id": "where",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + string(tenant) + \"/app:support\""
+      }
+    },
+    {
+      "id": "give",
+      "type": "authz.grantRole",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "later",
+      "type": "jobs.fail",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "wait",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"3s\""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "agent",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "where",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "agent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "role",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "error"
+      },
+      "to": {
+        "node": "later",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "give",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "later",
+        "pin": "then"
+      }
+    }
+  ]
+}

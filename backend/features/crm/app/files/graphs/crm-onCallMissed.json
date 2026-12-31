@@ -1,7 +1,7 @@
 {
   "id": "crm-onCallMissed",
   "name": "A call was missed",
-  "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. A call from nobody the CRM knows to the shared number waits in that list.",
+  "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. One who hangs up at the voicemail may have left a message that is still on its way, so then a missed call is told a minute later (crm-tellMissed), unless the message has come. A call from nobody the CRM knows to the shared number waits in that list.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",
@@ -54,7 +54,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let to = string(r?.rang ?? \"\") != \"\" ? string(r.rang) : string(c?.owner ?? \"\"); let left = (r?.voicemail ?? false) \u0026\u0026 !(old?.voicemail ?? false);\nlet missed = string(r?.state ?? \"\") == \"ended\" \u0026\u0026 string(old?.state ?? \"\") != \"ended\" \u0026\u0026 string(r?.outcome ?? \"\") == \"noAnswer\" \u0026\u0026 !(r?.voicemail ?? false);\n{go: string(r?.direction ?? \"\") == \"in\" \u0026\u0026 to != \"\" \u0026\u0026 to != \"0\" \u0026\u0026 (left || missed), to: [to], title: left ? string(r?.who ?? \"\") + \" left you a voicemail\" : \"Missed call from \" + string(r?.who ?? \"\"),\n body: left ? \"Listen to it in the CRM's Calls\" : \"They called \" + string(r?.to ?? \"\"), link: string(r?.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + string(r.contact) : \"workbench:app:sales:calls\", key: \"crm:call:\" + string(id) + (left ? \":voicemail\" : \":missed\"), subject: {entity: \"crmCall\", id: string(id)}}"
+        "expr": "let to = string(r?.rang ?? \"\") != \"\" ? string(r.rang) : string(c?.owner ?? \"\"); let left = (r?.voicemail ?? false) \u0026\u0026 !(old?.voicemail ?? false);\nlet missed = string(r?.state ?? \"\") == \"ended\" \u0026\u0026 !(string(old?.state ?? \"\") in [\"ended\", \"voicemail\"]) \u0026\u0026 string(r?.outcome ?? \"\") == \"noAnswer\" \u0026\u0026 !(r?.voicemail ?? false);\n{go: string(r?.direction ?? \"\") == \"in\" \u0026\u0026 to != \"\" \u0026\u0026 to != \"0\" \u0026\u0026 (left || missed), to: [to], title: left ? string(r?.who ?? \"\") + \" left you a voicemail\" : \"Missed call from \" + string(r?.who ?? \"\"),\n body: left ? \"Listen to it in the CRM's Calls\" : \"They called \" + string(r?.to ?? \"\"), link: string(r?.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + string(r.contact) : \"workbench:app:sales:calls\", key: \"crm:call:\" + string(id) + (left ? \":voicemail\" : \":missed\"), subject: {entity: \"crmCall\", id: string(id)}}"
       }
     },
     {
@@ -160,6 +160,75 @@
       "config": {
         "kind": "missedCall",
         "app": "crm"
+      }
+    },
+    {
+      "id": "late",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.direction ?? \"\") == \"in\" \u0026\u0026 string(r?.state ?? \"\") == \"ended\" \u0026\u0026 string(old?.state ?? \"\") == \"voicemail\" \u0026\u0026 !(r?.voicemail ?? false)"
+      }
+    },
+    {
+      "id": "lateIf",
+      "type": "flow.branch",
+      "title": "May a message be on its way?",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "lateId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-missed-\" + id"
+      }
+    },
+    {
+      "id": "lateIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{call: id}"
+      }
+    },
+    {
+      "id": "minute",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"1m\""
+      }
+    },
+    {
+      "id": "wait",
+      "type": "jobs.enqueue",
+      "title": "Look again in a minute",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-tellMissed"
       }
     }
   ],
@@ -382,6 +451,106 @@
       "to": {
         "node": "notify",
         "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "lateIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "late",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "late",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lateIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "lateIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "lateId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "lateIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lateIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "minute",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "delay"
       }
     }
   ]
