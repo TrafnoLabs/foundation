@@ -728,3 +728,41 @@ func TestMenuAfterAnUpgradeAndSeenApps(t *testing.T) {
 		t.Fatalf("a copy's seen %+v", ws[1].Seen)
 	}
 }
+
+// The files a person opened are kept on Default, the last first (forge 89n).
+func TestFiles(t *testing.T) {
+	pr := setup(t, 1)[0]
+	list(t, pr, ana)
+	ok(t, cmd(pr, ana, "workspace.create", "w1", map[string]any{"name": "Support"}))
+	file := func(args map[string]any) { ok(t, cmd(pr, ana, "workspace.file", "default", args)) }
+	is := func(want ...string) {
+		t.Helper()
+		settle(t, pr)
+		if got := list(t, pr, ana)[0].Files; !slices.Equal(got, want) {
+			t.Fatalf("files %v, want %v", got, want)
+		}
+	}
+	for _, p := range []string{"a.md", "b.md", "c.md", "a.md", "a.md"} {
+		file(map[string]any{"path": p})
+	}
+	is("a.md", "c.md", "b.md")
+	file(map[string]any{"path": "b.md", "was": "c.md"})
+	is("a.md", "b.md")
+	file(map[string]any{"path": "x.md", "was": "never.md"})
+	file(map[string]any{"path": "a.md", "was": "a.md"})
+	is("a.md", "b.md")
+	file(map[string]any{"path": "a.md", "gone": true})
+	is("b.md")
+	refused(t, cmd(pr, ana, "workspace.file", "w1", map[string]any{"path": "a.md"}), "command_rejected")
+	refused(t, cmd(pr, ana, "workspace.file", "default", map[string]any{"path": ""}), "bad_path")
+	for i := range workspace.MaxFiles + 1 {
+		file(map[string]any{"path": fmt.Sprintf("n%d.md", i)})
+	}
+	settle(t, pr)
+	if got := list(t, pr, ana)[0].Files; len(got) != workspace.MaxFiles || got[0] != fmt.Sprintf("n%d.md", workspace.MaxFiles) {
+		t.Fatalf("%d kept, the first %v", len(got), got[0])
+	}
+	if got := list(t, pr, bo); len(got[0].Files) != 0 {
+		t.Fatalf("Bo is told %v", got[0].Files)
+	}
+}

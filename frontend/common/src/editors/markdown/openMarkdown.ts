@@ -1,6 +1,7 @@
 import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { Collab } from '../../services/Collab.ts'
 import { fileTypes } from '../../services/Volume.ts'
+import { fileUsed } from '../files/used.ts'
 import { MarkdownObject } from './MarkdownObject.ts'
 import { openDocument } from '../richtext/openDocument.ts'
 import { arrive } from '../sheet/arrivals.ts'
@@ -14,7 +15,10 @@ import { revealLines } from './reveal.ts'
 export async function openMarkdown(registry: EditorRegistry, path: readonly string[], type: string): Promise<string | undefined> {
   const response = await Collab.openFile({ path: { folders: [...path] }, type })
   const extension = fileTypes.find((t) => t.type === type)?.extension ?? ''
-  if (response.fileId) registry.edit(new MarkdownObject(response.fileId, path, type, extension, response.readOnly))
+  if (response.fileId) {
+    registry.edit(new MarkdownObject(response.fileId, path, type, extension, response.readOnly))
+    fileUsed(path, type)
+  }
   return response.fileId
 }
 

@@ -22,6 +22,8 @@ func (s *service) OpenFile(args collabservice.OpenFileArgs) collabservice.OpenFi
 	if t, ok := volumeservice.FileTypeOf(args.Type); !ok || !t.Edit {
 		return collabservice.OpenFileResponse{Common: *sa.Fail(http.StatusBadRequest, log.Code("unsupported_file_type").Errorf("unsupported file type %q", args.Type))}
 	}
+	s.files.RLock() // not while it is given another name
+	defer s.files.RUnlock()
 	path := args.Path
 	path.Type(args.Type)
 	// A global managed Volume's file opens where the global tenant keeps it, read only (forge 170j-6)
@@ -46,7 +48,7 @@ func (s *service) OpenFile(args collabservice.OpenFileArgs) collabservice.OpenFi
 	r, ok := s.byPath[file]
 	if !ok {
 		dir := filepath.Dir(file)
-		r = newRoom(s, features.NewTSID(), fileDoc{svc: s, file: file, typ: args.Type}, func(args features.ServiceArgs) (bool, *features.ServiceResponse) {
+		r = newRoom(s, features.NewTSID(), s.fileDoc(file, args.Type), func(args features.ServiceArgs) (bool, *features.ServiceResponse) {
 			// A room's id reaches no one in another tenant: the file must
 			// lie in the joiner's own root (forge 68s-1)
 			if !kbservice.Within(kbservice.RootFor(s.root, args.Principal), file) && !volumeservice.GlobalFile(s.root, args.Principal, file) {
@@ -132,7 +134,7 @@ func (s *service) openFileDoc(d collabservice.FileDocument, readOnly, suggestOnl
 	defer s.mu.Unlock()
 	r, ok := s.byPath[file]
 	if !ok {
-		r = newRoom(s, features.NewTSID(), fileDoc{svc: s, file: file, typ: d.FileType()}, d.Access)
+		r = newRoom(s, features.NewTSID(), s.fileDoc(file, d.FileType()), d.Access)
 		r.docKeys = map[string]bool{d.Key(): true}
 		if suggester != nil {
 			r.suggest(suggester)

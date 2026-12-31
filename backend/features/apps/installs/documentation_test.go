@@ -28,7 +28,7 @@ func TestDocumentationLink(t *testing.T) {
 
 	plain := f.open("tasks/main", nil)
 	plain.until("drawn", func(p *page) bool { return p.tree != nil })
-	if plain.shows("Documentation") {
+	if plain.shows(`"primary":"Help"`) {
 		t.Fatal("an app without a document has a link")
 	}
 
@@ -36,7 +36,7 @@ func TestDocumentationLink(t *testing.T) {
 		return "managed/axiom-docs/apps/Tasks.md", app == "tasks"
 	}
 	desk := f.openOn("tasks/main", nil, ui.Client{FormFactor: ui.FormDesktop})
-	desk.until("showing the link", func(p *page) bool { return p.shows("Documentation") && p.shows(link) })
+	desk.until("showing the link", func(p *page) bool { return p.shows(`"primary":"Help"`) && p.shows(link) })
 	desk.s.Event(args(), "app.navigate", nil, map[string]any{"route": link})
 	desk.until("opening the document", func(p *page) bool {
 		n := len(p.actions)
@@ -45,7 +45,7 @@ func TestDocumentationLink(t *testing.T) {
 
 	phone := f.openOn("tasks/main", nil, ui.Client{FormFactor: ui.FormPhone})
 	phone.until("drawn", func(p *page) bool { return p.tree != nil })
-	if phone.shows("Documentation") {
+	if phone.shows(`"primary":"Help"`) {
 		t.Fatal("a phone's tabs have the link")
 	}
 
@@ -53,7 +53,7 @@ func TestDocumentationLink(t *testing.T) {
 		"nav": map[string]any{"type": "json"}, "documentation": map[string]any{"type": "string"}}}).Seq)
 	own := f.openOn("tasks/main", map[string]any{"route": "/mine"}, ui.Client{FormFactor: ui.FormDesktop})
 	own.until("drawn", func(p *page) bool { return p.tree != nil })
-	if own.shows(`"primary":"Documentation"`) {
+	if own.shows(`"primary":"Help"`) {
 		t.Fatal("a frame that declares the link has it in its nav too")
 	}
 }

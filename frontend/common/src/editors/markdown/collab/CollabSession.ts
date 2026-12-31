@@ -28,6 +28,8 @@ export interface CollabState {
   lastSavedAt?: number
   saveError?: string
   closedReason?: string
+  gone?: boolean // closed because the file was deleted (forge 89n)
+  renamed?: string // the name the file was given while open
   peers: readonly Peer[]
   selection?: [number, number] // the local user's selected lines (from 1), when a range is selected
 }
@@ -123,7 +125,7 @@ export class CollabSession {
         this.updateStatus()
       },
       onControl: this.onControl,
-      onClosed: (_code, reason) => this.update({ status: 'closed', closedReason: reason }),
+      onClosed: (code, reason) => this.update({ status: 'closed', closedReason: reason, gone: code === 410 }),
       mapAwarenessState: this.content.bridgeCursors ? bridgeCursor : undefined,
     })
   }
@@ -181,6 +183,9 @@ export class CollabSession {
           lastSavedAt: control.code === 200 ? control.at : this.state.lastSavedAt,
           saveError: control.code === 200 ? undefined : control.message,
         })
+        break
+      case 'renamed':
+        this.update({ renamed: control.name })
         break
       case 'compact':
         this.provider?.sendCompacted(Y.encodeStateAsUpdate(this.doc))

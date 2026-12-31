@@ -1,5 +1,6 @@
 import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { fileTypes } from '../../services/Volume.ts'
+import { fileUsed } from '../files/used.ts'
 import { FileObject } from './FileObject.ts'
 import { goTo, type Place } from './places.ts'
 
@@ -10,6 +11,7 @@ export function openFile(registry: EditorRegistry, path: readonly string[], type
   const object = new FileObject(path, type, fileTypes.find((t) => t.type === type)?.extension ?? '')
   if (place) goTo(object.id, place)
   registry.edit(object)
+  fileUsed(path, type)
 }
 
 // The link to a file, or to a page of a PDF, which the chat, a page or a

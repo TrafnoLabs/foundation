@@ -15,7 +15,10 @@ import { useGuides } from '../volume/useGuides.ts'
 import { openMarkdownAt } from './openMarkdown.ts'
 import { revealLines } from './reveal.ts'
 import MarkdownStatusBar from './MarkdownStatusBar.tsx'
-import type { MarkdownObject } from './MarkdownObject.ts'
+import { fileTypes } from '../../services/Volume.ts'
+import DeletedFile from '../files/DeletedFile.tsx'
+import { useRenamed } from '../files/useRenamed.ts'
+import { MarkdownObject } from './MarkdownObject.ts'
 
 // Each view is its own chunk, so its editor library loads only when shown
 const LivePreviewView = lazy(() => import('./live/LivePreviewView.tsx'))
@@ -132,6 +135,8 @@ function useMarkdownSubject(tabId: string, object: MarkdownObject, session: Coll
 function MarkdownEditor({ object, registry, tabId }: EditorProps<MarkdownObject>) {
   const session = useCollabSession(object.fileId, object.readOnly)
   useMarkdownSubject(tabId, object, session)
+  const state = useCollabState(session)
+  useRenamed(registry, object, object.type, state.renamed, (to) => new MarkdownObject(object.fileId, to, object.type, fileTypes.find((t) => t.type === object.type)?.extension ?? '', object.readOnly))
   const { fileId, path } = object
   // A link to another file of the Volume, or to a heading of this one, stays in the workbench
   const onLink = useCallback(
@@ -160,6 +165,7 @@ function MarkdownEditor({ object, registry, tabId }: EditorProps<MarkdownObject>
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
       <GuidesBar guides={guides} />
+      <DeletedFile state={state} onClose={() => registry.close(tabId)} />
       <Box sx={{ flexGrow: 1, minHeight: 0 }}>
         <SessionLayout session={session} onLink={onLink} picture={picture} hidden={guides.hidden} />
       </Box>
