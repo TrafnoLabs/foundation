@@ -96,3 +96,54 @@ func TestPrepareRows(t *testing.T) {
 		t.Errorf("missing: %s", out)
 	}
 }
+
+// Two pipelines each have a stage called Proposal: within says which one's
+// a title means, and a title only the other has is missing, and
+// that row gets the default (forge 40j).
+func TestPrepareRowsWithin(t *testing.T) {
+	f := setup(t)
+	f.ok("entity.create", "stage", map[string]any{"name": "Stage", "titleField": "name", "fields": []any{
+		map[string]any{"name": "name", "type": "text", "required": true},
+		map[string]any{"name": "pipeline", "type": "text"},
+	}})
+	res := f.ok("entity.publish", "stage", map[string]any{"rev": 1})
+	f.wait(entities.PublishedProjector, "entity.stage", res.Seq)
+	f.ok("entity.create", "deal", map[string]any{"name": "Deal", "titleField": "name", "fields": []any{
+		map[string]any{"name": "name", "type": "text", "required": true},
+		map[string]any{"name": "stage", "type": "relation", "relation": map[string]any{"entity": "stage"}},
+	}})
+	res = f.ok("entity.publish", "deal", map[string]any{"rev": 1})
+	f.wait(entities.PublishedProjector, "entity.deal", res.Seq)
+	for id, s := range map[string][2]string{"a1": {"Proposal", "one"}, "b10": {"Proposal", "two"}, "b20": {"First", "two"}, "a2": {"Trial", "one"}} {
+		f.ok("record.create", id, map[string]any{"entity": "stage", "values": map[string]any{"name": s[0], "pipeline": s[1]}})
+	}
+	f.tasks()
+
+	raw, _ := json.Marshal([]any{
+		map[string]any{"name": "By name", "stage": "proposal"},
+		map[string]any{"name": "Of the other", "stage": "Trial"},
+		map[string]any{"name": "By id", "stage": "b10"},
+	})
+	g := cognition.Graph{ID: "on-within", Kind: uinodes.KindHandler,
+		Nodes: []cognition.Node{
+			node("event", uinodes.OnEvent, nil),
+			node("rows", "data.expression", map[string]any{"expr": string(raw), "type": "json"}),
+			node("within", "data.expression", map[string]any{"expr": `{stage: {pipeline: "two"}}`, "type": "json"}),
+			node("defaults", "data.expression", map[string]any{"expr": `{stage: "b20"}`, "type": "json"}),
+			node("prep", "records.prepareRows", map[string]any{"entity": "deal", "resolve": true}),
+			node("mk", "data.expression", map[string]any{"expr": "{ok: ok, missing: missing}", "type": "json"}),
+			node("s", "ui.setState", map[string]any{"path": "out"}),
+		},
+		Edges: edges("event.then -> s.then", "rows.value -> prep.rows", "within.value -> prep.within", "defaults.value -> prep.defaults",
+			"prep.ok -> mk.ok", "prep.missing -> mk.missing", "mk.value -> s.value"),
+	}
+	h := &host{state: map[string]any{}}
+	if _, err := f.eng.Run(engine.RunArgs{ServiceArgs: args(), Graph: &g, Event: uinodes.OnEvent, Host: h}); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := json.Marshal(h.state["out"])
+	want := `{"missing":[{"entity":"stage","field":"stage","titleField":"name","titles":["Trial"]}],"ok":[{"name":"By name","stage":"b10"},{"name":"Of the other","stage":"b20"},{"name":"By id","stage":"b10"}]}`
+	if string(out) != want {
+		t.Errorf("got  %s\nwant %s", out, want)
+	}
+}

@@ -24,6 +24,12 @@
       "description": "Its web domain in lower case, such as example.com; contacts' email domains match it"
     },
     {
+      "id": "otherDomains",
+      "name": "Other domains",
+      "type": "tags",
+      "description": "Other domains of theirs, such as that of a company merged into this one. Mail from one finds this company"
+    },
+    {
       "id": "industry",
       "name": "Industry",
       "type": "text",
@@ -307,6 +313,18 @@
       "name": "Archived",
       "type": "dateTime",
       "description": "When it was put out of the CRM's lists without being deleted. Empty: it is in them. It keeps its deals, groups and activities"
+    },
+    {
+      "id": "mergedInto",
+      "name": "Merged into",
+      "type": "text",
+      "description": "The id of the company this one was merged into: it is archived then, and what was on it is on that one. Set by crm.record.merge only"
+    },
+    {
+      "id": "mergedAt",
+      "name": "Merged on",
+      "type": "dateTime",
+      "description": "When it was merged into another"
     }
   ],
   "indexes": [
@@ -326,6 +344,12 @@
       "id": "by_name",
       "fields": [
         "name"
+      ]
+    },
+    {
+      "id": "by_merged",
+      "fields": [
+        "mergedInto"
       ]
     }
   ],

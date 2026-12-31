@@ -301,6 +301,13 @@
       "action": "entity:gtmJoin.create",
       "title": "Record a join from a landing page",
       "description": "Records a join to a Nexus space at the target id, the space membership's (<space>-<user>): args {email, name?, user?, space, spaceName?, invite?, visitor?, page?, status?, member?, topics?, consents?}; sent only by the app, once the join page made the join"
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-gtm-merge-follow",
+      "action": "entity:gtmEnrollment.update",
+      "title": "Follow a merge",
+      "description": "Moves bookings, sequences, sends, sign-ups, touches, scores and consents from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
     }
   ],
   "roles": [
@@ -1126,6 +1133,18 @@
       "graph": "gtm-onSignup",
       "title": "Someone signed up for a subscription",
       "description": "Makes or matches the CRM contact and company of a website sign-up, keeps its campaign and a sign-up touch, and records consent for news only when they ticked it"
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves bookings, sequences, sends, sign-ups, touches, scores and consents to the one that was kept",
+      "graph": "gtm-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves bookings, sequences, sends, sign-ups, touches, scores and consents to the one that was kept",
+      "graph": "gtm-onCompanyMerged"
     }
   ],
   "requires": {

@@ -108,6 +108,54 @@
         }
       ],
       "default": "active"
+    },
+    {
+      "id": "imported",
+      "name": "Imported",
+      "type": "dateTime",
+      "description": "When an import made it (crm.deal.import); an app that follows deals passes over its making, since nothing has just happened to it"
+    },
+    {
+      "id": "lostReason",
+      "name": "Why it was lost",
+      "type": "enum",
+      "description": "Why it was lost, while it is in a lost stage; emptied when it leaves it",
+      "options": [
+        {
+          "id": "price",
+          "name": "Too expensive"
+        },
+        {
+          "id": "competitor",
+          "name": "Chose somebody else"
+        },
+        {
+          "id": "budget",
+          "name": "No budget"
+        },
+        {
+          "id": "timing",
+          "name": "Not now"
+        },
+        {
+          "id": "silent",
+          "name": "Stopped answering"
+        },
+        {
+          "id": "fit",
+          "name": "Not a fit"
+        },
+        {
+          "id": "other",
+          "name": "Another reason"
+        }
+      ]
+    },
+    {
+      "id": "lostNote",
+      "name": "More about why",
+      "type": "text",
+      "description": "What there is to say about why it was lost, such as who they chose"
     }
   ],
   "indexes": [

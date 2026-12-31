@@ -510,6 +510,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			In: []cognition.Pin{{ID: "query", Name: "Query", Type: cognition.Any, Optional: true, Description: "{entity, where, filter, sort, limit, cursor, expand}, over the config"}},
 			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "The page's records, in order"),
 				cognition.DataPin("next", "Next", "string", "The cursor of the page after; empty on the last"),
+				cognition.DataPin("complete", "Complete", "bool", "False when there were more records of the type than a query reads, so some that match may be missing"),
 				cognition.DataPin("readable", "Readable", "bool", "Whether the reader may read the type and it is there (always true unless quiet)")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -519,7 +520,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			if err != nil {
 				return nil, "", err
 			}
-			none := cognition.Values{"records": []any{}, "next": "", "readable": false}
+			none := cognition.Values{"records": []any{}, "next": "", "complete": true, "readable": false}
 			if err := mayRead(x, q.Entity); err != nil {
 				if c.Quiet {
 					return none, "", nil
@@ -543,7 +544,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			if rows == nil {
 				rows = []any{}
 			}
-			return cognition.Values{"records": rows, "next": res.Next, "readable": true}, "", nil
+			return cognition.Values{"records": rows, "next": res.Next, "complete": res.Plan.Complete || res.Plan.Problem != "", "readable": true}, "", nil
 		},
 	})
 	node(reg, 670, cognition.NodeType{

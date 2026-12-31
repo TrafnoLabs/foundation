@@ -1,0 +1,137 @@
+{
+  "id": "staff",
+  "name": "Staff",
+  "icon": "badge",
+  "description": "Who works here: a directory of the staff with their job titles, teams, managers, places and work contacts. Everybody in the tenant but its guests reads it; staff administrators keep it, and people change their own contact details.",
+  "entities": [
+    "staffPerson",
+    "staffTeam"
+  ],
+  "commands": [
+    {
+      "type": "person.add",
+      "graph": "cmd-staff-person-add",
+      "action": "entity:staffPerson.create",
+      "title": "Add somebody to the directory",
+      "description": "Adds a person to the staff directory at the target id: args {name, user?, jobTitle?, team?, manager?, alsoManagers?, location?, kind?, email?, phone?, starts?}. user is their account here, left out for somebody without a sign-in. Only staff administrators may."
+    },
+    {
+      "type": "person.update",
+      "graph": "cmd-staff-person-update",
+      "action": "entity:staffPerson.update",
+      "title": "Change somebody in the directory",
+      "description": "Changes what is given of the target person: args {name?, user?, jobTitle?, team?, manager?, alsoManagers?, location?, kind?, email?, phone?, starts?}; an empty one is taken away. A manager who reports to the person is refused. Staff administrators may change all of it, and everybody their own email, phone and place."
+    },
+    {
+      "type": "person.leave",
+      "graph": "cmd-staff-person-leave",
+      "action": "entity:staffPerson.update",
+      "title": "Say somebody leaves",
+      "description": "Sets the last day of the target person: args {on}, a date, today's when left out, which may be ahead. After it they are out of the directory and the organisation chart, and whoever reported to them reports to their manager. What they did stays theirs. Their sign-in is not taken away."
+    },
+    {
+      "type": "person.return",
+      "graph": "cmd-staff-person-return",
+      "action": "entity:staffPerson.update",
+      "title": "Bring somebody back",
+      "description": "Takes the last day of the target person away: they work here as before."
+    },
+    {
+      "type": "person.delete",
+      "graph": "cmd-staff-person-delete",
+      "action": "entity:staffPerson.delete",
+      "title": "Take somebody out of the directory",
+      "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Whoever reported to them reports to their manager. Their sign-in stays."
+    },
+    {
+      "type": "person.addMembers",
+      "graph": "cmd-staff-person-addMembers",
+      "action": "entity:staffPerson.create",
+      "title": "Add everybody to the directory",
+      "description": "Adds every member of the tenant who is not in the staff directory yet, by their name here, guests left out. The target is any new id. Sent twice it adds nobody twice."
+    },
+    {
+      "type": "team.add",
+      "graph": "cmd-staff-team-add",
+      "action": "entity:staffTeam.create",
+      "title": "Add a team",
+      "description": "Adds a team at the target id: args {name, description?}. People are put in it with staff.person.update."
+    },
+    {
+      "type": "team.update",
+      "graph": "cmd-staff-team-update",
+      "action": "entity:staffTeam.update",
+      "title": "Change a team",
+      "description": "Changes what is given of the target team: args {name?, description?}."
+    },
+    {
+      "type": "team.delete",
+      "graph": "cmd-staff-team-delete",
+      "action": "entity:staffTeam.delete",
+      "title": "Delete a team",
+      "description": "Deletes the target team. The people in it stay in the directory, in no team."
+    }
+  ],
+  "queries": [
+    {
+      "name": "directory",
+      "graph": "qry-staff-directory",
+      "description": "Who works here, each person before those who report to them: params {left?}. {people: [{id, name, user, jobTitle, team, teamName, manager (the nearest who is still here), managerName, level, reports (how many report to them), below (how many are under them), location, kind, email, phone, starts, left, gone}], teams: [{id, name, description, people}], me (the caller's own id there; empty when they are not in it), mayChange, missing (for who may change it, how many members are not in it)}. With left, those who left, the latest first, in place of the others."
+    },
+    {
+      "name": "person",
+      "graph": "qry-staff-person",
+      "description": "One person of the directory: params {id}. {person: {id, name, user, jobTitle, team, teamName, manager (as set), location, kind, email, phone, starts, left, gone, alsoManagers (ids)}, chain: [{id, name, user, jobTitle}] (the manager, theirs and so on, those who left passed over), others (the other managers, the same), reports (who reports to them, the same), approver: {person, user, name} (who approves what they ask for; a staff administrator when it names nobody), own (whether it is the caller), mayChange}. person is null when they are not there."
+    },
+    {
+      "name": "card",
+      "graph": "qry-staff-card",
+      "description": "For the card a person's name opens: params {user}. {id (theirs in the directory; empty when they are not in it), jobTitle, teamName, managers: [{id, name, user, jobTitle}] (whom they report to, the one who approves first), reports (who reports to them, the same)}."
+    }
+  ],
+  "tools": [
+    {
+      "name": "findPeople",
+      "graph": "fn-staff-findPeople",
+      "title": "Look people up in the staff directory",
+      "effect": "read",
+      "description": "Looks people up in the staff directory: who somebody is, their job title, team, place, work email and phone, whom they report to and who reports to them. For \"who is Ana's manager\", \"who is in Sales\", \"who reports to Bo\", \"how do I reach Cy\". Give a name, a team, a manager, or nothing for everybody"
+    },
+    {
+      "name": "changePerson",
+      "graph": "fn-staff-changePerson",
+      "title": "Change the staff directory",
+      "effect": "write",
+      "description": "Adds somebody to the staff directory, or changes somebody in it: their job title, team, manager, place, work contact, first day, or that they leave. Find ids with staff.findPeople first. For \"make Bo Ana's manager\", \"Cy joins Sales on Monday\", \"Dee's last day is Friday\". Only a staff administrator may, but for one's own email, phone and place"
+    }
+  ],
+  "roles": [
+    {
+      "id": "staffAdmin",
+      "title": "Staff administrator",
+      "installer": true,
+      "description": "Keeps the staff directory: adds and changes people and teams",
+      "actions": [
+        "entity:staffPerson.*",
+        "entity:staffTeam.*"
+      ]
+    },
+    {
+      "id": "staffMember",
+      "title": "Staff member",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, and changes their own work email, phone and place",
+      "actions": [
+        "entity:staffPerson.read",
+        "entity:staffPerson.update",
+        "entity:staffTeam.read"
+      ]
+    }
+  ],
+  "triggers": [],
+  "requires": {
+    "primitives": [
+      "record"
+    ]
+  }
+}

@@ -1,0 +1,412 @@
+{
+  "id": "qry-staff-directory",
+  "name": "directory",
+  "description": "Who works here, each person before those who report to them: params {left?}. {people: [{id, name, user, jobTitle, team, teamName, manager (the nearest who is still here), managerName, level, reports (how many report to them), below (how many are under them), location, kind, email, phone, starts, left, gone}], teams: [{id, name, description, people}], me (the caller's own id there; empty when they are not in it), mayChange, missing (for who may change it, how many members are not in it)}. With left, those who left, the latest first, in place of the others.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "directory",
+    "title": "Staff directory",
+    "description": "Who works here, each person before those who report to them: params {left?}. {people: [{id, name, user, jobTitle, team, teamName, manager (the nearest who is still here), managerName, level, reports (how many report to them), below (how many are under them), location, kind, email, phone, starts, left, gone}], teams: [{id, name, description, people}], me (the caller's own id there; empty when they are not in it), mayChange, missing (for who may change it, how many members are not in it)}. With left, those who left, the latest first, in place of the others.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "boolean",
+          "description": "Those who left, in place of those who are here"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "left",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "teamsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "teams",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffTeam"
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nobody",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.findPeople",
+      "title": "The tenant's people",
+      "position": {
+        "x": 340,
+        "y": 800
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #]));\nlet rows = map(filter(places ?? [], #.gone == (left ?? false) \u0026\u0026 by[#.id] != nil), let p = #; first(map([by[p.id]], fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), user: string(#.user ?? \"\"), jobTitle: string(#.jobTitle ?? \"\"), team: string(#.team ?? \"\"), teamName: string(#._expanded?.team?.name ?? \"\"), location: string(#.location ?? \"\"), kind: string(#.kind ?? \"employee\"), email: string(#.email ?? \"\"), phone: string(#.phone ?? \"\"), starts: string(#.starts ?? \"\"), left: string(#.left ?? \"\")}), [[\"manager\", p.boss], [\"managerName\", string(by[p.boss]?.name ?? \"\")], [\"level\", p.level], [\"reports\", len(p.reports)], [\"below\", p.below], [\"gone\", p.gone]])))));\n{people: left ?? false ? reverse(sortBy(rows, #.left)) : rows,\n teams: map(sortBy(teams ?? [], lower(string(#.name))), let t = #; {id: string(t._id), name: string(t.name), description: string(t.description ?? \"\"), people: count(places ?? [], !#.gone \u0026\u0026 string(by[#.id]?.team ?? \"\") == string(t._id))}),\n me: string(find(people ?? [], me != \"\" \u0026\u0026 string(#.user ?? \"\") == me)?._id ?? \"\"), mayChange: may,\n missing: may ? count(members ?? [], let m = #; !m.guest \u0026\u0026 !any(people ?? [], string(#.user ?? \"\") == string(m.id))) : 0}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "teamsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "teams",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "nobody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "everyone"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "out",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "teams",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "teams"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "people"
+      },
+      "to": {
+        "node": "out",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "left"
+      },
+      "to": {
+        "node": "out",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
