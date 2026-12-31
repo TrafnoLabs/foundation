@@ -225,7 +225,7 @@ func MayEditLesson(args features.ServiceArgs, lesson, channel data.Record) bool 
 	if p.Guest {
 		return false
 	}
-	return authz.HasRole(ctx, p, "admin", "tenant") || authz.IsOwner(ctx, p) || authz.HoldsRole(ctx, p, "5") || authz.HoldsRole(ctx, p, "6")
+	return authz.HasRoleOf(ctx, p, "nexus", "admin", "tenant") || authz.IsOwner(ctx, p) || authz.HoldsRole(ctx, p, "5") || authz.HoldsRole(ctx, p, "6")
 }
 
 func hasDoc(raw json.RawMessage) bool {

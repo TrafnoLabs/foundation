@@ -80,3 +80,11 @@ test('handwriting gets room between its words, and is for headings alone', () =>
   assert.equal(readThemeFile(file({ ...light, headingFont: 'great-vibes' })).tokens.headingFont, 'great-vibes')
   assert.throws(() => readThemeFile(file({ ...light, bodyFont: 'great-vibes' })))
 })
+
+test('handwriting gets room for its letters around a heading, other fonts none', () => {
+  const light = themeFromColor('#1f6f75', 'light')
+  const h = (headingFont: string) => muiOptions({ ...light, headingFont }).typography as Record<string, { padding?: string }>
+  assert.equal(h('great-vibes').h5.padding, '0.333em 0.2em 0.158em')
+  assert.equal(h('great-vibes').h6.padding, '0.2em 0.2em 0.025em')
+  assert.equal(h('instrument-serif').h5.padding, undefined)
+})

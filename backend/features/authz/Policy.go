@@ -505,6 +505,7 @@ func RowRules(ctx context.Context, p features.Principal, action, resource, key s
 	allowing, _ := pol.allowing(ctx, p, typ, action, Split(resource), false)
 	for _, h := range allowing {
 		rule, ok := h.Role.Rules[key]
+		rule = RuleOf(h.Role.App, rule)
 		if h.Record != "" {
 			// A grant on one record always restricts: that record of its
 			// own type, and what the role's rule reaches
