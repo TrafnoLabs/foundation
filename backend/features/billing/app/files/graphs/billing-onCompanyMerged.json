@@ -1,7 +1,7 @@
 {
   "id": "billing-onCompanyMerged",
   "name": "A company was merged",
-  "description": "When a company was merged into another (its mergedInto was set), moves invoices, quotes, recurring invoices, subscriptions and payments to the one that was kept, as the app, with billing.merge.follow, which moves 150 records of a kind at a time, so it is sent as often as the kind with the most needs. Tried again when a record changed at that moment.",
+  "description": "When a company was merged into another (its mergedInto was set), moves invoices, quotes, recurring invoices, subscriptions, payments and billed hours to the one that was kept, as the app, with billing.merge.follow, which moves 150 records of a kind at a time, so it is sent as often as the kind with the most needs. Tried again when a record changed at that moment.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",
@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let most = max(concat([0], map([n0, n1, n2, n3, n4], int(#?.n ?? 0)))); map(1..(1 + int(most / 150)), #)"
+        "expr": "let most = max(concat([0], map([n0, n1, n2, n3, n4, n5], int(#?.n ?? 0)))); map(1..(1 + int(most / 150)), #)"
       }
     },
     {
@@ -235,6 +235,35 @@
       },
       "config": {
         "entity": "billingPayment",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q5",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"customer\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a5",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingHours",
         "aggregates": [
           {
             "op": "count",
@@ -512,6 +541,36 @@
       },
       "to": {
         "node": "a4",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "a5",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n5"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q5",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a5",
         "pin": "request"
       }
     }

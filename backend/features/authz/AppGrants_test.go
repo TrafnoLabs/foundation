@@ -81,6 +81,11 @@ func TestAppGrantsItsOwnRolesAndOwner(t *testing.T) {
 	if !HasRole(ctx, features.Principal{Kind: features.PrincipalUser, UserID: 3, TenantID: 1}, "member", "7") {
 		t.Error("the user granted Member on 7 does not hold it")
 	}
+	// A role named with its app (forge 55m-1)
+	three := features.Principal{Kind: features.PrincipalUser, UserID: 3, TenantID: 1}
+	if !HasRole(ctx, three, "mail:member", "7") || HasRole(ctx, three, "crm:member", "7") || HasRole(ctx, three, "mail:manager", "7") {
+		t.Error("a role named with its app")
+	}
 
 	for _, g := range []GrantArgs{{UserID: 4, RoleID: RoleOwner, Resource: "tenant:1"}, {UserID: 5, RoleID: RoleAdmin, Resource: "tenant:1"}, {UserID: 6, RoleID: RoleOwner, Resource: "tenant:2"}} {
 		if _, err := pol.Grant(ctx, nil, g); err != nil {
