@@ -28,6 +28,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	supportapp "github.com/SgtFlame/foundation/backend/features/support/app"
 	"github.com/SgtFlame/foundation/backend/features/tasks"
 	"github.com/SgtFlame/foundation/backend/features/text"
 )
@@ -234,6 +235,17 @@ func (d Deps) settle(ctx context.Context, tenant uint64) {
 // may turn into work: one they read, in a channel of a space where their
 // role holds space.manageFeedback.
 func (d Deps) Post(args features.ServiceArgs, tenant, message string) (Post, *features.ServiceResponse) {
+	return d.post(args, tenant, message, false)
+}
+
+// ticketPost is Post for a support ticket (forge 60d-2), which a message of
+// a channel without a space may become too, by whoever reads it; not one of
+// a direct conversation.
+func (d Deps) ticketPost(args features.ServiceArgs, tenant, message string) (Post, *features.ServiceResponse) {
+	return d.post(args, tenant, message, true)
+}
+
+func (d Deps) post(args features.ServiceArgs, tenant, message string, spaceless bool) (Post, *features.ServiceResponse) {
 	p := args.Principal
 	if d.Records.Bus == nil || d.Records.Projections == nil || d.Member == nil {
 		return Post{}, refuse(args, http.StatusServiceUnavailable, "unavailable", "try again in a minute")
@@ -260,11 +272,14 @@ func (d Deps) Post(args features.ServiceArgs, tenant, message string) (Post, *fe
 		return missing()
 	}
 	out := Post{Tenant: in.Principal.TenantID, ID: message, Channel: str(r["channel"]), Space: str(ch["space"]), in: in, record: r}
-	if out.Space == "" {
+	if spaceless && str(ch["kind"]) == "direct" {
+		return Post{}, refuse(args, http.StatusConflict, "direct_message", "what is said in a direct conversation does not become a ticket")
+	}
+	if out.Space == "" && !spaceless {
 		return Post{}, refuse(args, http.StatusConflict, "no_space", "only messages in a space become feedback")
 	}
-	if !authz.May(in.Context(), in.Principal, Permission, out.Space) {
-		return Post{}, refuse(args, http.StatusForbidden, "access_denied", "your role in this space does not turn posts into tasks")
+	if out.Space != "" && !authz.May(in.Context(), in.Principal, Permission, out.Space) {
+		return Post{}, refuse(args, http.StatusForbidden, "access_denied", "your role in this space does not turn posts into work")
 	}
 	body := str(r["text"])
 	if body == "" {
@@ -287,7 +302,7 @@ func titleOf(subject, body string) string {
 			return s
 		}
 	}
-	return "Task from a message"
+	return "From a message"
 }
 
 // kindOf reads what a post is from its tags; empty when they do not say.
@@ -460,7 +475,7 @@ func (d Deps) MakeTask(args features.ServiceArgs, tenant, message string, m Make
 	}
 	own := args.Principal.TenantID
 	d.settle(args.Context(), post.Tenant)
-	for _, r := range d.find(as(post.in, features.ServicePrincipal(post.Tenant)), nexus.EntityFeedback, map[string]any{"message": message, "itemTenant": id(own)}) {
+	for _, r := range d.find(as(post.in, features.ServicePrincipal(post.Tenant)), nexus.EntityFeedback, map[string]any{"message": message, "itemTenant": id(own), "itemEntity": tasks.EntityTask}) {
 		return Task{}, refuse(args, http.StatusConflict, "already_linked", "this post is %s already", str(r["ref"]))
 	}
 	if m.Project == "" {
@@ -571,16 +586,21 @@ func (d Deps) link(args features.ServiceArgs, post Post, item string) (Task, *fe
 	return t, nil
 }
 
-// Unlink takes a task of the caller's tenant off the post. The caller must
-// be able to change the task, unless it is gone.
+// Unlink takes a task or a ticket of the caller's tenant off the post. The
+// caller must be able to change it, unless it is gone.
 func (d Deps) Unlink(args features.ServiceArgs, tenant, message, item string) *features.ServiceResponse {
-	post, fail := d.Post(args, tenant, message)
+	post, fail := d.ticketPost(args, tenant, message)
 	if fail != nil {
 		return fail
 	}
 	own := args.Principal.TenantID
 	if !okID.MatchString(item) {
 		return refuse(args, http.StatusNotFound, "no_task", "there is no such task")
+	}
+	for _, l := range d.find(as(post.in, features.ServicePrincipal(post.Tenant)), nexus.EntityFeedback, map[string]any{"message": message, "itemTenant": id(own), "item": item}) {
+		if str(l["itemEntity"]) == supportapp.EntityTicket {
+			return d.unlinkTicket(args, post, item)
+		}
 	}
 	_, r, err := d.task(args.Context(), own, item)
 	if err != nil {

@@ -66,3 +66,6 @@ Forge 60d-1, 2026-12-31: a form's answer opens a ticket, and a reply to any tick
 - **`supAddress`** `{address, team, channel, on}`: an address of ours that replies go out from, kept only by the app that carries the messages with **`support.address.set {address, team?, channel?, on}`** (refused to people). It is turned off, not deleted, when its mailbox stops being the desk's.
 - Who carries a reply on a ticket that did not come by email chooses the address: the one the last reply went out from, else the ticket's team's, else one without a team, else the first.
 - Tests: `support/app` `TestDocument`; Forge's `starter/mail` `TestSupportForm`, `starter/crm` `TestSupportForms`.
+
+## Changed in forge 60d-2: tickets from chat
+A message in the Nexus becomes a ticket with channel `chat` and `source.kind` `nexus`. Its replies are posted in the conversation it came from, and what is said there comes to the ticket, over the same `supDelivery` as email ([Nexus.md](Nexus.md) › *Changed in forge 60d-2*). An app that carries replies some other way, as Forge's Mail does, leaves tickets with that source alone.
