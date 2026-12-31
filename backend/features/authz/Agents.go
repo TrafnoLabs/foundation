@@ -154,7 +154,8 @@ func ParseAgent(s string) (uint64, bool) {
 // HasRole tells whether p holds the app role (its id in the manifest, e.g.
 // mailSender) on the record with id recordID, or on something above it:
 // the tenant or the role's app (forge 07j: row rules test it with
-// principal.hasRole). record may be an id as text or a number, a
+// principal.hasRole). A role of another app is named with its app,
+// billing:owner (forge 55m-1). record may be an id as text or a number, a
 // relation's value ({id}) or a list of them, any of which counts.
 func HasRole(ctx context.Context, p features.Principal, role string, record any) bool {
 	ids := recordIDs(record)
@@ -220,7 +221,7 @@ func appRoleGrants(ctx context.Context, p features.Principal, names []string, vi
 	tenant := Resource("tenant", p.TenantID)
 	for _, g := range grants {
 		r, ok := roles[g.RoleID]
-		if !ok || r.AppRole == "" || !slices.Contains(names, r.AppRole) || r.TenantID != p.TenantID {
+		if !ok || r.AppRole == "" || !slices.Contains(names, r.AppRole) && !slices.Contains(names, r.App+":"+r.AppRole) || r.TenantID != p.TenantID {
 			continue
 		}
 		path := Split(g.Resource)

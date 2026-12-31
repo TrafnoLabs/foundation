@@ -1,0 +1,385 @@
+{
+  "id": "cmd-billing-hours-leave",
+  "name": "billing.hours.leave",
+  "description": "Leaves finished billable time entries out of billing, so they are offered no more, such as hours paid some other way before Billing was used. Each is kept as billingHours under its own id; billing.hours.free puts it back. Refused when one is on an invoice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "hours.leave",
+    "title": "Leave hours out",
+    "description": "Leaves billable time entries out of billing; target any id; args {entries: their ids, at most 400}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "description": "The time entries' ids",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "entries"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingHours",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(args?.entries ?? [], string(#)); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids[:min(400, len(ids))]}, limit: 400}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "The time entries",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "timeEntry",
+        "quiet": true
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "Those billed or left out already",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(map(args?.entries ?? [], string(#))); let zs = string(settings?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet taken = fromPairs(map(held ?? [], [string(#._id), #])); let billed = filter(held ?? [], string(#.status) == \"billed\");\nlet es = filter(entries ?? [], string(#.end ?? \"\") != \"\" \u0026\u0026 int(#.minutes ?? 0) \u003e 0 \u0026\u0026 #.billable == true);\n{problem: len(ids) == 0 ? \"say which hours\" : len(ids) \u003e 400 ? \"at most 400 time entries at a time\" : len(billed) \u003e 0 ? \"“\" + string(billed[0].title) + \"” is on an invoice already: look at the hours again\"\n   : len(es) \u003c len(ids) ? \"some of these hours are not there any more, not finished or not billable: look at the hours again\" : \"\",\n writes: map(filter(es, taken[string(#._id)] == nil), ({id: string(#._id), values: {status: \"left\", project: string(#.project ?? \"\"), title: string(#.title ?? \"\") == \"\" ? \"Work\" : string(#.title), user: string(#.user ?? \"\"),\n   date: date(string(#.start)).In(timezone(z)).Format(\"2006-01-02\"), minutes: int(#.minutes), by: kind == \"user\" ? string(who) : nil}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "records.writeMany",
+      "title": "Leave them out",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "settings"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "writes"
+      }
+    }
+  ]
+}
