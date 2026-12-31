@@ -17,7 +17,10 @@
     "formsForm",
     "formsSubmission",
     "taskItem",
-    "peopleHoliday"
+    "peopleHoliday",
+    "supDraft",
+    "supHelper",
+    "supHelperRun"
   ],
   "commands": [
     {
@@ -152,6 +155,41 @@
       "action": "entity:supTicket.update",
       "title": "Say that a target is about to be missed",
       "description": "For the Support app itself, and no one else: keeps on the target ticket that people were warned that its first answer or its solution is due: args {for, at}. A second time for the same changes nothing."
+    },
+    {
+      "type": "draft.write",
+      "graph": "cmd-support-draft-write",
+      "action": "entity:supDraft.create",
+      "title": "Draft an answer",
+      "description": "For an AI helper, and no one else: writes an answer to the target ticket's customer for a person to use, change or discard; it sends nothing. Args {body, cited?}: the answer in Markdown, and the numbers of the passages of its searches it relies on. A helper drafts only on the ticket its run is about, and only when its autonomy is draft. One that still waits is replaced."
+    },
+    {
+      "type": "draft.take",
+      "graph": "cmd-support-draft-take",
+      "action": "entity:supDraft.update",
+      "title": "Use a drafted answer",
+      "description": "Says that the person sending it took the drafted answer into their own reply to the target ticket: args {draft}, the draft's id, the ticket's current one when left out. Nothing is sent; what they send is their own reply."
+    },
+    {
+      "type": "draft.discard",
+      "graph": "cmd-support-draft-discard",
+      "action": "entity:supDraft.update",
+      "title": "Discard a drafted answer",
+      "description": "Puts away the drafted answer of the target ticket, which nobody is to use: args {draft}. Its text is kept with the ticket's drafts, for the helper's numbers."
+    },
+    {
+      "type": "draft.ask",
+      "graph": "cmd-support-draft-ask",
+      "action": "entity:supDraft.update",
+      "title": "Ask for a drafted answer",
+      "description": "Asks the desk's AI helpers to draft an answer to the target ticket's customer: args {note?, draft?}. With draft, the id of one there is, the helper that wrote it writes it again, note saying what to do differently. Nothing is sent: a person uses the draft or discards it."
+    },
+    {
+      "type": "draft.settle",
+      "graph": "cmd-support-draft-settle",
+      "action": "entity:supDraft.update",
+      "title": "Settle a drafted answer",
+      "description": "For the Support app itself, and no one else: keeps on a drafted answer of the target ticket what its run found (run, citations) or what became of it (outcome). Args {draft, outcome?, run?, citations?}."
     }
   ],
   "queries": [
@@ -193,7 +231,11 @@
         "entity:supTicketTask.read",
         "entity:supTicketTask.create",
         "entity:supTicketTask.delete",
-        "entity:supPolicy.*"
+        "entity:supPolicy.*",
+        "entity:supDraft.*",
+        "entity:supHelper.*",
+        "entity:supHelperRun.*",
+        "entity:supHelper.use"
       ],
       "rowRules": {
         "supReply": "string(record.owner ?? '') == ''"
@@ -220,7 +262,11 @@
         "entity:supTicketTask.read",
         "entity:supTicketTask.create",
         "entity:supTicketTask.delete",
-        "entity:supPolicy.read"
+        "entity:supPolicy.read",
+        "entity:supDraft.read",
+        "entity:supDraft.update",
+        "entity:supHelper.read",
+        "entity:supHelperRun.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
       "rowRules": {
@@ -302,7 +348,13 @@
         "entity:supTicketTask.delete",
         "entity:taskItem.read",
         "entity:supPolicy.read",
-        "entity:peopleHoliday.read"
+        "entity:peopleHoliday.read",
+        "entity:supDraft.read",
+        "entity:supDraft.delete",
+        "entity:supHelperRun.read",
+        "entity:supHelperRun.delete",
+        "entity:supDraft.update",
+        "entity:supHelper.read"
       ]
     },
     {
@@ -316,6 +368,23 @@
       "rowRules": {
         "supReply": "string(record.owner ?? '') == principal.user"
       }
+    },
+    {
+      "id": "supHelper",
+      "title": "AI helper",
+      "byApp": true,
+      "description": "Given by the Support app to each of the desk's own AI helpers when a Support lead makes one: reads tickets, their conversation and the teams, sorts tickets and drafts answers a person sends. It answers no customer and deletes nothing, and each of its runs may change only the ticket it is about; grant it to no one",
+      "agentWarning": "An AI helper reads every ticket, and drafts answers to customers that a person sends.",
+      "actions": [
+        "entity:supTicket.read",
+        "entity:supTicket.update",
+        "entity:supEntry.read",
+        "entity:supEntry.create",
+        "entity:supTeam.read",
+        "entity:supDraft.read",
+        "entity:supDraft.create",
+        "entity:supDraft.update"
+      ]
     }
   ],
   "triggers": [
@@ -405,6 +474,24 @@
       "needs": [
         "people"
       ]
+    },
+    {
+      "id": "onAnswered",
+      "title": "An answer was sent",
+      "description": "As the app, when a person answers a ticket that has a drafted answer: says whether it went out as it was (used), with changes (edited), or was not used, because nobody had taken it into their reply.",
+      "graph": "support-onAnswered"
+    },
+    {
+      "id": "onOver",
+      "title": "A ticket needs no answer any more",
+      "description": "As the app, when a ticket is solved, closed, merged or moved to Spam while a drafted answer waits: puts the draft away as not used. One a person took into their reply stays until the ticket is closed or in Spam.",
+      "graph": "support-onOver"
+    },
+    {
+      "id": "onHelper",
+      "title": "An AI helper was made",
+      "description": "As the app, gives each new AI helper of the desk the role that lets it read and sort tickets and draft answers.",
+      "graph": "support-onHelper"
     }
   ],
   "tools": [

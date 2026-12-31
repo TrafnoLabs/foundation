@@ -1,0 +1,539 @@
+{
+  "id": "cmd-support-draft-settle",
+  "name": "support.draft.settle",
+  "description": "For the Support app itself, and no one else: keeps on a drafted answer of the target ticket what its run found (run, citations) or what became of it (outcome). Args {draft, outcome?, run?, citations?}.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "draft.settle",
+    "title": "Settle a drafted answer",
+    "description": "For the Support app itself, and no one else: keeps on a drafted answer of the target ticket what its run found (run, citations) or what became of it (outcome). Args {draft, outcome?, run?, citations?}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string",
+          "description": "The draft's id"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "What became of it",
+          "enum": [
+            "used",
+            "edited",
+            "discarded",
+            "unused"
+          ]
+        },
+        "run": {
+          "type": "string",
+          "description": "The helper's run"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The passages it relies on"
+        }
+      },
+      "required": [
+        "draft"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "entity:supDraft.update",
+    "events": [
+      "record.updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "draftId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let d = string(args.draft ?? state?.drafted ?? \"\"); d == \"\" ? \"none\" : d"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supDraft"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let out = string(args.outcome ?? \"\"); let gone = d == nil || string(d.ticket ?? \"\") != string(target);\n{problem: kind != \"app\" ? \"only the app itself settles a draft\" : \"\", skip: gone || state == nil || (out != \"\" \u0026\u0026 d.status == \"done\"), id: string(d?._id ?? \"\"),\n set: fromPairs(filter([[\"run\", args.run], [\"citations\", args.citations], [\"status\", out == \"\" ? nil : \"done\"], [\"outcome\", out == \"\" ? nil : out]], #[1] != nil)),\n clear: out != \"\" \u0026\u0026 string(state?.drafted ?? \"\") == string(d?._id ?? \"-\") ? {drafted: nil} : {}}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!plan.skip"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "supDraft"
+      }
+    },
+    {
+      "id": "clear",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.clear"
+      }
+    },
+    {
+      "id": "clears",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(plan.clear) \u003e 0"
+      }
+    },
+    {
+      "id": "clearsIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "ticket",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "draftId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "draftId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "draftId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clears",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "clears",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clear",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "clearsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "clearsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "then"
+      }
+    }
+  ]
+}

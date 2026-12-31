@@ -117,7 +117,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let most = max([int(a?.n ?? 0) / 400, int(b?.n ?? 0) / 400, int(c?.n ?? 0) / 50]); map(1..(1 + int(most)), #)"
+        "expr": "let most = max([int(a?.n ?? 0) / 400, int(b?.n ?? 0) / 400, int(c?.n ?? 0) / 50, int(d?.n ?? 0) / 100]); map(1..(1 + int(most)), #)"
       }
     },
     {
@@ -160,6 +160,35 @@
       },
       "config": {
         "retryable": true
+      }
+    },
+    {
+      "id": "a3Q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"subjectKey\", op: \"eq\", value: \"supTicket:\" + string(id)}}"
+      }
+    },
+    {
+      "id": "a3",
+      "type": "records.aggregate",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelperRun",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
       }
     }
   ],
@@ -322,6 +351,36 @@
       "to": {
         "node": "again",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "a3Q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "a3Q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a3",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "a3",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "d"
       }
     }
   ]
