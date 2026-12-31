@@ -1,14 +1,14 @@
 {
   "id": "cmd-workflows-draft-change",
   "name": "workflows.draft.change",
-  "description": "Makes one change to the target workflow's draft in one commit, as the canvas and a step's settings do: steps moved, arranged, added, joined or removed, a Switch's cases, or an earlier change taken back. Plan a workflow change works out what it writes to the steps and connections. Refused, with why, when it cannot be made: a way that would lead round in a ring, the trigger removed, a step that is gone, or a change that can no longer be taken back.",
+  "description": "Makes one change to the target workflow's draft in one commit, as the canvas and a step's settings do: steps moved, arranged, added, joined or removed, a Switch's cases, a sample kept from a run, or an earlier change taken back. Plan a workflow change works out what it writes to the steps and connections. Refused, with why, when it cannot be made: a way that would lead round in a ring, the trigger removed, a step that is gone, or a change that can no longer be taken back.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
   "spec": {
     "command": "draft.change",
     "title": "Change a workflow's draft",
-    "description": "Makes one change to the target workflow's draft; args {change}, one of {kind: move, moves: [{id, position: {x, y}}]}, {kind: arrange} (lay every step out again), {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges} (what led into a step is joined to what followed it), {kind: case, node, do: add, set or remove, out, is} for a Switch's cases, {kind: back, undo}. id is a new id.",
+    "description": "Makes one change to the target workflow's draft; args {change}, one of {kind: move, moves: [{id, position: {x, y}}]}, {kind: arrange} (lay every step out again), {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges} (what led into a step is joined to what followed it), {kind: case, node, do: add, set or remove, out, is} for a Switch's cases, {kind: sample, node, items} (what a step gave in a run, a list per output, kept as the sample its test and the steps after it use), {kind: back, undo}. id is a new id.",
     "args": {
       "type": "object",
       "properties": {

@@ -252,7 +252,7 @@ function UiMapNode({ data, selected }: NodeProps<Node<NodeData>>) {
 const nodeTypes = { ui: UiGraphNode, map: UiMapNode }
 const edgeTypes = { ui: UiEdge }
 
-// The smallest scale a page's main canvas opens at
+// The smallest scale a readable canvas opens at
 const READABLE = 0.5
 
 function Canvas(p: RendererProps) {
@@ -353,24 +353,24 @@ function Canvas(p: RendererProps) {
 
   // The whole graph is shown once, when its nodes are there and measured
   const measured = useNodesInitialized()
-  const tall = p.props.tall === true
+  const readable = p.props.tall === true || p.props.readable === true
   const shown = useRef(false)
   const pane = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (shown.current || !measured || nodes.length === 0) return
     shown.current = true
-    void flow.fitView({ maxZoom: 1, ...(tall ? { minZoom: READABLE } : {}) }).then(() => {
-      // A page's main canvas starts large enough to read: when not all of it
+    void flow.fitView({ maxZoom: 1, ...(readable ? { minZoom: READABLE } : {}) }).then(() => {
+      // A readable canvas starts large enough to read: when not all of it
       // fits so, it starts at its beginning, or at what is selected
       const el = pane.current
       const box = flow.getNodesBounds(flow.getNodes())
       const { y, zoom } = flow.getViewport()
-      if (!tall || !el || box.width * zoom <= el.clientWidth) return
+      if (!readable || !el || box.width * zoom <= el.clientWidth) return
       const one = flow.getNodes().find((n) => n.selected)
       const left = one ? one.position.x + (one.measured?.width ?? 0) - (el.clientWidth - 24) / zoom : box.x
       void flow.setViewport({ x: 24 - Math.max(box.x, left) * zoom, y, zoom })
     })
-  }, [measured, nodes.length, flow, tall])
+  }, [measured, nodes.length, flow, readable])
 
   // Something opened beside the canvas: the node it is about stays in view
   useEffect(() => {

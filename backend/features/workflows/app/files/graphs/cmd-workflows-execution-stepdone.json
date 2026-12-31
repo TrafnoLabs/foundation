@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-execution-stepdone",
   "name": "workflows.execution.stepDone",
-  "description": "Settles one step on the target run in one commit, as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated) and moves the run's flow on (Settle step): enqueues each step that follows (workflows-runStep at its own id, after a Delay when one asked for it; enqueued if and only if this commits), and holds the items a merge or a loop waits with (wfHold). A merge goes on once no step under way can still reach it, a loop's next round once nothing of the round before is left. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
+  "description": "Settles one step on the target run in one commit, as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated) and moves the run's flow on (Settle step), which also counts how often each step ran and what it gave: enqueues each step that follows (workflows-runStep at its own id, after a Delay when one asked for it; enqueued if and only if this commits), and holds the items a merge or a loop waits with (wfHold). A merge goes on once no step under way can still reach it, a loop's next round once nothing of the round before is left. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
@@ -142,6 +142,18 @@
       }
     },
     {
+      "id": "sFailed",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(args.step?.status ?? \"\") == \"failed\""
+      }
+    },
+    {
       "id": "move",
       "type": "workflows.settle",
       "title": "What follows",
@@ -159,7 +171,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = args.step ?? {};\nlet failed = string(s.status ?? \"\") == \"failed\";\nlet flowing = state?.flow != nil;\nlet next = failed ? [] : flowing ? (moved ?? []) : (args.next ?? []);\nlet open = flowing \u0026\u0026 !failed ? int(stillOpen ?? 0) : int(state?.open ?? 0) - 1 + len(next);\nlet d = float(args.delayMinutes ?? 0);\nlet cap = 65536;\nlet inBig = len(toJSON(s.input ?? [])) \u003e cap;\nlet in1 = inBig ? (len(s.input ?? []) \u003e 0 ? [s.input[0]] : []) : (s.input ?? []);\nlet inKept = len(toJSON(in1)) \u003e cap ? [] : in1;\nlet outBig = len(toJSON(s.output ?? [])) \u003e cap;\nlet out1 = outBig ? map(s.output ?? [], len(#) \u003e 0 ? [#[0]] : []) : (s.output ?? []);\nlet outKept = len(toJSON(out1)) \u003e cap ? [] : out1;\n{problem: state == nil ? \"there is no run \" + target\n   : sid == \"\" || !(sid matches \"^[A-Za-z0-9_-]+$\") ? \"a step's id is letters, digits, - and _\"\n   : stepRec != nil ? \"step \" + sid + \" is settled already\"\n   : string(state.status ?? \"\") != \"running\" ? \"the run has ended: \" + string(state.status ?? \"\") : \"\",\n stepValues: fromPairs(filter(toPairs({execution: target, workflow: state?.workflow, node: s.node, name: s.name, action: s.action, attempt: s.attempt,\n   status: failed ? \"failed\" : \"succeeded\", input: inKept, output: outKept, error: s.error, startedAt: s.startedAt, finishedAt: clock, truncated: inBig || outBig}), {#[1] != nil})),\n holds: failed || !flowing ? [] : map(holds ?? [], ({id: string(#.id), values: {execution: target, key: #.key, order: #.order, items: #.items ?? []}})),\n set: failed ? {status: \"failed\", error: string(s.error ?? \"a step failed\"), failedStep: string(s.name ?? \"\"), finishedAt: clock, open: open \u003c 0 ? 0 : open, steps: int(state?.steps ?? 0) + 1}\n   : open \u003c= 0 \u0026\u0026 flowing ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : open \u003c= 0 ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1}\n   : flowing ? {open: open, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : {open: open, steps: int(state?.steps ?? 0) + 1},\n jobs: map(next, ({id: string(#.id), inputs: {execution: target, step: string(#.id), node: string(#.node), items: #.items ?? [], refs: #.refs ?? []}, delay: {m: flowing ? float(#.delayMinutes ?? 0) : d}}))}"
+        "expr": "let s = args.step ?? {};\nlet failed = string(s.status ?? \"\") == \"failed\";\nlet flowing = state?.flow != nil;\nlet next = failed ? [] : flowing ? (moved ?? []) : (args.next ?? []);\nlet open = flowing && !failed ? int(stillOpen ?? 0) : int(state?.open ?? 0) - 1 + len(next);\nlet d = float(args.delayMinutes ?? 0);\nlet cap = 65536;\nlet inBig = len(toJSON(s.input ?? [])) > cap;\nlet in1 = inBig ? (len(s.input ?? []) > 0 ? [s.input[0]] : []) : (s.input ?? []);\nlet inKept = len(toJSON(in1)) > cap ? [] : in1;\nlet outBig = len(toJSON(s.output ?? [])) > cap;\nlet out1 = outBig ? map(s.output ?? [], len(#) > 0 ? [#[0]] : []) : (s.output ?? []);\nlet outKept = len(toJSON(out1)) > cap ? [] : out1;\n{problem: state == nil ? \"there is no run \" + target\n   : sid == \"\" || !(sid matches \"^[A-Za-z0-9_-]+$\") ? \"a step's id is letters, digits, - and _\"\n   : stepRec != nil ? \"step \" + sid + \" is settled already\"\n   : string(state.status ?? \"\") != \"running\" ? \"the run has ended: \" + string(state.status ?? \"\") : \"\",\n stepValues: fromPairs(filter(toPairs({execution: target, workflow: state?.workflow, node: s.node, name: s.name, action: s.action, attempt: s.attempt,\n   status: failed ? \"failed\" : \"succeeded\", input: inKept, output: outKept, error: s.error, startedAt: s.startedAt, finishedAt: clock, truncated: inBig || outBig}), {#[1] != nil})),\n holds: failed || !flowing ? [] : map(holds ?? [], ({id: string(#.id), values: {execution: target, key: #.key, order: #.order, items: #.items ?? []}})),\n set: failed && flowing ? {status: \"failed\", error: string(s.error ?? \"a step failed\"), failedStep: string(s.name ?? \"\"), finishedAt: clock, open: open < 0 ? 0 : open, steps: int(state?.steps ?? 0) + 1, flow: flow}\n    : failed ? {status: \"failed\", error: string(s.error ?? \"a step failed\"), failedStep: string(s.name ?? \"\"), finishedAt: clock, open: open < 0 ? 0 : open, steps: int(state?.steps ?? 0) + 1}\n   : open <= 0 && flowing ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : open <= 0 ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1}\n   : flowing ? {open: open, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : {open: open, steps: int(state?.steps ?? 0) + 1},\n jobs: map(next, ({id: string(#.id), inputs: {execution: target, step: string(#.id), node: string(#.node), items: #.items ?? [], refs: #.refs ?? []}, delay: {m: flowing ? float(#.delayMinutes ?? 0) : d}}))}"
       }
     },
     {
@@ -336,7 +348,7 @@
         "y": 600
       },
       "config": {
-        "expr": "float(item.delay?.m ?? 0) \u003e= 1 ? string(int(item.delay.m)) + \"m\" : \"\"",
+        "expr": "float(item.delay?.m ?? 0) >= 1 ? string(int(item.delay.m)) + \"m\" : \"\"",
         "type": "string"
       }
     },
@@ -946,6 +958,26 @@
       "to": {
         "node": "each",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sFailed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sFailed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "failed"
       }
     }
   ]

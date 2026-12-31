@@ -38,6 +38,7 @@ const (
 	MayConnectID = "workflows.mayConnect"
 	CanvasID     = "workflows.canvas"
 	EditID       = "workflows.edit"
+	RunCanvasID  = "workflows.runCanvas"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, cognition.KindFunction, cognition.KindAgent, uinodes.KindHandler}

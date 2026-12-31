@@ -2,6 +2,7 @@ package workflows
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -28,12 +29,26 @@ type Flow struct {
 	Last map[string]string `json:"last,omitempty"`
 	// Seq numbers what is held, so it is read back in order
 	Seq int `json:"seq,omitempty"`
+	// Tally is how each step went so far, by its node, for the run's canvas
+	// (forge 50c-3)
+	Tally map[string]Count `json:"tally,omitempty"`
+}
+
+// Count is how one step of the workflow went in a run: how often it ran,
+// how many items each of its outputs gave in all, and its last step's id.
+type Count struct {
+	Ran    int         `json:"ran"`
+	Failed int         `json:"failed,omitempty"`
+	Gave   map[int]int `json:"gave,omitempty"`
+	Step   string      `json:"step"`
 }
 
 // Token is a step under way: its node and the loop it is in ("" for none).
 type Token struct {
 	Node string `json:"node"`
 	In   string `json:"in,omitempty"`
+	// Until is when it runs, for a step after a Delay
+	Until string `json:"until,omitempty"`
 }
 
 // Wait is a merge waiting for the branches that may still reach it.
@@ -57,6 +72,7 @@ type Loop struct {
 	// reads it; Kept is how many are held
 	To    string `json:"to,omitempty"`
 	Kept  int    `json:"kept,omitempty"`
+	Gave  int    `json:"gave,omitempty"` // how many items they are
 	Until string `json:"until,omitempty"`
 }
 
@@ -131,6 +147,10 @@ func SettleStep(s Snapshot, run string, f Flow, step string, node string, output
 	if n.Name != "" {
 		x.f.Last[n.Name] = step
 	}
+	x.f.Tally = tallied(x.f.Tally, node, step, false)
+	for i, items := range outputs {
+		x.gave(node, i, len(items))
+	}
 
 	if n.Action == StepLoop {
 		x.startLoop(step, n, t.In, outputs)
@@ -141,6 +161,49 @@ func SettleStep(s Snapshot, run string, f Flow, step string, node string, output
 	}
 	x.out.Flow, x.out.Open = x.f, len(x.f.Live)
 	return x.out
+}
+
+// FailStep is a run's Flow after a step failed, which ends the run.
+func FailStep(f Flow, step, node string) Flow {
+	live := map[string]Token{}
+	for id, t := range f.Live {
+		if id != step {
+			live[id] = t
+		}
+	}
+	f.Live = live
+	f.Tally = tallied(f.Tally, node, step, true)
+	return f
+}
+
+// tallied is a tally with one more run of a step.
+func tallied(t map[string]Count, node, step string, failed bool) map[string]Count {
+	out := maps.Clone(t)
+	if out == nil {
+		out = map[string]Count{}
+	}
+	c := out[node]
+	c.Ran++
+	c.Step = step
+	if failed {
+		c.Failed++
+	}
+	out[node] = c
+	return out
+}
+
+// gave notes items a step's output gave.
+func (x *settling) gave(node string, output, items int) {
+	if items == 0 {
+		return
+	}
+	c := x.f.Tally[node]
+	c.Gave = maps.Clone(c.Gave)
+	if c.Gave == nil {
+		c.Gave = map[int]int{}
+	}
+	c.Gave[output] += items
+	x.f.Tally[node] = c
 }
 
 // route sends a step's outputs along its connections; what a round's last
@@ -175,6 +238,7 @@ func (x *settling) route(step, node, in string, outputs [][]any) {
 		if len(all) > 0 {
 			x.hold(l.To, all)
 			l.Kept++
+			l.Gave += len(all)
 		}
 	}
 	x.f.Loops[in] = l
@@ -239,7 +303,9 @@ func (x *settling) advance() bool {
 		ref := Ref{Key: l.To, Parts: l.Kept}
 		if len(each) == 0 { // an empty loop passes its items on
 			ref = Ref{Key: id, Parts: 1}
+			l.Gave = l.Count
 		}
+		x.gave(l.Node, LoopDone, l.Gave)
 		for _, c := range x.g.from(l.Node, LoopDone) {
 			if x.isMerge(c.To) {
 				x.arrive(c, l.In, ref, until)
@@ -254,6 +320,7 @@ func (x *settling) advance() bool {
 			}
 			if l.To != "" && l.To == o.To {
 				o.Kept += l.Kept
+				o.Gave += l.Gave
 			}
 			x.f.Loops[l.In] = o
 		}
@@ -265,8 +332,10 @@ func (x *settling) advance() bool {
 func (x *settling) enqueue(n Next, in, until string) {
 	if t, err := time.Parse(time.RFC3339, until); err == nil && t.After(x.now) {
 		n.DelayMinutes = math.Ceil(t.Sub(x.now).Minutes())
+	} else {
+		until = ""
 	}
-	x.f.Live[n.ID] = Token{Node: n.Node, In: in}
+	x.f.Live[n.ID] = Token{Node: n.Node, In: in, Until: until}
 	x.out.Next = append(x.out.Next, n)
 }
 

@@ -50,8 +50,25 @@ type Canvas struct {
 // CanvasOf draws a workflow's wfNode and wfConnection records.
 func CanvasOf(nodes, connections []any) Canvas {
 	s, _ := DraftSnapshot(nodes, connections)
+	c, g := drawn(s, placesOf(nodes))
+	for _, v := range connections {
+		m, ok := v.(map[string]any)
+		if !ok {
+			continue
+		}
+		e := CanvasEdge{ID: recordID(m), From: str(m["from"]), To: str(m["to"])}
+		if f, ok := toFloat(m["output"]); ok {
+			e.Output = int(f)
+		}
+		c.line(g, e)
+	}
+	return c
+}
+
+// drawn is a snapshot's steps on the canvas, each where it was put or laid
+// out, with no lines yet.
+func drawn(s Snapshot, put map[string]Place) (Canvas, *graph) {
 	g := graphOf(s)
-	put := placesOf(nodes)
 	at := Layout(s, put)
 	c := Canvas{Nodes: []CanvasNode{}, Edges: []CanvasEdge{}, Problems: Check(s)}
 	for _, n := range s.Nodes {
@@ -76,25 +93,19 @@ func CanvasOf(nodes, connections []any) Canvas {
 		}
 		c.Nodes = append(c.Nodes, v)
 	}
-	for _, v := range connections {
-		m, ok := v.(map[string]any)
-		if !ok {
-			continue
-		}
-		e := CanvasEdge{ID: recordID(m), From: str(m["from"]), To: str(m["to"])}
-		if f, ok := toFloat(m["output"]); ok {
-			e.Output = int(f)
-		}
-		to, okTo := g.at[e.To]
-		if _, okFrom := g.at[e.From]; !okFrom || !okTo {
-			continue
-		}
-		if to.Action == StepMerge && len(g.in[e.To]) > 1 {
-			e.Input = g.inputOf(Connection{From: e.From, Output: e.Output, To: e.To}) + 1
-		}
-		c.Edges = append(c.Edges, e)
+	return c, g
+}
+
+// line draws a connection, unless a step it joins is gone.
+func (c *Canvas) line(g *graph, e CanvasEdge) {
+	to, okTo := g.at[e.To]
+	if _, okFrom := g.at[e.From]; !okFrom || !okTo {
+		return
 	}
-	return c
+	if to.Action == StepMerge && len(g.in[e.To]) > 1 {
+		e.Input = g.inputOf(Connection{From: e.From, Output: e.Output, To: e.To}) + 1
+	}
+	c.Edges = append(c.Edges, e)
 }
 
 func hasOutput(outs []Output, output int) bool {
@@ -154,7 +165,7 @@ func (w Writes) None() bool {
 
 // Change is what somebody does to a workflow's draft in one gesture.
 type Change struct {
-	// Kind is move, arrange, connect, insert, remove, case or back
+	// Kind is move, arrange, connect, insert, remove, case, sample or back
 	Kind string `json:"kind"`
 	// ID is a new id, for the step or connection it makes
 	ID string `json:"id"`
@@ -179,6 +190,8 @@ type Change struct {
 	Do   string `json:"do"` // add, set or remove
 	Out  int    `json:"out"`
 	Is   string `json:"is"`
+	// sample: what a step gave in a run, a list per output, for Node
+	Items []any `json:"items"`
 	// back: what an earlier change said takes it back
 	Undo Writes `json:"undo"`
 }
@@ -244,6 +257,16 @@ func (d *draft) make(c Change) (label, problem string) {
 		return d.remove(c.Nodes, c.Edges)
 	case "case":
 		return d.setCase(c)
+	case "sample":
+		n := d.steps[c.Node]
+		if n == nil {
+			return "", "that step is no longer in the workflow"
+		}
+		if len(c.Items) == 0 {
+			return "", "that run kept no items of the step"
+		}
+		n["sample"] = c.Items
+		return "Kept as the sample of " + d.name(c.Node), ""
 	case "back":
 		return "Taken back", d.write(c.Undo)
 	}

@@ -29,10 +29,30 @@ func contributeCanvas(reg *extensions.Registry) {
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: RunCanvasID, Source: "workflows", Order: 996}, Title: "Workflow run canvas",
+		Category:    "Workflows",
+		Description: "What the canvas draws of one run of a workflow: the steps of the version it ran, each where it stands on the workflow's canvas now, with how it went (running, waiting, succeeded, failed, stopped, or empty when the run did not come to it), how often it ran and a few words on it; and the lines between them, each with how many items went along it. known is false for a run that kept no count.",
+		Example:     "Workflow run canvas over Get wfExecution and Query wfNode in qry-workflows-runCanvas",
+		Tags:        []string{"workflows", "view", "canvas", "run"},
+		Kinds:       kinds,
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				{ID: "run", Name: "Run", Type: cognition.Any, Optional: true, Description: "The wfExecution record"},
+				{ID: "nodes", Name: "Steps", Type: cognition.Any, Optional: true, Description: "The workflow's wfNode records, for where the steps are"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("canvas", "Canvas", "json", "{known, nodes: [{id, name, kind, action, icon, position, outs, status, ran, says, step}], edges: [{id, from, output, to, input, items}]}")}},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			run, _ := plain(in["run"]).(map[string]any)
+			nodes, _ := plain(in["nodes"]).([]any)
+			return cognition.Values{"canvas": plain(workflows.RunCanvasOf(run, nodes))}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: EditID, Source: "workflows", Order: 995}, Title: "Plan a workflow change",
 		Category: "Workflows",
 		Description: "Works out one change somebody makes to a workflow's draft: what it writes to its steps and connections, what takes it back, and what it did in a few words; or why it cannot be made. " +
-			"change is {kind: move, moves: [{id, position}]}, {kind: arrange}, {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges}, {kind: case, node, do: add, set or remove, out, is} for a Switch's cases, or {kind: back, undo} with what an earlier change gave; id is a new id, for the step or connection it makes.",
+			"change is {kind: move, moves: [{id, position}]}, {kind: arrange}, {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges}, {kind: case, node, do: add, set or remove, out, is} for a Switch's cases, {kind: sample, node, items} to keep what a step gave in a run as its sample, or {kind: back, undo} with what an earlier change gave; id is a new id, for the step or connection it makes.",
 		Example: "Plan a workflow change in workflows.draft.change, then make, change and delete the records it names",
 		Tags:    []string{"workflows", "canvas", "undo"},
 		Kinds:   kinds,

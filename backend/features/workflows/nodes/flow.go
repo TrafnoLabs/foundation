@@ -18,7 +18,7 @@ func contributeFlow(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SettleID, Source: "workflows", Order: 990}, Title: "Settle step",
 		Category:    "Workflows",
-		Description: "Moves a run on from a step that succeeded: the steps to run next, each with its items or where they are held and how long it waits; the items to hold for a merge or a loop, a wfHold record each; and the run's flow after it (the steps under way, the merges waiting for branches, the loops going round). A merge goes on once nothing under way can still reach it, and a loop's next round starts once nothing of the round before is left. Used inside workflows.execution.stepDone, so two steps that settle at once are decided one after the other.",
+		Description: "Moves a run on from a step that succeeded: the steps to run next, each with its items or where they are held and how long it waits; the items to hold for a merge or a loop, a wfHold record each; and the run's flow after it (the steps under way, the merges waiting for branches, the loops going round, and how often each step ran and how many items it gave). A merge goes on once nothing under way can still reach it, and a loop's next round starts once nothing of the round before is left. Used inside workflows.execution.stepDone, so two steps that settle at once are decided one after the other.",
 		Example:     "Settle step on the run's flow in workflows.execution.stepDone, then enqueue each of next",
 		Tags:        []string{"workflows", "run", "merge", "loop"},
 		Kinds:       kinds,
@@ -32,6 +32,7 @@ func contributeFlow(reg *extensions.Registry) {
 				{ID: "outputs", Name: "Outputs", Type: cognition.Any, Optional: true, Description: "Its items per output"},
 				{ID: "delayMinutes", Name: "Delay", Type: "number", Optional: true, Description: "Minutes it asked to wait before what follows"},
 				{ID: "now", Name: "Now", Type: "string", Optional: true, Description: "The time, RFC 3339"},
+				{ID: "failed", Name: "Failed", Type: "bool", Optional: true, Description: "The step failed, which ends the run: nothing follows, and the flow only notes it"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("next", "Next", "json", "The steps to run, each {id, node, items, refs?, delayMinutes?}"),
@@ -50,6 +51,10 @@ func contributeFlow(reg *extensions.Registry) {
 			run, _ := in["execution"].(string)
 			step, _ := in["step"].(string)
 			node, _ := in["node"].(string)
+			if failed, _ := in["failed"].(bool); failed {
+				f := workflows.FailStep(flow, step, node)
+				return cognition.Values{"next": []any{}, "holds": []any{}, "flow": plain(f), "open": float64(len(f.Live))}, "", nil
+			}
 			delay, _ := plain(in["delayMinutes"]).(float64)
 			now := time.Now()
 			if s, _ := in["now"].(string); s != "" {
