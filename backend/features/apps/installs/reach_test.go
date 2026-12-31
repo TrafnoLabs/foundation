@@ -19,6 +19,11 @@ func TestReachOf(t *testing.T) {
 	if r := reachOf(v, installed); len(r) != 2 || r[0].Resource != "app:nexus/entity:nexusChannel" || r[1].Action != "record.read" {
 		t.Errorf("over Nexus: %+v", r)
 	}
+	v.Manifest.Reach, v.Required = []string{"entity:nexusSpace.update"}, map[string]string{"nexusSpace": "nexus"}
+	if r := reachOf(v, installed); len(r) != 1 || r[0].Resource != "app:nexus/entity:nexusSpace" || r[0].Action != "record.update" {
+		t.Errorf("as its manifest says: %+v", r)
+	}
+	v.Manifest.Reach = nil
 	v.Owned = []string{"note"}
 	if r := reachOf(v, installed); len(r) != 1 || r[0].Resource != "app:messaging/entity:note" {
 		t.Errorf("with its own: %+v", r)

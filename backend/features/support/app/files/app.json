@@ -146,6 +146,38 @@
       ]
     },
     {
+      "id": "supAsker",
+      "title": "Asks for support",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: reads the tickets they asked for themselves and what they and the team wrote on them, never the team's notes or the ticket's history",
+      "actions": [
+        "entity:supTicket.read",
+        "entity:supEntry.read",
+        "entity:supDelivery.read",
+        "entity:supTeam.read"
+      ],
+      "rowRules": {
+        "supDelivery": "false",
+        "supTeam": "false",
+        "supTicket": "string(record.requester ?? '') == principal.user",
+        "supEntry": "string(record.asker ?? '') == principal.user && record.kind in ['message', 'reply']"
+      }
+    },
+    {
+      "id": "supAsking",
+      "title": "Writes on their own tickets",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: writes again on a ticket they asked for, says it is solved, and opens it again; nothing else of it",
+      "actions": [
+        "entity:supTicket.update",
+        "entity:supEntry.create"
+      ],
+      "rowRules": {
+        "supTicket": "string(record.requester ?? '') == principal.user && all(record._changed ?? [], # in ['status', 'messages', 'snippet', 'lastMessageAt', 'lastFrom', 'waitingSince', 'solvedAt', 'reopened'])",
+        "supEntry": "string(record.asker ?? '') == principal.user && record.kind in ['message', 'event']"
+      }
+    },
+    {
       "id": "supKeeper",
       "title": "Support keeper",
       "byApp": true,
@@ -183,7 +215,7 @@
       "id": "onEntry",
       "graph": "support-onEntry",
       "title": "A message or note was added",
-      "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, and the ticket's assignee when the customer writes again. Only people who may read the ticket are told, once each per entry (key support:<entry>)."
+      "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, the ticket's assignee when the customer writes again, and the member who asked when the team answers. Only people who may read the ticket are told, once each per entry (key support:<entry>)."
     },
     {
       "id": "onDelivery",

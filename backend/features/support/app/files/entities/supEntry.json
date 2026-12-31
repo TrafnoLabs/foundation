@@ -108,6 +108,12 @@
       "name": "Changes",
       "type": "json",
       "description": "What changed on the ticket with it: [{field, from, to}]"
+    },
+    {
+      "id": "asker",
+      "name": "Asked by",
+      "type": "user",
+      "description": "The member who asked, on the entries of a ticket from inside: they read its messages and replies, never its notes and history"
     }
   ],
   "indexes": [

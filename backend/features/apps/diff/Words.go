@@ -21,7 +21,7 @@ var singles = map[string]string{
 // plain are the names of fields people meet.
 var plain = map[string]string{
 	"access": "who may read and change its records", "helpText": "help text", "sx": "styling", "on": "what it does when used", "bind": "where its value comes from",
-	"nav": "the menu", "home": "the page it opens at", "frame": "the frame around its pages", "requires": "the applications it needs", "phone": "how a phone lays it out",
+	"nav": "the menu", "home": "the page it opens at", "frame": "the frame around its pages", "requires": "the applications it needs", "reach": "who is offered it", "phone": "how a phone lays it out",
 	"settings": "its settings", "template": "layout", "config": "configuration", "titleField": "the field that names a record", "graphs": "the blueprints it uses",
 	"entities": "the record types it uses",
 }
