@@ -124,6 +124,11 @@ type OAuthProvider struct {
 	// Expired are the provider's own error codes for a refresh token that
 	// no longer works, beside invalid_grant (GitHub's bad_refresh_token).
 	Expired []string `json:"expired,omitempty"`
+	// Unticks: a person may sign in and leave out some of what was asked
+	// for (Google's boxes, forge 099-155), and the token response's scope
+	// says what they gave. A sign-in without a scope its type needs is then
+	// refused at once, where they can still tick it, and not at first use.
+	Unticks bool `json:"unticks,omitempty"`
 }
 
 // OAuthExchange is a token endpoint grant that trades an access token for
@@ -145,6 +150,23 @@ func (p OAuthProvider) ScopesFor(c OAuthChoice) []string {
 	var out []string
 	for _, s := range append(slices.Clone(p.DefaultScopes), c.Scopes...) {
 		if !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// Missing are the scopes the choice needs that were left out of granted,
+// the token response's scope; none when the provider gives all or nothing,
+// or did not say.
+func (p OAuthProvider) Missing(c OAuthChoice, granted string) []string {
+	if !p.Unticks || strings.TrimSpace(granted) == "" {
+		return nil
+	}
+	gave := strings.FieldsFunc(granted, func(r rune) bool { return r == ' ' || r == ',' })
+	var out []string
+	for _, s := range c.Scopes {
+		if !slices.Contains(gave, s) {
 			out = append(out, s)
 		}
 	}

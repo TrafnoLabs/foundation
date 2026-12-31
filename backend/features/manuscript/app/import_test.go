@@ -81,9 +81,9 @@ type imported struct {
 		Back         bool
 	}
 	Drive *struct {
-		Name, Link string
-		More       bool
-		Files      []struct {
+		Name, Link, Connection string
+		More                   bool
+		Files                  []struct {
 			ID, Name, Folder, Kind, Why string
 			Size                        int64
 		}

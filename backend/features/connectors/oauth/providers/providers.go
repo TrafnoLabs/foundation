@@ -60,6 +60,7 @@ func GoogleProvider() connectors.OAuthProvider {
 			GoogleAdwords: "Reads the Google Ads accounts the account can reach (reporting only in Axiom)",
 		},
 		AccountField: "id_token.email",
+		Unticks:      true,
 		Register:     "https://console.cloud.google.com/apis/credentials",
 		Guide:        "administration/sign-in-with-google",
 	}

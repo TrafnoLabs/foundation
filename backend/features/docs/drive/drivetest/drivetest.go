@@ -49,6 +49,8 @@ type Server struct {
 	files   []File
 	fail    map[string]int // path prefix → status, once
 	Exports int
+	// scopeless: the token was not given drive.readonly (Unscope)
+	scopeless bool
 	// Downloads counts the files' media asked for
 	Downloads int
 }
@@ -67,6 +69,10 @@ func (s *Server) Add(fs ...File) {
 
 // Expire makes the token refused from now on.
 func (s *Server) Expire() { s.mu.Lock(); s.Token = "expired-" + s.Token; s.mu.Unlock() }
+
+// Unscope makes the token one that may not read the drive, or, with false,
+// one that may again.
+func (s *Server) Unscope(on bool) { s.mu.Lock(); s.scopeless = on; s.mu.Unlock() }
 
 // FailOnce makes the next request under the path (such as /files/x/export)
 // answer status, with Drive's reason for it.
@@ -92,6 +98,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	if r.Header.Get("Authorization") != "Bearer "+s.Token {
 		driveError(w, 401, "authError", "Invalid Credentials")
+		return
+	}
+	if s.scopeless {
+		driveError(w, 403, "insufficientPermissions", "Request had insufficient authentication scopes.")
 		return
 	}
 	for p, status := range s.fail {
