@@ -3,7 +3,8 @@
 // text goes out, debounced, as the text event, for a handler to keep in
 // the state that query binds. Free values are checked against pattern.
 // Enter, Tab, comma and semicolon make a chip; a pasted list is split;
-// Backspace in an empty input removes the last chip.
+// Backspace in an empty input removes the last chip. With free false the
+// suggestions show as soon as the field is clicked.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Box, Chip, FormControl, FormHelperText, List, ListItemButton, ListItemText, Paper, Popper, Typography } from '@mui/material'
@@ -54,6 +55,7 @@ export function ChipsInput(p: RendererProps) {
   const [active, setActive] = useState(0)
   const [problem, setProblem] = useState('')
   const [focused, setFocused] = useState(false)
+  const [shut, setShut] = useState(false) // the list, put away after a choice until it is asked for again
   const input = useRef<HTMLInputElement>(null)
   const anchor = useRef<HTMLDivElement>(null)
   const suggestions = suggestionsOf(p.props.suggestions)
@@ -68,9 +70,10 @@ export function ChipsInput(p: RendererProps) {
   }, [p.props.pattern])
   const disabled = !!p.props.disabled
   // Suggestions matching what is typed: a query bound to them may have
-  // narrowed them already, and a fixed list is narrowed here
+  // narrowed them already, and a fixed list is narrowed here. A field that
+  // takes only what there is shows it before anything is typed (forge 60g)
   const typed = text.trim().toLowerCase()
-  const shown = typed
+  const shown = typed || (!free && !shut)
     ? suggestions.filter((s) => !values.includes(s.value) && (s.value.toLowerCase().includes(typed) || !!s.label?.toLowerCase().includes(typed) || !!s.secondary?.toLowerCase().includes(typed))).slice(0, 8)
     : []
   const emit = useRef(p.emit)
@@ -127,17 +130,21 @@ export function ChipsInput(p: RendererProps) {
     if (!values.includes(s.value)) commit([...values, s.value])
     setText('')
     setProblem('')
+    setShut(true)
+    setActive(0)
     input.current?.focus()
   }
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown' && shown.length) {
+    if (e.key === 'ArrowDown' && shut && !shown.length) {
+      setShut(false)
+    } else if (e.key === 'ArrowDown' && shown.length) {
       e.preventDefault()
       setActive((a) => (a + 1) % shown.length)
     } else if (e.key === 'ArrowUp' && shown.length) {
       e.preventDefault()
       setActive((a) => (a - 1 + shown.length) % shown.length)
-    } else if ((e.key === 'Enter' || e.key === 'Tab') && shown[active] && text.trim()) {
+    } else if (shown[active] && (e.key === 'Enter' || (e.key === 'Tab' && text.trim()))) {
       e.preventDefault()
       pick(shown[active])
     } else if ((e.key === 'Enter' || (e.key === 'Tab' && text.trim()) || e.key === ',' || e.key === ';') && text.trim()) {
@@ -147,13 +154,14 @@ export function ChipsInput(p: RendererProps) {
       commit(values.slice(0, -1))
     } else if (e.key === 'Escape') {
       setText('')
+      setShut(true)
     }
   }
 
   const label = str(p.props.label)
   return (
     <FormControl fullWidth error={!!problem} disabled={disabled} variant="outlined" size="small">
-      <Box ref={anchor} onClick={() => input.current?.focus()}
+      <Box ref={anchor} onClick={() => { setShut(false); input.current?.focus() }}
         sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', minHeight: 40, px: 1, py: 0.5, border: 1, borderRadius: 1, bgcolor: 'background.paper', color: 'text.primary',
           borderColor: problem ? 'error.main' : focused ? 'primary.main' : 'divider', cursor: 'text' }}>
         {label && <Typography component="span" variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>{label}</Typography>}
@@ -162,10 +170,10 @@ export function ChipsInput(p: RendererProps) {
         ))}
         <Box component="input" ref={input} value={text} disabled={disabled} placeholder={values.length ? '' : str(p.props.placeholder)}
           aria-label={label || 'values'}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setText(e.target.value); setActive(0); setProblem('') }}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setText(e.target.value); setShut(false); setActive(0); setProblem('') }}
           onKeyDown={onKey}
           onFocus={() => setFocused(true)}
-          onBlur={() => { setFocused(false); if (text.trim()) add(splitList(text)) }}
+          onBlur={() => { setFocused(false); setShut(false); if (text.trim()) add(splitList(text)) }}
           onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
             const pasted = e.clipboardData.getData('text')
             if (splitList(pasted).length > 1) {

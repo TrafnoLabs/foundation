@@ -133,3 +133,14 @@ Built 2026-12-31. When a ticket's first answer and its solution are due.
 
 ## Changed in forge 60f-2: the warning is kept on the ticket
 Built 2026-12-31. **`support.ticket.warned {for, at}`**, which only the app itself sends, keeps `warned` on a ticket: that its first answer (`first`) or its solution (`solve`), due at `at`, is about to be missed. The same again changes nothing. `support-warn` sends it before it tells anyone, also for a ticket nobody has, and a workflow hears it ([Workflows.md](Workflows.md) › *Changed in forge 60f-2*). A set of targets that warns nobody writes none.
+
+## Changed in forge 60g: drafted answers
+Built 2026-12-31. An AI helper drafts an answer to a ticket's customer; a person sends it. `support.ticket.reply` goes on refusing an agent.
+
+- **`supHelper`** and **`supHelperRun`** are the Agents library's types under the desk's own names, so the pages of that library show them.
+- **`supDraft`** (*Drafted answer*): `ticket`, `at`, `agent`, `agentName`, `body`, `cited` (the numbers it named), `citations` (the passages), `run`, `status` (`waiting`, `taken`, `done`), `takenBy`, `outcome` (`used`, `edited`, `discarded`, `replaced`, `unused`). On the ticket: `drafted`, the draft that waits or was taken; `draftAsk {id, by, at, note, helper, draft}`, the last time somebody asked for one; `drafts`, how many there were.
+- **Commands on a ticket**: `support.draft.write {body, cited}`, by an agent alone, whose autonomy is *draft* and whose run is about that ticket; one that waits is *replaced*. `support.draft.take`, `support.draft.discard` and `support.draft.ask {note, draft}`, by a person who answers tickets. `support.draft.settle {draft, run, citations, outcome}`, by the app alone.
+- **What becomes of a draft**: `support-onAnswered` settles it when an answer is sent, *used* when the words are the same, *edited* when a taken one was changed, *unused* when nobody took it. `support-onOver` makes it *unused* when the ticket is solved, closed or put in Spam.
+- **Roles**: `supHelper` is given to each new helper by the app (`support-onHelper`), on the Support app alone: it reads tickets, their conversation and the teams, changes a ticket and writes drafts. A Support lead keeps helpers; an agent of the desk reads them, their runs and the drafts. A light agent and somebody who asks see no draft.
+- **What deleting does**: deleting a ticket deletes its drafts and runs.
+- The tools, triggers and pages are the Support app's, in Forge. Tests: Forge's `starter/crm` `TestSupportDrafts`.

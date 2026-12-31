@@ -1,0 +1,186 @@
+{
+  "name": "AI helper",
+  "description": "The desk's own AI agents: a copy of the Agents app's agent type, owned by Support. Its scope is the ids of the teams whose tickets it works on, all when empty.",
+  "owner": "app:support",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "longText",
+      "description": "What it is for, in a line or two"
+    },
+    {
+      "id": "principal",
+      "name": "Principal",
+      "type": "principal",
+      "kind": "agent",
+      "description": "Makes the record an agent principal: it holds roles as people do, and its writes are checked against them alone"
+    },
+    {
+      "id": "instructions",
+      "name": "Instructions",
+      "type": "markdown",
+      "description": "What it does, in plain language: the prompt's instructions"
+    },
+    {
+      "id": "level",
+      "name": "Level",
+      "type": "enum",
+      "options": [
+        {
+          "id": "fast",
+          "name": "Fast"
+        },
+        {
+          "id": "standard",
+          "name": "Standard"
+        },
+        {
+          "id": "deep",
+          "name": "Deep"
+        }
+      ],
+      "default": "standard",
+      "description": "The chat level it runs at (ai.chat.levels)"
+    },
+    {
+      "id": "app",
+      "name": "App",
+      "type": "text",
+      "description": "The host app's id: whose tools, subjects and triggers it uses; empty for a common agent"
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "items": {
+        "id": "item",
+        "name": "Item",
+        "type": "text"
+      },
+      "description": "The ids of the host's records it watches (such as mail accounts); every one when empty"
+    },
+    {
+      "id": "trigger",
+      "name": "Runs",
+      "type": "enum",
+      "options": [
+        {
+          "id": "manual",
+          "name": "When asked"
+        },
+        {
+          "id": "onEvent",
+          "name": "On an event"
+        }
+      ],
+      "default": "manual",
+      "description": "manual: when a person or the chat runs it; onEvent: on the host's event"
+    },
+    {
+      "id": "event",
+      "name": "Event",
+      "type": "text",
+      "description": "The host's event it runs on, such as messageArrived"
+    },
+    {
+      "id": "filter",
+      "name": "Filter",
+      "type": "json",
+      "description": "Structured conditions over the subject's fields, all of which must hold: [{field, op, value}], op eq, ne, contains, in or exists"
+    },
+    {
+      "id": "condition",
+      "name": "Only when",
+      "type": "longText",
+      "description": "A plain-language condition the agent checks first, with a short model call; a no ends the run as skipped"
+    },
+    {
+      "id": "inputs",
+      "name": "Inputs",
+      "type": "json",
+      "description": "What it asks for each run: [{id, name, question, default}]. A run started without their answers waits until a person gives them (Answer inputs)."
+    },
+    {
+      "id": "tools",
+      "name": "Tools",
+      "type": "list",
+      "items": {
+        "id": "item",
+        "name": "Item",
+        "type": "text"
+      },
+      "description": "The tools it is offered, by name (tasks.readTask); it can call no other"
+    },
+    {
+      "id": "autonomy",
+      "name": "Autonomy",
+      "type": "enum",
+      "options": [
+        {
+          "id": "suggest",
+          "name": "Suggest"
+        },
+        {
+          "id": "draft",
+          "name": "Draft"
+        }
+      ],
+      "default": "suggest",
+      "description": "suggest: it says what to do; draft: it may write drafts a person reviews (the host's tools read it)"
+    },
+    {
+      "id": "volumes",
+      "name": "Knowledge",
+      "type": "json",
+      "description": "Libraries it may search with kb.search, as {id, name} items picked from the Libraries its maker may read; none named searches every Library its maker may read"
+    },
+    {
+      "id": "dailyCap",
+      "name": "Runs a day",
+      "type": "number",
+      "default": 50,
+      "description": "The most runs it starts in a day (UTC); the next is capped"
+    },
+    {
+      "id": "engine",
+      "name": "Engine",
+      "type": "enum",
+      "options": [
+        {
+          "id": "agent",
+          "name": "Agent graph"
+        }
+      ],
+      "default": "agent",
+      "description": "What runs it: the Agents app's agent graph (iteration question 6: chains later)"
+    },
+    {
+      "id": "graph",
+      "name": "Blueprint",
+      "type": "text",
+      "description": "The id of the agent's own blueprint, an agent graph it runs in place of agents-agent; empty runs the standard blueprint. Set by the Blueprint card's Customize"
+    },
+    {
+      "id": "enabled",
+      "name": "Enabled",
+      "type": "bool",
+      "default": true
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_event",
+      "fields": [
+        "event"
+      ]
+    }
+  ]
+}
