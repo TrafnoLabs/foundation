@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-call-save",
   "name": "crm.call.save",
-  "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call.",
+  "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call. Of a call made from a calling session it also says on that person what became of them, and done finishes the follow-up they were called for, unless nobody answered or they are to be called back.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "call.save",
     "title": "Say how a call went",
-    "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call.",
+    "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call. Of a call made from a calling session it also says on that person what became of them, and done finishes the follow-up they were called for, unless nobody answered or they are to be called back.",
     "args": {
       "type": "object",
       "properties": {
@@ -85,19 +85,19 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "let c = state;\nlet outcome = string(c?.outcome ?? \"\");\nlet seconds = int(c?.seconds ?? 0);\nlet result = args.result == nil ? string(c?.result ?? \"\") : string(args.result);\nlet notes = args.notes == nil ? string(c?.notes ?? \"\") : trim(string(args.notes));\nlet label = {\"talked\": \"Talked\", \"voicemail\": \"Left a voicemail\", \"noAnswer\": \"No answer\", \"callBack\": \"Call back later\", \"meeting\": \"Meeting booked\", \"notInterested\": \"Not interested\", \"wrongNumber\": \"Wrong number\", \"noCalls\": \"Asked not to be called\"}[result] ?? \"\";\nlet talked = seconds \u003c 60 ? string(seconds) + \" s\" : string(int(seconds / 60)) + \" min\";\nlet subject = join(filter([\"Called \" + string(c?.who ?? \"\"), outcome == \"completed\" ? talked : result in [\"\", \"noAnswer\"] ? (outcome == \"busy\" ? \"busy\" : \"no answer\") : \"\", result == \"noAnswer\" \u0026\u0026 outcome != \"completed\" ? \"\" : label], # != \"\"), \" · \");\nlet stops = string(args.result ?? \"\") == \"noCalls\" \u0026\u0026 c != nil;\nlet theirs = stops \u0026\u0026 person != nil \u0026\u0026 string(person.owner ?? \"\") in [\"\", me];\n{problem: c == nil ? \"there is no such call\" : (args.done ?? false) \u0026\u0026 string(c.state) != \"ended\" ? \"hang up first\" : \"\",\n calls: [{id: target, set: {notes: notes == \"\" ? nil : notes, result: result == \"\" ? nil : result, wrapped: (args.done ?? false) || (c?.wrapped ?? false)}}],\n acts: act == nil ? [] : [{id: act._id, set: {subject: subject, body: notes == \"\" ? nil : notes}}],\n marks: theirs \u0026\u0026 person.noCalls == nil ? [{id: person._id, set: {noCalls: at, noCallsWhy: \"asked on the phone\"}}] : [],\n lists: stops \u0026\u0026 listed == nil \u0026\u0026 string(c.to ?? \"\") != \"\" \u0026\u0026 (!theirs || string(c.extension ?? \"\") == \"\") ? [{id: replace(string(c.to), \"+\", \"\"), values: {number: c.to, shown: shown, why: \"asked on the phone\", contact: c.contact, at: at}}] : []}"
+        "expr": "let c = state;\nlet outcome = string(c?.outcome ?? \"\");\nlet seconds = int(c?.seconds ?? 0);\nlet result = args.result == nil ? string(c?.result ?? \"\") : string(args.result);\nlet notes = args.notes == nil ? string(c?.notes ?? \"\") : trim(string(args.notes));\nlet label = {\"talked\": \"Talked\", \"voicemail\": \"Left a voicemail\", \"noAnswer\": \"No answer\", \"callBack\": \"Call back later\", \"meeting\": \"Meeting booked\", \"notInterested\": \"Not interested\", \"wrongNumber\": \"Wrong number\", \"noCalls\": \"Asked not to be called\"}[result] ?? \"\";\nlet talked = seconds \u003c 60 ? string(seconds) + \" s\" : string(int(seconds / 60)) + \" min\";\nlet subject = join(filter([\"Called \" + string(c?.who ?? \"\"), outcome == \"completed\" ? talked : result in [\"\", \"noAnswer\"] ? (outcome == \"busy\" ? \"busy\" : \"no answer\") : \"\", result == \"noAnswer\" \u0026\u0026 outcome != \"completed\" ? \"\" : label], # != \"\"), \" · \");\nlet stops = string(args.result ?? \"\") == \"noCalls\" \u0026\u0026 c != nil;\nlet theirs = stops \u0026\u0026 person != nil \u0026\u0026 string(person.owner ?? \"\") in [\"\", me];\nlet done = (args.done ?? false) == true;\nlet never = result == \"\" \u0026\u0026 outcome in [\"failed\", \"canceled\"];\nlet dialed = spot != nil \u0026\u0026 string(spot.owner) == me \u0026\u0026 !never \u0026\u0026 (done || string(spot.call ?? \"\") == target);\nlet over = result in [\"talked\", \"voicemail\", \"meeting\", \"notInterested\", \"wrongNumber\", \"noCalls\"] || (result == \"\" \u0026\u0026 outcome == \"completed\");\n{problem: c == nil ? \"there is no such call\" : (args.done ?? false) \u0026\u0026 string(c.state) != \"ended\" ? \"hang up first\" : \"\",\n calls: [{id: target, set: {notes: notes == \"\" ? nil : notes, result: result == \"\" ? nil : result, wrapped: (args.done ?? false) || (c?.wrapped ?? false)}}],\n acts: act == nil ? [] : [{id: act._id, set: {subject: subject, body: notes == \"\" ? nil : notes}}],\n marks: theirs \u0026\u0026 person.noCalls == nil ? [{id: person._id, set: {noCalls: at, noCallsWhy: \"asked on the phone\"}}] : [],\n lists: stops \u0026\u0026 listed == nil \u0026\u0026 string(c.to ?? \"\") != \"\" \u0026\u0026 (!theirs || string(c.extension ?? \"\") == \"\") ? [{id: replace(string(c.to), \"+\", \"\"), values: {number: c.to, shown: shown, why: \"asked on the phone\", contact: c.contact, at: at}}] : [],\n dialed: dialed ? [{id: spot._id, set: {state: \"called\", call: target, result: result == \"\" ? nil : result, why: nil, at: spot.at ?? at}}] : [],\n followed: dialed \u0026\u0026 done \u0026\u0026 over \u0026\u0026 due != nil \u0026\u0026 due.done != true ? [{id: due._id, set: {done: true, at: at}}] : []}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -109,7 +109,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       }
     },
@@ -117,7 +117,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 200
       },
       "config": {
@@ -129,7 +129,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       }
     },
@@ -137,7 +137,7 @@
       "id": "w0list",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 400
       },
       "config": {
@@ -150,7 +150,7 @@
       "type": "records.writeMany",
       "title": "It on the timeline",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -161,7 +161,7 @@
       "id": "w1list",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 600
       },
       "config": {
@@ -174,7 +174,7 @@
       "type": "records.writeMany",
       "title": "The call",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -253,7 +253,7 @@
       "id": "m0list",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 800
       },
       "config": {
@@ -266,7 +266,7 @@
       "type": "records.writeMany",
       "title": "Not to be called",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -277,7 +277,7 @@
       "id": "m1list",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 1000
       },
       "config": {
@@ -290,7 +290,7 @@
       "type": "records.writeMany",
       "title": "On the list",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -311,6 +311,102 @@
       "position": {
         "x": 0,
         "y": 400
+      }
+    },
+    {
+      "id": "dId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.dial ?? \"\") == \"\" ? \"none\" : string(state.dial)"
+      }
+    },
+    {
+      "id": "one",
+      "type": "records.get",
+      "title": "The person of the session",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmDialPerson"
+      }
+    },
+    {
+      "id": "fId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(spot?.followUp ?? \"\") == \"\" ? \"none\" : string(spot.followUp)"
+      }
+    },
+    {
+      "id": "due",
+      "type": "records.get",
+      "title": "The follow-up they were called for",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "m2list",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.dialed ?? []"
+      }
+    },
+    {
+      "id": "m2",
+      "type": "records.writeMany",
+      "title": "What became of them",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDialPerson"
+      }
+    },
+    {
+      "id": "m3list",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.followed ?? []"
+      }
+    },
+    {
+      "id": "m3",
+      "type": "records.writeMany",
+      "title": "The follow-up is done",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
       }
     }
   ],
@@ -662,6 +758,126 @@
       },
       "to": {
         "node": "m1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "dId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "dId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "one",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "spot"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fId",
+        "pin": "spot"
+      }
+    },
+    {
+      "from": {
+        "node": "fId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "due",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "due",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "due"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "m2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m3list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "m3list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m3",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "m1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "m2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "m2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "m3",
         "pin": "then"
       }
     }

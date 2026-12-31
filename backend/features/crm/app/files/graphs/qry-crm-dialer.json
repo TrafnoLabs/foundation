@@ -1,0 +1,294 @@
+{
+  "id": "qry-crm-dialer",
+  "name": "crm.dialer",
+  "description": "One calling session as its caller works through it, live: params {session}. Gives {session, next, people, counts}: next is the first one waiting who can be called, with their company, title, phone, notes and what the follow-up says; people is everybody in their order with state, how it went and pass, why somebody waiting is passed over (no phone number, archived, not to be called)",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "dialer",
+    "title": "A calling session",
+    "description": "One calling session as its caller works through it, live: params {session}. Gives {session, next, people, counts}: next is the first one waiting who can be called, with their company, title, phone, notes and what the follow-up says; people is everybody in their order with state, how it went and pass, why somebody waiting is passed over (no phone number, archived, not to be called)",
+    "params": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's id"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "session",
+            "type": "string",
+            "description": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "sQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [(session ?? \"\") == \"\" ? \"-\" : session]}, limit: 1, expand: [\"owner\", \"group\"]}"
+      }
+    },
+    {
+      "id": "dials",
+      "type": "records.query",
+      "title": "The session",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDial"
+      }
+    },
+    {
+      "id": "pQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"session\", op: \"eq\", value: first(dials ?? [])?._id ?? \"-\"}, sort: [{field: \"place\"}], limit: 1000, expand: [\"contact\", \"followUp\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "Its people",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDialPerson"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(people ?? [], {let p = #; let c = p._expanded?.contact; let f = p._expanded?.followUp; {id: p._id, contact: string(p.contact ?? \"\"), name: string(c?.name ?? \"\"), title: string(c?.title ?? \"\"), company: string(c?.company ?? \"\"), phone: trim(string(c?.phone ?? \"\")),\n  state: string(p.state ?? \"waiting\"), why: string(p.why ?? \"\"), result: string(p.result ?? \"\"), at: p.at, followUp: f == nil ? nil : {id: f._id, subject: string(f.subject ?? \"\"), body: string(f.body ?? \"\"), due: f.due},\n  pass: string(p.state ?? \"waiting\") != \"waiting\" ? \"\" : c == nil ? \"not there any more\" : c.archived != nil ? \"archived\" : c.noCalls != nil ? \"not to be called\" : trim(string(c.phone ?? \"\")) == \"\" ? \"no phone number\" : \"\"}})"
+      }
+    },
+    {
+      "id": "coId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let n = find(rows ?? [], #.state == \"waiting\" \u0026\u0026 #.pass == \"\"); string(n?.company ?? \"\") == \"\" ? \"none\" : string(n.company)"
+      }
+    },
+    {
+      "id": "co",
+      "type": "records.get",
+      "title": "The next one's company",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = first(dials ?? []); let next = find(rows ?? [], #.state == \"waiting\" \u0026\u0026 #.pass == \"\");\n{session: s == nil ? nil : {id: s._id, name: string(s.name), owner: string(s.owner ?? \"\"), ownerName: string(s._expanded?.owner?._title ?? \"\"), mine: string(s.owner ?? \"\") == me, source: string(s.source ?? \"\"), groupName: string(s._expanded?.group?.name ?? \"\"), startedAt: s.startedAt, endedAt: s.endedAt},\n next: next == nil ? nil : fromPairs(concat(toPairs(next), [[\"companyName\", string(co?.name ?? \"\")]])), people: rows ?? [],\n counts: {all: len(rows ?? []), called: count(rows ?? [], #.state == \"called\"), skipped: count(rows ?? [], #.state == \"skipped\"), passed: count(rows ?? [], #.pass != \"\"), left: count(rows ?? [], #.state == \"waiting\" \u0026\u0026 #.pass == \"\")}}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "session"
+      },
+      "to": {
+        "node": "sQ",
+        "pin": "session"
+      }
+    },
+    {
+      "from": {
+        "node": "sQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dials",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "dials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pQ",
+        "pin": "dials"
+      }
+    },
+    {
+      "from": {
+        "node": "pQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coId",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "coId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "co",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "co"
+      }
+    },
+    {
+      "from": {
+        "node": "dials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "dials"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

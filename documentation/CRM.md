@@ -277,3 +277,16 @@ Forge's `TestCalls`, `TestCallsLookedAt` and `TestCallBar` test these.
 - **Outside the calling hours**: `crmCallSettings.hoursFrom` (08:00), `hoursTo` (21:00; `24:00` is midnight), `callDays` (`every`, `notSunday`, `weekdays`), by the clock where the number is ([Voice.md](Voice.md)). An area in several time zones must be inside the hours in each. A number that does not say goes by the settings' `zone`, else the caller's, which `fn-crm-startCall` passes as `zone`.
 
 A test that starts calls sets the hours to `00:00` and `24:00`, or it depends on the time of day. Forge's `TestWhomNotToCall` tests this.
+
+### Calling sessions, the dialer (forge 63d-2)
+
+A person works through a list of people, one call at a time. Nothing here starts a call: each is `crm.call.start` from the person's own press, with all of its refusals.
+
+- **`crmDial`**, a session: `name`, `owner`, `source` (`group` or `followUps`), `group`, `startedAt`, `endedAt`. Its owner changes it; a Sales manager reads and deletes any.
+- **`crmDialPerson`**, one person of it, written down when it starts so that the list does not shift: `session`, `contact`, `owner`, `followUp`, `place`, `state` (`waiting`, `called`, `skipped`), `why`, `call`, `result`, `at`. At most 500.
+- **`crm.dial.start {name?, group?, zone?}`**: a group's people (picked, or by its saved view), or without a group the caller's own open follow-ups of type *Call* that are due by the end of the day in `zone`. A follow-up plan's call step is such a follow-up.
+- **`crm.dial.skip {person, why?}`**, and **`crm.dial.later {person}`**, which puts them at the end, also to call again somebody who is over. **`crm.dial.update {name?, ended?}`** renames, ends and goes on. **`crm.dial.delete`** deletes the session and its list; the calls and the follow-ups stay.
+- **`crm.dialSessions`** lists them with counts; **`crm.dialer {session}`** gives who is next with their number and follow-up, everybody on the list and the counts. Somebody without a number, archived or not to be called is passed over with why, looked at each time, not when the session starts.
+- **`crm.call.start {dial}`** takes the person of a session, kept as `crmCall.dial`. **`crm.call.save`** with `done` writes how it went on them and finishes their follow-up, which moves its plan on, unless nobody answered, the line was busy or they are to be called back. A call that never went out leaves them waiting.
+
+Deleting a contact deletes their places in sessions, and a merge moves them. A sales sequence's call step is a task in Tasks and is not in the dialer. Forge's `TestDialer` tests this.

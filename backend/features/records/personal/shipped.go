@@ -95,7 +95,7 @@ func ContributeShipped(reg *extensions.Registry) {
 	Add(reg, "controlplane", Stay(Work, "monAlert")...)
 	members := Goes("crmGroupMember", unshared)
 	members.Under, members.By = "crmGroup", "group"
-	Add(reg, "crm", append(Stay(Work, "crmActivity", "crmCall", "crmCompany", "crmContact", "crmDeal", "crmProspect", "crmProspectWatch"),
+	Add(reg, "crm", append(Stay(Work, "crmActivity", "crmCall", "crmCompany", "crmContact", "crmDeal", "crmDial", "crmDialPerson", "crmProspect", "crmProspectWatch"),
 		Goes("crmCallLine", Of("person")), Goes("crmGroup", unshared), members, Goes("crmPreference", Of("person")), Goes("crmSavedView", unshared))...)
 	Add(reg, "dashboards", Stay(Work, "dashDashboard", "dashReport", "dashWidget")...)
 	Add(reg, "docs", append(Stay(Work, "docsComment"), Goes("docsFavourite", Of("user")))...)
