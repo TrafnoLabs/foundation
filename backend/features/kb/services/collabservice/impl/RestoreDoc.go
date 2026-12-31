@@ -107,7 +107,7 @@ func (s *service) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.Re
 		if sa.Principal.Kind == features.PrincipalUser {
 			by = append(by, sa.Principal.UserID)
 		}
-		if err := (fileDoc{svc: s, file: file, typ: "document"}).saveBy(sa, string(raw), by); err != nil {
+		if err := s.fileDoc(file, "document").saveBy(sa, string(raw), by); err != nil {
 			if ref, isRefusal := err.(refusal); isRefusal {
 				return fail(&ref.ServiceResponse)
 			}

@@ -11,6 +11,7 @@ const statusChips: Record<CollabStatus, { label: string; color: 'default' | 'suc
 }
 
 function saveText(state: CollabState): string | undefined {
+  if (state.gone) return state.closedReason
   if (state.status === 'closed') return state.closedReason && `${state.closedReason}; close and reopen the file`
   if (state.saveError) return `Save failed: ${state.saveError}`
   if (state.saving) return 'Saving…'

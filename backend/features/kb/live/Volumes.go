@@ -63,7 +63,7 @@ var Every = 15 * time.Second
 func Contribute(reg *extensions.Registry, root func() string) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "kb.volumes", Source: "kb"}, Title: "Libraries",
-		Description: "The Libraries (knowledge base folders of markdown files) the person may read by their own grants (not those a Nexus space lends them), by name, then the global managed Libraries every member reads, such as the Axiom Documentation (`global: true`): {volumes: [{id, name, path, global?, writes? (they may add files to it)}]}. Replaced whole when a Library appears, goes or becomes readable.",
+		Description: "The Libraries (knowledge base folders of markdown files) the person may read by their own grants (not those a Nexus space lends them), by name, then the global managed Libraries every member reads, such as the Axiom Help (`global: true`): {volumes: [{id, name, path, global?, writes? (they may add files to it)}]}. Replaced whole when a Library appears, goes or becomes readable.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Model:       live.ModelMay,

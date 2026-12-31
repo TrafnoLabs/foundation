@@ -14,6 +14,10 @@ type service struct {
 	gracePeriod time.Duration // how long an empty room is kept, so a reload rejoins it
 	events      volumeservice.FileEvents
 
+	// files is held for writing while a file is renamed or deleted, and for
+	// reading while one is saved or opened; taken before mu
+	files sync.RWMutex
+
 	mu     sync.Mutex
 	rooms  map[uint64]*room
 	byPath map[string]*room // by document key: a file's absolute path, doc:<key> for others

@@ -37,7 +37,7 @@ func TestRoomsStayInTheirTenant(t *testing.T) {
 	if five.Common.Code != 200 || nine.Common.Code != 200 || five.FileID == nine.FileID {
 		t.Fatalf("each tenant's own room: %+v %+v", five, nine)
 	}
-	if r := s.room(five.FileID); r == nil || !kbservice.Within(kbservice.TenantRoot(base, 5), r.doc.(fileDoc).file) {
+	if r := s.room(five.FileID); r == nil || !kbservice.Within(kbservice.TenantRoot(base, 5), r.doc.(fileDoc).file()) {
 		t.Fatal("tenant 5's room holds another file")
 	}
 	resp := s.Collaborate(collabservice.CollaborateArgs{ServiceArgs: as(9), FileID: five.FileID, Conn: newFakeConn()})

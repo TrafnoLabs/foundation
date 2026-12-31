@@ -22,7 +22,7 @@ const messageCompacted = 101
 
 // A control message; which fields are set depends on op
 export interface Control {
-  op: 'role' | 'seeded' | 'ready' | 'save' | 'saved' | 'compact' | 'edit' | 'edited'
+  op: 'role' | 'seeded' | 'ready' | 'save' | 'saved' | 'compact' | 'edit' | 'edited' | 'renamed'
   writer?: boolean
   ready?: boolean
   dirty?: boolean
@@ -31,6 +31,7 @@ export interface Control {
   code?: number
   message?: string
   at?: number
+  name?: string // renamed: the file's new name, without its extension (forge 89n)
   id?: string // edit, and the edited answer to it
   edits?: { find: string; replace: string }[]
   // An edit's suggestions (forge 35b-5: docs.suggest) and whose they are

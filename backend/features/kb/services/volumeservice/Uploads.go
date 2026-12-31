@@ -96,8 +96,19 @@ func CleanName(name string) (base string, t FileType, err error) {
 	default:
 		return "", t, ErrKind
 	}
+	base, err = CleanBase(name[:len(name)-len(ext)])
+	if err != nil {
+		return "", t, err
+	}
+	return base, t, nil
+}
+
+const maxName = 200
+
+// CleanBase is a name without its ending, as a Volume may hold it.
+func CleanBase(name string) (string, error) {
 	var b strings.Builder
-	runes := []rune(strings.TrimSpace(name[:len(name)-len(ext)]))
+	runes := []rune(strings.TrimSpace(name))
 	for i, r := range runes {
 		switch {
 		case r < 0x20 || r == 0x7f || r == utf8.RuneError:
@@ -109,18 +120,16 @@ func CleanName(name string) (base string, t FileType, err error) {
 			b.WriteRune(r)
 		}
 	}
-	base = strings.TrimSpace(b.String())
+	base := strings.TrimSpace(b.String())
 	for len(base) > maxName { // a file system takes 255 bytes, and sidecars add to a name
 		_, n := utf8.DecodeLastRuneInString(base)
 		base = strings.TrimSpace(base[:len(base)-n])
 	}
 	if err := kbservice.ValidateFolder(base); err != nil {
-		return "", t, fmt.Errorf("%q cannot be a file's name here", name)
+		return "", fmt.Errorf("%q cannot be a file's name here", name)
 	}
-	return base, t, nil
+	return base, nil
 }
-
-const maxName = 200
 
 // CheckKind reads a file somebody added and refuses one whose bytes are not
 // what its type says. It looks for marks only, without opening the file:
