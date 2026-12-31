@@ -2,7 +2,7 @@
   "id": "timeEntry",
   "owner": "app:timetrack",
   "name": "Time entry",
-  "description": "Time a person spent: from start to end, its minutes, on a subject (a task or any record, by entity and id, with its title) and optionally a project, billable or not, made by the timer, logged by hand or from a planned block, and the week (its Monday) it counts in for timesheets. A running timer's entry has no end yet. Each person reads and changes only their own, a Time manager everyone's; a submitted or approved one is read-only to its person.",
+  "description": "Time a person spent: from start to end, its minutes, on a subject (a task or any record, by entity and id, with its title) and optionally a project, billable or not, made by the timer, logged by hand or from a planned block, and the week (its Monday) it counts in for timesheets. A running timer's entry has no end yet. Each person reads and changes only their own, a Time manager everyone's; the Billing owner and Bookkeeper read what is billable, to invoice it; a submitted or approved one is read-only to its person.",
   "titleField": "title",
   "fields": [
     {
@@ -147,10 +147,17 @@
         "week",
         "user"
       ]
+    },
+    {
+      "id": "byBillable",
+      "fields": [
+        "billable",
+        "start"
+      ]
     }
   ],
   "access": {
-    "read": "principal.kind == 'app' || principal.kind == 'service' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.user ?? '') == principal.user",
+    "read": "principal.kind == 'app' || principal.kind == 'service' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.user ?? '') == principal.user || (record.billable == true && (principal.hasRole('billing:owner', 'tenant') || principal.hasRole('billing:bookkeeper', 'tenant')))",
     "create": "principal.kind == 'app' || principal.kind == 'service' || principal.owner || principal.hasRole('manager', 'tenant') || (string(record.user ?? '') == principal.user && string(record.state ?? 'open') == 'open')",
     "update": "principal.kind == 'app' || principal.kind == 'service' || principal.owner || principal.hasRole('manager', 'tenant') || (string(record.user ?? '') == principal.user && string(record.state ?? 'open') == 'open')",
     "delete": "principal.kind == 'app' || principal.kind == 'service' || principal.owner || principal.hasRole('manager', 'tenant') || (string(record.user ?? '') == principal.user && string(record.state ?? 'open') == 'open')"

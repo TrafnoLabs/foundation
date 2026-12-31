@@ -76,6 +76,7 @@ func ContributeShipped(reg *extensions.Registry) {
 
 	Add(reg, "approvals", Stay(Proof, "apprConnect", "apprDecision", "apprLink", "apprRequest", "apprShare")...)
 	Add(reg, "assignments", Stay(Work, "asgAssignment", "asgBoard", "asgBoardVersion", "asgClaim", "asgDiscussion", "asgEntry", "asgStep")...)
+	Add(reg, "billing", Stay(Work, "billingHours")...)
 	// A household's budget stays with whoever is left in it, but not what
 	// their bank gave
 	alone := Alone("audience", "audience")
