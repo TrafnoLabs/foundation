@@ -36,6 +36,12 @@
       "description": "The email address of the person who asked, in lower case"
     },
     {
+      "id": "requester",
+      "name": "Asked by",
+      "type": "user",
+      "description": "The member who asked, for a request from inside; they read the conversation and write on it. Empty for a customer"
+    },
+    {
       "id": "contact",
       "name": "Contact",
       "type": "relation",
@@ -300,6 +306,13 @@
       "fields": [
         "team",
         "status"
+      ]
+    },
+    {
+      "id": "byRequester",
+      "fields": [
+        "requester",
+        "lastMessageAt"
       ]
     }
   ],
