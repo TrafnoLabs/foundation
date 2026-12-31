@@ -1,0 +1,66 @@
+{
+  "id": "supTicketTask",
+  "owner": "app:support",
+  "name": "Ticket's task",
+  "description": "A task of the Tasks app a ticket waits for or led to: its title and whether it is done, kept in step by the Tasks app. Read by the support team, never by whoever asked",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "ticket",
+      "name": "Ticket",
+      "type": "relation",
+      "description": "The ticket",
+      "relation": {
+        "entity": "supTicket"
+      },
+      "required": true
+    },
+    {
+      "id": "task",
+      "name": "Task",
+      "type": "text",
+      "description": "The id of the task in Tasks",
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "The task's title"
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "bool",
+      "description": "Whether the task is done"
+    },
+    {
+      "id": "at",
+      "name": "Linked",
+      "type": "dateTime",
+      "description": "When the two were linked"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byTicket",
+      "fields": [
+        "ticket"
+      ]
+    },
+    {
+      "id": "byTask",
+      "fields": [
+        "task"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "support.ticket.linkTask",
+      "support.ticket.unlinkTask",
+      "support.ticket.taskState",
+      "support.ticket.forget"
+    ]
+  }
+}

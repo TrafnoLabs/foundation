@@ -20,6 +20,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/nexus/feedback"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	supportapp "github.com/SgtFlame/foundation/backend/features/support/app"
+	"github.com/SgtFlame/foundation/backend/features/tasks"
 )
 
 // ticketStack is the CRM stack with the Support desk in tenant 1 (its types,
@@ -43,14 +44,18 @@ func newTicketStack(t *testing.T) *ticketStack {
 		m.Roles[i].Actions = slices.DeleteFunc(slices.Clone(m.Roles[i].Actions), func(a string) bool { return strings.HasPrefix(a, "entity:forms") })
 	}
 	needs := m.Requires
-	needs.OptionalApps = nil
+	needs.OptionalApps = []string{tasks.AppID}
 	d.Manifest = apps.Manifest{Requires: needs, ID: m.ID, Name: m.Name, Description: m.Description, Entities: own, Roles: m.Roles, Commands: m.Commands}
 	d.Parts.Graphs = slices.DeleteFunc(d.Parts.Graphs, func(g apps.GraphPart) bool { return !slices.Contains(keep, g.ID) })
 	crm, err := crmapp.Document()
 	if err != nil {
 		t.Fatal(err)
 	}
-	d.AppParts.Entities = crm.Parts.Entities
+	tasker, err := tasks.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.AppParts.Entities = slices.Concat(crm.Parts.Entities, tasker.Parts.Entities)
 	d.Primitives = apps.Used(d, apps.DocumentEnvOf(f.reg))
 	svc := appimpl.New(appimpl.WithDeps(func() appimpl.Deps {
 		return appimpl.Deps{Projections: f.p, DB: f.install.DB, Bus: f.bus, Subscriptions: f.subs, Registry: f.reg}

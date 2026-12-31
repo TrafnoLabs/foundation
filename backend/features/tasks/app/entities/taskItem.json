@@ -4,7 +4,10 @@
   "name": "Task",
   "description": "A to-do of the Tasks library app, in a project and a status, ordered within its status; proposed by an agent until a person accepts it",
   "titleField": "title",
-  "own": { "by": "project", "max": 60 },
+  "own": {
+    "by": "project",
+    "max": 60
+  },
   "fields": [
     {
       "id": "title",
@@ -208,13 +211,13 @@
       "id": "posts",
       "name": "Posts",
       "type": "json",
-      "description": "The Nexus posts linked to it, [{link, title, at}], kept by the app (tasks.task.linkPost)"
+      "description": "The Nexus posts and support tickets linked to it, [{link, title, at}] (tasks.task.linkPost)"
     },
     {
       "id": "reports",
       "name": "Reports",
       "type": "number",
-      "description": "How many posts are linked to it, so what most people ask for sorts first; kept by the app"
+      "description": "How many posts and tickets are linked to it, so what most people ask for sorts first; kept by the app"
     },
     {
       "id": "state",

@@ -1,0 +1,585 @@
+{
+  "id": "cmd-support-ticket-taskState",
+  "name": "support.ticket.taskState",
+  "description": "Tells the target ticket how a task it is linked to stands: args {task, title, done, gone, by}. The first time it is done the history says so, and a ticket on hold or waiting on the customer is open again when no other task of it is left. A deleted task (gone) is taken off. A task the ticket is not linked to changes nothing. On a ticket merged into another it goes to that one. Sent by the app itself only.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "ticket.taskState",
+    "title": "A task of a ticket changed",
+    "description": "Tells the target ticket how a task it is linked to stands: args {task, title, done, gone, by}. The first time it is done the history says so, and a ticket on hold or waiting on the customer is open again when no other task of it is left. A deleted task (gone) is taken off. A task the ticket is not linked to changes nothing. On a ticket merged into another it goes to that one. Sent by the app itself only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string",
+          "description": "The id of the task in Tasks"
+        },
+        "title": {
+          "type": "string",
+          "description": "The task's title"
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether it is done"
+        },
+        "gone": {
+          "type": "boolean",
+          "description": "Whether the task was deleted"
+        },
+        "by": {
+          "type": "string",
+          "description": "The id of the person who changed the task"
+        }
+      },
+      "required": [
+        "task"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "root",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.mergedInto ?? \"\") == \"\" ? string(target) : string(state.mergedInto)"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.get",
+      "title": "The ticket, or the one it was merged into",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "mergedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {mergedInto: root}, limit: 100}"
+      }
+    },
+    {
+      "id": "merged",
+      "type": "records.query",
+      "title": "Merged into it",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "linksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"ticket\", op: \"in\", value: concat([root], map(merged ?? [], string(#._id)))}, limit: 400}"
+      }
+    },
+    {
+      "id": "links",
+      "type": "records.query",
+      "title": "Their tasks",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let k = kept; let mine = filter(links ?? [], string(#.task) == string(args.task)); let gone = args.gone ?? false; let done = args.done ?? false; let title = trim(string(args.title ?? \"\"));\nlet turned = len(mine) \u003e 0 \u0026\u0026 !gone \u0026\u0026 any(mine, (#.done ?? false) != done);\nlet left = any(links ?? [], string(#.task) != string(args.task) \u0026\u0026 !(#.done ?? false));\nlet was = string(k?.status ?? \"\"); let back = turned \u0026\u0026 done \u0026\u0026 !left \u0026\u0026 was in [\"hold\", \"pending\"];\nlet name = title != \"\" ? title : string(first(mine)?.title ?? \"\");\n{problem: kind != \"app\" ? \"only the app itself says how a task stands\" : \"\",\n writes: k == nil ? [] : gone ? map(mine, ({id: string(#._id), delete: true})) : map(filter(mine, (#.done ?? false) != done || string(#.title ?? \"\") != name), ({id: string(#._id), set: {done: done, title: name}})),\n tickets: k == nil || !back ? [] : [({id: iid, set: {status: \"open\", waitingSince: k.waitingSince ?? clock}})],\n entries: k == nil || len(mine) == 0 || !(gone || turned) ? [] : [({id: iid + \"-e\" + fid, values: fromPairs(filter(toPairs({ticket: iid, kind: \"event\", at: clock, user: string(args.by ?? \"\"), author: string(args.by ?? \"\") == \"\" ? \"Tasks\" : \"\", changes: concat([({field: gone ? \"taskGone\" : done ? \"taskDone\" : \"taskAgain\", to: name})], back ? [({field: \"status\", from: was, to: \"open\"})] : []), asker: string(k?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))})]}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "writesList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes ?? []"
+      }
+    },
+    {
+      "id": "writes",
+      "type": "records.writeMany",
+      "title": "The link",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "ticketsList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.tickets ?? []"
+      }
+    },
+    {
+      "id": "tickets",
+      "type": "records.writeMany",
+      "title": "The ticket",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "entriesList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.entries ?? []"
+      }
+    },
+    {
+      "id": "entries",
+      "type": "records.writeMany",
+      "title": "Its history",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "root",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "root",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mergedQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "mergedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "merged",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "merged",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "merged"
+      }
+    },
+    {
+      "from": {
+        "node": "linksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "iid"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fid"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writesList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "writesList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticketsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "then"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entriesList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entriesList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "tickets",
+        "pin": "then"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "then"
+      }
+    }
+  ]
+}
