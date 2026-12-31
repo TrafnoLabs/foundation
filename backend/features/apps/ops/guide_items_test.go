@@ -38,3 +38,26 @@ func TestGuideItems(t *testing.T) {
 		t.Fatalf("scope guide:g: %v", err)
 	}
 }
+
+// A feature's own definitions get an undo scope by declaring their target
+// type: until then the kind is refused, afterwards it holds the ops on
+// that target and no other.
+func TestDeclaredScopeKind(t *testing.T) {
+	if _, err := ops.ParseScope("opsTestWidget:w1"); err == nil {
+		t.Fatal("a kind nobody declared was taken as a scope")
+	}
+	ops.DeclareScopeKind("opsTestWidget")
+	s, err := ops.ParseScope("opsTestWidget:w1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.Has(ops.Entry{TargetType: "opsTestWidget", Target: "w1"}) {
+		t.Error("the scope does not hold an op on its target")
+	}
+	if s.Has(ops.Entry{TargetType: "opsTestWidget", Target: "w2"}) || s.Has(ops.Entry{TargetType: "guide", Target: "w1"}) {
+		t.Error("the scope holds an op on another target")
+	}
+	if s.Has(ops.Entry{TargetType: "opsTestWidget", Target: "w1", Branch: "b"}) {
+		t.Error("the scope holds an op of a branch")
+	}
+}
