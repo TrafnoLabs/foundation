@@ -17,6 +17,7 @@ import (
 	crmapp "github.com/SgtFlame/foundation/backend/features/crm/app"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	supportapp "github.com/SgtFlame/foundation/backend/features/support/app"
@@ -556,9 +557,17 @@ func (d Deps) say(ctx context.Context, own uint64, ticket, e data.Record) (strin
 			if fail != nil {
 				return "Join the channel this was asked in, then try again", nil
 			}
+			files, why, err := d.attach(there, own, str(l["channel"]), e)
+			if err != nil || why != "" {
+				return why, err
+			}
+			post := map[string]any{"channel": str(l["channel"]), "parent": str(l["thread"]), "text": str(e["body"])}
+			if len(files) > 0 {
+				post["files"] = files
+			}
 			res := d.Records.Bus.Execute(bus.Request{ServiceArgs: there, ID: "ticket-" + id(features.NewTSID()), Type: "nexus.message.post",
-				Target: postedID(own, str(e[data.MetaID])), Args: raw(map[string]any{"channel": str(l["channel"]), "parent": str(l["thread"]), "text": str(e["body"])})})
-			why := res.Common.Message
+				Target: postedID(own, str(e[data.MetaID])), Args: raw(post)})
+			why = res.Common.Message
 			if len(res.Problems) > 0 {
 				why = res.Problems[0].Message
 			}
@@ -572,6 +581,40 @@ func (d Deps) say(ctx context.Context, own uint64, ticket, e data.Record) (strin
 		}
 	}
 	return "This ticket is no longer linked to its conversation: make the message a ticket again to link them", nil
+}
+
+// attach copies a reply's files into the channel its message is posted in,
+// as the person who wrote it: why one cannot be, or an error to try again.
+// Files no message comes to hold are swept with the channel's others.
+func (d Deps) attach(there features.ServiceArgs, own uint64, channel string, e data.Record) ([]records.FileRef, string, error) {
+	var refs, out []records.FileRef
+	_ = json.Unmarshal(e["files"], &refs)
+	if len(refs) == 0 {
+		return nil, "", nil
+	}
+	store, ok := d.Records.Files.(data.FileOpener)
+	if !ok || d.Attach == nil {
+		return nil, "Files cannot be posted here", nil
+	}
+	for _, ref := range refs {
+		content, _, found, err := store.Open(there.Context(), own, ref.ID)
+		if err != nil {
+			return nil, "", log.Wrap(err)
+		}
+		if !found {
+			return nil, ref.Name + " is gone, so the reply was not posted", nil
+		}
+		kept, err := d.Attach(there.Context(), there.Principal, channel, ref.Name, ref.Size, content)
+		content.Close()
+		if why, no := nexusfiles.Refused(err); no {
+			return nil, why, nil
+		}
+		if err != nil {
+			return nil, "", log.Wrap(err)
+		}
+		out = append(out, kept)
+	}
+	return out, "", nil
 }
 
 // sentence is a refusal's words as a sentence begins.

@@ -110,6 +110,16 @@ type refusal struct {
 
 func (r refusal) Error() string { return r.message }
 
+// Refused gives the words of an error that says no for good, such as a file
+// of a kind no message takes; any other may be tried again.
+func Refused(err error) (string, bool) {
+	var r refusal
+	if errors.As(err, &r) {
+		return r.message, true
+	}
+	return "", false
+}
+
 var errNoFile = refusal{status: 404, code: "file_not_found", message: "There is no such file."}
 
 var errNoChannel = refusal{status: 404, code: "channel_not_found", message: "There is no such channel, or you are not in it."}

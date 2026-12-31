@@ -10,6 +10,7 @@ import { Alert, Box, Button, Link, Stack, Typography } from '@mui/material'
 import type { RendererProps } from '../../points.ts'
 import type { Field } from '../record/fields.ts'
 import { FieldInput } from '../record/FieldEditor.tsx'
+import { Forms } from '../../../services/Forms.ts'
 import type { Answers } from '../../../forms/conditions.ts'
 import { initial, isEmpty, isLayout, missing, nextText, problemsOf, shown, stepOf, steps, type FillField, type FillView } from '../../../forms/fill.ts'
 
@@ -122,11 +123,11 @@ function Filling(p: RendererProps & { view: FillView }) {
           const problem = given.byField[f.id] || (required.has(f.id) && isEmpty(values[f.id]) ? 'Required' : '')
           return (
             <Box key={f.id}>
-              <FieldInput field={editor} value={values[f.id]} problem={problem || undefined} disabled={disabled || file}
+              <FieldInput field={editor} value={values[f.id]} problem={problem || undefined} disabled={disabled}
                 entity={view.mode === 'entity' ? view.entity : undefined}
+                upload={file && view.form ? (picked) => Forms.upload(view.form!, f.id, picked) : undefined}
                 onChange={(v) => setValues((old) => ({ ...old, [f.id]: v }))} />
-              {file && <Typography variant="caption" color="text.secondary">Files are sent through the form's public link.</Typography>}
-              {f.help && !file && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{f.help}</Typography>}
+              {f.help && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{f.help}</Typography>}
             </Box>
           )
         })}

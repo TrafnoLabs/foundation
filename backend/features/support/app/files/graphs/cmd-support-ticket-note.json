@@ -1,14 +1,14 @@
 {
   "id": "cmd-support-ticket-note",
   "name": "support.ticket.note",
-  "description": "Leaves a note on the target ticket that only the team sees, never the customer: args {body, mentions?}, mentions the user ids of the people it names, who are told. Whoever may read a ticket may leave one.",
+  "description": "Leaves a note on the target ticket that only the team sees, never the customer: args {body, files?, mentions?}, files the references of at most 10 files the sender uploaded for supEntry and mentions the user ids of the people it names, who are told. Whoever may read a ticket may leave one.",
   "kind": "command",
   "version": 1,
   "owner": "app:support",
   "spec": {
     "command": "ticket.note",
     "title": "Leave an internal note",
-    "description": "Leaves a note on the target ticket that only the team sees, never the customer: args {body, mentions?}, mentions the user ids of the people it names, who are told. Whoever may read a ticket may leave one.",
+    "description": "Leaves a note on the target ticket that only the team sees, never the customer: args {body, files?, mentions?}, files the references of at most 10 files the sender uploaded for supEntry and mentions the user ids of the people it names, who are told. Whoever may read a ticket may leave one.",
     "args": {
       "type": "object",
       "properties": {
@@ -22,6 +22,13 @@
             "type": "string"
           },
           "description": "User ids of the people it mentions"
+        },
+        "files": {
+          "type": "array",
+          "description": "Files, as a file field holds them",
+          "items": {
+            "type": "object"
+          }
         }
       },
       "required": [
@@ -93,7 +100,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\n{problem: state == nil ? \"there is no ticket \" + string(target)\n   : !(len(reach ?? []) == 0 || any(reach, #.entity == \"supTicket\" \u0026\u0026 string(#.id) == string(target))) ? \"this run may write only on the tickets it is about\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"write the note\"\n   : len(string(a.body)) \u003e 100000 ? \"a note holds at most 100000 characters\" : \"\",\n entry: fromPairs(filter(toPairs({ticket: string(target), kind: \"note\", at: clock, user: who.user, agent: who.agent, author: who.author, body: string(a.body ?? \"\"), mentions: uniq(map(a.mentions ?? [], string(#)))}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
+        "expr": "let a = args;\n{problem: state == nil ? \"there is no ticket \" + string(target)\n   : !(len(reach ?? []) == 0 || any(reach, #.entity == \"supTicket\" \u0026\u0026 string(#.id) == string(target))) ? \"this run may write only on the tickets it is about\"\n   : kind == \"user\" \u0026\u0026 len(a.files ?? []) \u003e 10 ? \"attach at most 10 files\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"write the note\"\n   : len(string(a.body)) \u003e 100000 ? \"a note holds at most 100000 characters\" : \"\",\n entry: fromPairs(filter(toPairs({ticket: string(target), kind: \"note\", at: clock, user: who.user, agent: who.agent, author: who.author, body: string(a.body ?? \"\"), files: a.files, mentions: uniq(map(a.mentions ?? [], string(#)))}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
       }
     },
     {
@@ -391,6 +398,16 @@
       "to": {
         "node": "log",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
       }
     }
   ]

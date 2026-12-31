@@ -18,7 +18,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/nexus/feedback"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	supportapp "github.com/SgtFlame/foundation/backend/features/support/app"
 	"github.com/SgtFlame/foundation/backend/features/tasks"
 )
@@ -283,4 +285,57 @@ func TestTicketFromChannel(t *testing.T) {
 	f.ok(dan, "message.post", "h4", map[string]any{"channel": "help", "text": "Yes", "parent": "h1"})
 	f.conversation(made.ID+"-2", "message User 12: It broke again", "reply u"+fmt.Sprint(cy)+": Again?", "message User 12: Yes")
 
+}
+
+// Forge 60e-4: a reply's files are posted with it, in the tenant of the
+// conversation, and a reply one of whose files a message cannot take is not
+// posted without it. A note's files stay on the ticket.
+func TestTicketReplyFiles(t *testing.T) {
+	f := newTicketStack(t)
+	f.post("p1", "How do I set it up?")
+	made, fail := f.fb.MakeTicket(user(ana), "2", "p1", feedback.OpenTicket{Mine: true})
+	if fail != nil {
+		t.Fatalf("the ticket: %+v", fail)
+	}
+	up := func(name, content string) records.FileRef {
+		t.Helper()
+		ref, err := data.Upload(user(ana), f.data, supportapp.EntityEntry, name, "application/octet-stream", strings.NewReader(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ref
+	}
+	guide := up("Guide.pdf", "%PDF-1.4\nthe guide\n%%EOF\n")
+	f.tasks(ana, "support.ticket.reply", made.ID, map[string]any{"body": "The guide says how.", "files": []any{guide}})
+	until(t, "the reply sent", func() bool { return f.delivery(made.ID+"-m2") == "sent" })
+	res, _ := data.Find(features.ServiceArgs{Ctx: t.Context(), Principal: features.ServicePrincipal(features.GlobalTenantID)}, f.data,
+		data.Query{Entity: nexus.EntityMessage, Where: map[string]json.RawMessage{"parent": json.RawMessage(`"p1"`)}, Limit: 10})
+	var posted []records.FileRef
+	if len(res.Records) == 1 {
+		_ = json.Unmarshal(res.Records[0]["files"], &posted)
+	}
+	if len(posted) != 1 || posted[0].ID == guide.ID || posted[0].Name != "Guide.pdf" || posted[0].ContentType != "application/pdf" {
+		t.Fatalf("the message: %v", res.Records)
+	}
+	content, _, ok, err := recordsfiles.New(f.srv.JS()).Open(t.Context(), features.GlobalTenantID, posted[0].ID)
+	if err != nil || !ok {
+		t.Fatalf("its file: %v %v", ok, err)
+	}
+	content.Close()
+
+	f.tasks(ana, "support.ticket.reply", made.ID, map[string]any{"body": "And the tool.", "files": []any{up("tool.exe", "MZ\x00\x01")}})
+	until(t, "the reply not sent", func() bool {
+		return strings.HasPrefix(f.delivery(made.ID+"-m3"), "failed tool.exe cannot be attached")
+	})
+	f.tasks(ana, "support.ticket.note", made.ID, map[string]any{"body": "Their contract.", "files": []any{up("Contract.pdf", "%PDF-1.4\n%%EOF\n")}})
+	if n := len(f.answers("p1")); n != 1 {
+		t.Fatalf("%d messages in the thread", n)
+	}
+	many := make([]any, 11)
+	for i := range many {
+		many[i] = guide
+	}
+	if res := f.bus.Execute(bus.Request{ServiceArgs: user(ana), ID: "many", Type: "support.ticket.note", Target: made.ID, Args: mustJSON(map[string]any{"body": "x", "files": many})}); len(res.Problems) == 0 || !strings.Contains(res.Problems[0].Message, "at most 10 files") {
+		t.Fatalf("eleven files: %+v", res)
+	}
 }

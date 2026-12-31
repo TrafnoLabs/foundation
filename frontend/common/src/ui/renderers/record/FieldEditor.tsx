@@ -54,6 +54,13 @@ export interface FieldInputProps {
   disabled?: boolean
   entity?: string
   record?: string
+  /** Keeps a chosen file some other way than for a record of entity, as a form's does */
+  upload?(file: File): Promise<{ file?: FileRef }>
+}
+
+// How a file input keeps a file, or nothing when it cannot
+function keeper({ entity, upload }: FieldInputProps) {
+  return upload ?? (entity ? (f: File) => Records.upload(entity, f) : undefined)
 }
 
 // Text typed into a number, decimal or JSON field, kept while it does not
@@ -158,7 +165,9 @@ function UserInput({ field, value, onChange, label, problem, disabled }: FieldIn
   )
 }
 
-function FileInput({ field, value, onChange, label, problem, disabled, entity, record }: FieldInputProps) {
+function FileInput(p: FieldInputProps) {
+  const { field, value, onChange, label, problem, disabled, entity, record } = p
+  const keep = keeper(p)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string>()
   const file = value as FileRef | null
@@ -167,14 +176,14 @@ function FileInput({ field, value, onChange, label, problem, disabled, entity, r
       <Typography variant="caption" color="text.secondary">{label}</Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         {file ? <FieldDisplay field={field} value={file} entity={entity} record={record} /> : <Typography variant="body2" color="text.secondary">No file</Typography>}
-        <Button size="small" component="label" disabled={disabled || busy || !entity}>
+        <Button size="small" component="label" disabled={disabled || busy || !keep}>
           {file ? 'Replace…' : 'Upload…'}
           <input type="file" hidden onChange={(e) => {
             const f = e.target.files?.[0]
-            if (!f || !entity) return
+            if (!f || !keep) return
             setBusy(true)
             setFailed(undefined)
-            Records.upload(entity, f).then((r) => r.file && onChange(r.file), (err) => setFailed((err as Error).message)).finally(() => setBusy(false))
+            keep(f).then((r) => r.file && onChange(r.file), (err) => setFailed((err as Error).message)).finally(() => setBusy(false))
           }} />
         </Button>
         {file && <Button size="small" disabled={disabled} onClick={() => onChange(null)}>Remove</Button>}
@@ -186,7 +195,9 @@ function FileInput({ field, value, onChange, label, problem, disabled, entity, r
 
 // A list of files (forge 7o: a draft's attachments): each file shown with
 // Remove, and Attach… uploading one or more, each change sent at once
-function FilesInput({ field, value, onChange, label, problem, disabled, entity, record }: FieldInputProps) {
+function FilesInput(p: FieldInputProps) {
+  const { field, value, onChange, label, problem, disabled, entity, record } = p
+  const keep = keeper(p)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string>()
   const files = (Array.isArray(value) ? value : []) as FileRef[]
@@ -200,14 +211,14 @@ function FilesInput({ field, value, onChange, label, problem, disabled, entity, 
           <Chip key={f.id ?? i} size="small" variant="outlined" disabled={disabled} label={<FieldDisplay field={one} value={f} entity={entity} record={record} />}
             onDelete={() => onChange(files.filter((_, j) => j !== i))} />
         ))}
-        <Button size="small" component="label" disabled={disabled || busy || !entity}>
+        <Button size="small" component="label" disabled={disabled || busy || !keep}>
           {busy ? 'Uploading…' : 'Attach…'}
           <input type="file" multiple hidden onChange={(e) => {
             const picked = [...(e.target.files ?? [])]
-            if (picked.length === 0 || !entity) return
+            if (picked.length === 0 || !keep) return
             setBusy(true)
             setFailed(undefined)
-            Promise.all(picked.map((f) => Records.upload(entity, f)))
+            Promise.all(picked.map(keep))
               .then((rs) => onChange([...files, ...rs.flatMap((r) => (r.file ? [r.file] : []))]), (err) => setFailed((err as Error).message))
               .finally(() => setBusy(false))
           }} />

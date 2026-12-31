@@ -2,12 +2,15 @@ package wiring
 
 import (
 	"context"
+	"io"
 
+	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/nexus/feedback"
+	"github.com/SgtFlame/foundation/backend/features/records"
 )
 
 // Posts that become tasks (forge 68n-1) and CRM notes (forge 68n-2): the members' nexus.feedback.*
@@ -21,6 +24,8 @@ func init() {
 				return "", ""
 			}
 			return identity.UserEmail(ctx, env.Identity.DB, user)
+		}, Attach: func(ctx context.Context, p foundation.Principal, channel, name string, size int64, r io.Reader) (records.FileRef, error) {
+			return nexusFiles(env).Upload(ctx, p, channel, name, size, r)
 		}}
 	}
 	Register(Feature{
