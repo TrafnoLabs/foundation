@@ -84,6 +84,10 @@
         {
           "id": "portal",
           "name": "Customer portal"
+        },
+        {
+          "id": "web",
+          "name": "Website chat"
         }
       ],
       "default": "manual"
@@ -436,6 +440,27 @@
       "name": "Solved on time",
       "type": "number",
       "description": "1 when it was solved in time, 0 when late; empty without a target"
+    },
+    {
+      "id": "chat",
+      "name": "Website chat",
+      "type": "relation",
+      "description": "The website chat it was written in",
+      "relation": {
+        "entity": "supChat"
+      }
+    },
+    {
+      "id": "visit",
+      "name": "Visit",
+      "type": "text",
+      "description": "Which browser's conversation it is, from a website chat: a hash of the key that browser keeps"
+    },
+    {
+      "id": "visitSeenAt",
+      "name": "Seen by the visitor",
+      "type": "dateTime",
+      "description": "In a website chat: when the newest reply the visitor has had before them was written"
     }
   ],
   "indexes": [
@@ -507,6 +532,12 @@
       "id": "byRated",
       "fields": [
         "ratedAt"
+      ]
+    },
+    {
+      "id": "byVisit",
+      "fields": [
+        "visit"
       ]
     }
   ],

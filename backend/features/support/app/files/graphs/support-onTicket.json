@@ -31,7 +31,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(r?.contact ?? \"\") == \"\" \u0026\u0026 string(r?.requesterEmail ?? \"\") != \"\" \u0026\u0026 !(r?.spam ?? false) \u0026\u0026 (event == \"created\" || (old?.spam ?? false))"
+        "expr": "string(r?.contact ?? \"\") == \"\" \u0026\u0026 string(r?.requesterEmail ?? \"\") != \"\" \u0026\u0026 !(r?.spam ?? false) \u0026\u0026 (event == \"created\" || (old?.spam ?? false) || (\"requesterEmail\" in keys(set ?? {}) \u0026\u0026 string(old?.requesterEmail ?? \"\") == \"\"))"
       }
     },
     {
@@ -209,6 +209,16 @@
       "to": {
         "node": "go",
         "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "go",
+        "pin": "set"
       }
     }
   ]

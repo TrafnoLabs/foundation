@@ -70,6 +70,10 @@
         {
           "id": "portal",
           "name": "Customer portal"
+        },
+        {
+          "id": "web",
+          "name": "Website chat"
         }
       ],
       "default": "email"
