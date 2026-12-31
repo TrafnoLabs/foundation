@@ -784,6 +784,7 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 - `mui.image` `cover` fills its place and cuts what does not fit.
 - `mui.grid` with `minWidth` and `even` keeps every child as wide as the others, a last row left short. Use it for cards; without `even` a last lonely child takes the whole row, which suits charts.
 - **Cards in a row of a `mui.grid` are as tall as each other** (forge 099-138): a `mui.card` alone in its place, or alone in a `mui.box` there, fills the row's height, and its `actions` sit at the bottom. The grid tells it through `ui/placeContext.ts`; a stack in the place, or a card's own content, ends it. Nothing is to be set, and `sx` cannot set a height.
+- **A `mui.number` is at least as wide as its label** (forge 099-147), up to 280 px. A browser sizes a number field by its `max`, which cut the label off. A label too long for that stays above the field when it is empty.
 - `mui.list` and a text `mui.button` take `flush`: their rows or label start where the text above them does, in place of after their own padding. Use it for a list or a link under a card's title.
 - `mui.button` `plain` writes its label as it is, not in capitals, for a name that opens what it names; with `size` `large` it is as big as a heading.
 
