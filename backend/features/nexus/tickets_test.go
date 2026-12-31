@@ -41,9 +41,11 @@ func newTicketStack(t *testing.T) *ticketStack {
 	for _, c := range m.Commands {
 		keep = append(keep, c.Graph)
 	}
-	own := slices.DeleteFunc(slices.Clone(m.Entities), func(e string) bool { return strings.HasPrefix(e, "forms") })
+	own := slices.DeleteFunc(slices.Clone(m.Entities), func(e string) bool { return strings.HasPrefix(e, "forms") || strings.HasPrefix(e, "people") })
 	for i := range m.Roles {
-		m.Roles[i].Actions = slices.DeleteFunc(slices.Clone(m.Roles[i].Actions), func(a string) bool { return strings.HasPrefix(a, "entity:forms") })
+		m.Roles[i].Actions = slices.DeleteFunc(slices.Clone(m.Roles[i].Actions), func(a string) bool {
+			return strings.HasPrefix(a, "entity:forms") || strings.HasPrefix(a, "entity:people")
+		})
 	}
 	needs := m.Requires
 	needs.OptionalApps = []string{tasks.AppID}

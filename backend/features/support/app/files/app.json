@@ -11,11 +11,13 @@
     "supAddress",
     "supReply",
     "supTicketTask",
+    "supPolicy",
     "crmContact",
     "crmCompany",
     "formsForm",
     "formsSubmission",
-    "taskItem"
+    "taskItem",
+    "peopleHoliday"
   ],
   "commands": [
     {
@@ -136,13 +138,20 @@
       "action": "entity:supTicket.update",
       "title": "A task of a ticket changed",
       "description": "Tells the target ticket how a task it is linked to stands: args {task, title, done, gone, by}. The first time it is done the history says so, and a ticket on hold or waiting on the customer is open again when no other task of it is left. A deleted task (gone) is taken off. A task the ticket is not linked to changes nothing. On a ticket merged into another it goes to that one. Sent by the app itself only."
+    },
+    {
+      "type": "ticket.clock",
+      "graph": "cmd-support-ticket-clock",
+      "action": "entity:supTicket.update",
+      "title": "Say when a ticket is due",
+      "description": "For the Support app itself, and no one else: keeps on the target ticket which set of response targets it is held to and when its first answer and its solution are due: args {policy, dueAt, dueFor, firstDueAt, firstMissed, solveDueAt, solveMissed}, what is left out being emptied."
     }
   ],
   "queries": [
     {
       "name": "myDay",
       "graph": "qry-support-myDay",
-      "description": "The tickets whose customer waits for an answer, the caller's own and, for those who answer tickets, those nobody has taken (of no team or of one of theirs), the urgent and the longest waiting first, a section of My day: params {today, zone?}",
+      "description": "The tickets whose customer waits for an answer, the caller's own and, for those who answer tickets, those nobody has taken (of no team or of one of theirs), those with a response target first, by when they are due, then the urgent and the longest waiting, a section of My day: params {today, zone?}",
       "day": {
         "title": "Tickets to answer"
       }
@@ -158,7 +167,7 @@
       "id": "supLead",
       "title": "Support lead",
       "installer": true,
-      "description": "Everything a support agent does, deletes tickets, and makes and changes the support teams and the replies the desk keeps",
+      "description": "Everything a support agent does, deletes tickets, and makes and changes the support teams, the response targets and the replies the desk keeps",
       "actions": [
         "entity:supTicket.read",
         "entity:supTicket.create",
@@ -176,7 +185,8 @@
         "entity:supTicket.delete",
         "entity:supTicketTask.read",
         "entity:supTicketTask.create",
-        "entity:supTicketTask.delete"
+        "entity:supTicketTask.delete",
+        "entity:supPolicy.*"
       ],
       "rowRules": {
         "supReply": "string(record.owner ?? '') == ''"
@@ -202,7 +212,8 @@
         "entity:supReply.read",
         "entity:supTicketTask.read",
         "entity:supTicketTask.create",
-        "entity:supTicketTask.delete"
+        "entity:supTicketTask.delete",
+        "entity:supPolicy.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
       "rowRules": {
@@ -222,7 +233,8 @@
         "entity:crmContact.read",
         "entity:crmCompany.read",
         "entity:supAddress.read",
-        "entity:supTicketTask.read"
+        "entity:supTicketTask.read",
+        "entity:supPolicy.read"
       ]
     },
     {
@@ -281,7 +293,9 @@
         "entity:supTicketTask.read",
         "entity:supTicketTask.update",
         "entity:supTicketTask.delete",
-        "entity:taskItem.read"
+        "entity:taskItem.read",
+        "entity:supPolicy.read",
+        "entity:peopleHoliday.read"
       ]
     },
     {
@@ -363,6 +377,27 @@
       "needs": [
         "tasks"
       ]
+    },
+    {
+      "id": "onClock",
+      "title": "A ticket changed when it is due",
+      "description": "When a ticket is opened, or its status, priority, team, company, first answer, spam or merging changes, has the app work out when it is due (support-clock), one at a time for each ticket. Does nothing while there is no set of response targets.",
+      "graph": "support-onClock"
+    },
+    {
+      "id": "onPolicy",
+      "title": "Response targets changed",
+      "description": "When a set of response targets is made, changed or deleted, has the app work out again when every ticket that is not solved is due, once for changes made within seconds of each other.",
+      "graph": "support-onPolicy"
+    },
+    {
+      "id": "onHoliday",
+      "title": "A holiday changed",
+      "description": "When one of the tenant's holidays in People is added, changed or removed, has the app work out again when every ticket that is not solved is due. Runs only while People is installed.",
+      "graph": "support-onHoliday",
+      "needs": [
+        "people"
+      ]
     }
   ],
   "tools": [
@@ -378,7 +413,7 @@
       "graph": "fn-support-findTickets",
       "title": "Find tickets",
       "effect": "read",
-      "description": "Finds support tickets the caller may see, the latest message first: by words in the subject, the requester's name or email address or the latest message, a requester's email, status (new, open, pending, hold, solved, closed, or unsolved, the default, or all, or spam, which the others leave out), assignee (a user id, me for the caller, or none for tickets nobody has taken), priority and team. Each comes with its id, number, subject, requester, status, priority, assignee, latest message and since when the customer has waited."
+      "description": "Finds support tickets the caller may see, the latest message first: by words in the subject, the requester's name or email address or the latest message, a requester's email, status (new, open, pending, hold, solved, closed, or unsolved, the default, or all, or spam, which the others leave out), assignee (a user id, me for the caller, or none for tickets nobody has taken), priority and team. Each comes with its id, number, subject, requester, status, priority, assignee, latest message and since when the customer has waited. With due it gives those with a response target running, the one due first at the top."
     },
     {
       "name": "readTicket",
@@ -411,7 +446,8 @@
     ],
     "optionalApps": [
       "forms",
-      "tasks"
+      "tasks",
+      "people"
     ]
   },
   "settings": {

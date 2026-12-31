@@ -287,6 +287,61 @@
       "name": "Before",
       "type": "json",
       "description": "What it was before it was merged or marked as spam, to put back: {status, waitingSince, solvedAt}"
+    },
+    {
+      "id": "policy",
+      "name": "Targets",
+      "type": "relation",
+      "description": "The set of response targets it is held to",
+      "relation": {
+        "entity": "supPolicy"
+      }
+    },
+    {
+      "id": "dueAt",
+      "name": "Due",
+      "type": "dateTime",
+      "description": "When the next thing is due, the first answer or the solution; empty while nothing is, such as while it waits on the customer"
+    },
+    {
+      "id": "dueFor",
+      "name": "Due for",
+      "type": "enum",
+      "description": "What is due then",
+      "options": [
+        {
+          "id": "first",
+          "name": "First answer"
+        },
+        {
+          "id": "solve",
+          "name": "Solution"
+        }
+      ]
+    },
+    {
+      "id": "firstDueAt",
+      "name": "First answer due",
+      "type": "dateTime",
+      "description": "When its first answer is, or was, due"
+    },
+    {
+      "id": "firstMissed",
+      "name": "First answer late",
+      "type": "bool",
+      "description": "Whether the first answer came later than it was due; empty until there is one"
+    },
+    {
+      "id": "solveDueAt",
+      "name": "Solution due",
+      "type": "dateTime",
+      "description": "When it is due to be solved; empty while its clock stands still"
+    },
+    {
+      "id": "solveMissed",
+      "name": "Solved late",
+      "type": "bool",
+      "description": "Whether it was solved later than it was due; empty until it is"
     }
   ],
   "indexes": [
@@ -341,6 +396,12 @@
       "fields": [
         "mergedInto"
       ]
+    },
+    {
+      "id": "byDue",
+      "fields": [
+        "dueAt"
+      ]
     }
   ],
   "access": {
@@ -354,7 +415,8 @@
       "support.ticket.spam",
       "support.ticket.delete",
       "support.ticket.forget",
-      "support.ticket.taskState"
+      "support.ticket.taskState",
+      "support.ticket.clock"
     ],
     "intake": {
       "fields": [
