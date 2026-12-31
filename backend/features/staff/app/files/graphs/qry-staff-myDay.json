@@ -1,0 +1,142 @@
+{
+  "id": "qry-staff-myDay",
+  "name": "myDay",
+  "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "myDay",
+    "title": "To approve",
+    "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The person's zone"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "tomorrow",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "wait",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.toDecide"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{items: map(filter(w?.timeOff ?? [], #.toMe), ({id: #.id, title: #.personName + \" asks for time off\", due: \"\", detail: #.kind + \", \" + date(#.start).Format(\"January 2\") + (#.start == #.end ? \"\" : \" to \" + date(#.end).Format(\"January 2\")), link: \"workbench:staffTimeOff/\" + #.id}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

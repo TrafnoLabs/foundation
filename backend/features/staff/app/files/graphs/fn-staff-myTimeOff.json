@@ -1,0 +1,218 @@
+{
+  "id": "fn-staff-myTimeOff",
+  "name": "Time off left and asked for",
+  "description": "The caller's time off, or that of somebody they may see, and what waits for them, for a model.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "person",
+            "type": "string",
+            "description": "Whose, by id from staff.findPeople; the caller's own when left out",
+            "optional": true
+          },
+          {
+            "id": "year",
+            "type": "number",
+            "description": "The year; this one when left out",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{person: string(person ?? \"\"), year: int(year ?? 0)}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.timeOff"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "w",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "staff.toDecide"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{name: string(d?.person?.name ?? \"\"), approver: string(d?.approver ?? \"\"), year: d?.year, balances: d?.balances ?? [], requests: map(d?.requests ?? [], ({id: #.id, kind: #.kind, start: #.start, end: #.end, part: #.part, days: #.days, state: #.state, note: #.note, reason: #.reason, link: \"workbench:staffTimeOff/\" + #.id})), kinds: d?.policies ?? []}"
+      }
+    },
+    {
+      "id": "wait",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(w?.timeOff ?? [], ({id: #.id, person: #.personName, kind: #.kind, start: #.start, end: #.end, days: #.days, note: #.note, left: #.limited ? #.left : nil}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "timeOff",
+            "type": "json",
+            "description": "{name (empty when they are not in the staff directory or not to be seen), approver, year, balances, requests, kinds: [{id, name}] that may be asked for}"
+          },
+          {
+            "id": "toDecide",
+            "type": "json",
+            "description": "What waits for the caller to approve: [{id, person, kind, start, end, days, note, left}]"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "params",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "year"
+      },
+      "to": {
+        "node": "params",
+        "pin": "year"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "data"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "timeOff"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "toDecide"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

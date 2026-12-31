@@ -53,7 +53,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet linked = pr != nil \u0026\u0026 string(pr.connection ?? \"\") != \"\" \u0026\u0026 string(pr.board ?? \"\") != \"\";\nlinked \u0026\u0026 (kind == \"created\" || any([\"title\", \"description\", \"due\", \"status\", \"state\"], toJSON(r[#]) != toJSON(o[#])))"
+        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet linked = pr != nil \u0026\u0026 !(pr.archived ?? false) \u0026\u0026 string(pr.connection ?? \"\") != \"\" \u0026\u0026 string(pr.board ?? \"\") != \"\";\nlinked \u0026\u0026 (kind == \"created\" || any([\"title\", \"description\", \"due\", \"status\", \"state\"], toJSON(r[#]) != toJSON(o[#])))"
       }
     },
     {

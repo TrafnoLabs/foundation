@@ -1,0 +1,334 @@
+{
+  "id": "cmd-staff-policy-add",
+  "name": "staff.policy.add",
+  "description": "Adds a kind of time off at the target id: args {name, paid?, days? (a year; left out for no limit), accrual? (year or month), carry?, approval? (true when left out)}. It is counted from this year. Only staff administrators may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "policy.add",
+    "title": "Add a kind of time off",
+    "description": "Adds a kind of time off at the target id: args {name, paid?, days? (a year; left out for no limit), accrual? (year or month), carry?, approval? (true when left out)}. It is counted from this year. Only staff administrators may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What it is called"
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether it is paid"
+        },
+        "days": {
+          "type": "number",
+          "description": "Days a year; below zero for no limit"
+        },
+        "accrual": {
+          "type": "string",
+          "description": "year (all at the start of the year) or month (a twelfth each month)"
+        },
+        "carry": {
+          "type": "number",
+          "description": "The most days that carry over to the next year"
+        },
+        "approval": {
+          "type": "boolean",
+          "description": "Whether the manager must approve"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffPolicy",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "kindsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "kinds",
+      "type": "records.query",
+      "title": "The kinds of time off",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; r != nil ? \"there is already a kind with this id\" : trim(string(a.name ?? \"\")) == \"\" ? \"give it a name\" : len(trim(string(a.name ?? \"x\"))) == 0 ? \"give it a name\" : len(string(a.name ?? \"\")) \u003e 100 ? \"a name holds at most 100 characters\" : a.name != nil \u0026\u0026 any(kinds ?? [], string(#._id) != id \u0026\u0026 lower(string(#.name)) == lower(trim(string(a.name)))) ? \"there is a kind called \" + trim(string(a.name)) + \" already\"\n  : a.days != nil \u0026\u0026 float(a.days) \u003e 366 ? \"a year has at most 366 days\" : a.carry != nil \u0026\u0026 (float(a.carry) \u003c 0 || float(a.carry) \u003e 366) ? \"the days that carry over are 0 to 366\" : !(string(a.accrual ?? \"year\") in [\"year\", \"month\"]) ? \"accrual is year or month\" : \"\""
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; fromPairs(concat([[\"approval\", true], [\"accrual\", \"year\"], [\"from\", int(today[:4])]], filter([[\"name\", a.name == nil ? nil : trim(string(a.name))], [\"paid\", a.paid], [\"accrual\", a.accrual], [\"carry\", a.carry], [\"approval\", a.approval]], #[1] != nil), a.days == nil || float(a.days) \u003c 0 ? [] : [[\"days\", float(a.days)]]))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "kindsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kinds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kinds"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}
