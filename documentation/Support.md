@@ -102,3 +102,14 @@ Built 2026-12-31. `supTicket` has `mergedInto`, `spam` and `before` (json: the `
 - **People only**: an agent or an app merges, marks and deletes nothing, so no words of a customer can make a ticket go away.
 - The tool `findTickets` leaves spam out unless asked for status `spam`; `readTicket` reads the merged conversations too.
 - Tests: Forge's `starter/crm` `TestTicketMerge`, `TestTicketSpam`, `TestTicketDelete`, `TestTicketMergePages`, and `starter/mail` `TestSupportByEmail`.
+
+## Changed in forge 60e-3: a ticket's tasks
+Built 2026-12-31. A ticket is linked to tasks of the Tasks app, where that is installed; Support works without it.
+
+- **`supTicketTask`** (`ticket`, `task`, `title`, `done`, `at`; the id is `<ticket>-t-<task>`) is a type of its own and not a field of the ticket, because a member who asked something reads the fields of their own ticket. The support team reads it, whoever asked does not.
+- **`support.ticket.linkTask {task}`**, by a person, on a task they may read, reads its title and whether it is done. Linking twice changes nothing. **`support.ticket.unlinkTask {task}`** takes it off, off the tickets merged into this one too. Neither changes the task: its own side is `tasks.task.linkPost` and `unlinkPost` ([Tasks.md](Tasks.md)), which the page sends after.
+- **`support.ticket.taskState {task, title, done, gone, by}`**, by the app alone, comes from the trigger `support-onTask` when a linked task is done, opened again, renamed or deleted. It writes the history (`task`, `taskOff`, `taskDone`, `taskAgain` and `taskGone` in an entry's `changes`), and a ticket on hold or waiting on the customer is open again, with `waitingSince`, when no other task of it is left to do. A solved or closed ticket keeps its status. On a merged ticket it acts on the kept one.
+- **`support.ticketTasks {ticket}`** gives `{may, tickets, tasks}`, the tasks of the merged tickets too; `readTicket` lists them as `tasks`.
+- `support-onEntry` tells the assignee that a task is done, unless they did it.
+- **What deleting does**: a deleted ticket forgets its links and the tasks stay; a deleted task leaves its tickets with a line in their history. An archived task stays linked, not done.
+- Tests: Forge's `starter/crm` `TestTicketTasks` and `TestTicketTasksPanel`.
