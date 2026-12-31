@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/presence"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 	"github.com/nats-io/nats.go/jetstream"
@@ -55,6 +56,11 @@ type Limits struct {
 	ChatStarts float64 // new conversations of one chat a minute (30)
 	Heres      float64 // what one visitor's windows say they do, a minute (60)
 	Text       int     // characters in a message (4000)
+	// Files is how many one message carries (5), File how large one is
+	// (10 MB) and FileCount how many one visitor sends in ten minutes (20).
+	Files     int
+	File      int64
+	FileCount float64
 	// Streams and AllStreams are how many windows of one visitor, and of
 	// one chat, a process holds open (5, 500).
 	Streams, AllStreams int
@@ -75,6 +81,13 @@ func (l Limits) withDefaults() Limits {
 	def(&l.Says, 20)
 	def(&l.ChatStarts, 30)
 	def(&l.Heres, 60)
+	def(&l.FileCount, 20)
+	if l.Files <= 0 {
+		l.Files = 5
+	}
+	if l.File <= 0 {
+		l.File = 10 << 20
+	}
 	if l.Text <= 0 {
 		l.Text = 4000
 	}
@@ -228,6 +241,8 @@ type ticket struct {
 	ClosedAt   string    `json:"closedAt"`
 	Email      string    `json:"requesterEmail"`
 	SeenAt     string    `json:"visitSeenAt"`
+	Answered   string    `json:"firstReplyAt"`
+	Rating     string    `json:"rating"`
 }
 
 // ticketID is the visitor's nth conversation's, so that a first message
@@ -268,24 +283,26 @@ func refused(r bus.Result, code string) bool {
 
 // entry is what the routes read of a ticket's conversation.
 type entry struct {
-	ID     string `json:"_id"`
-	Ticket string `json:"ticket"`
-	Kind   string `json:"kind"`
-	At     string `json:"at"`
-	User   string `json:"user"`
-	Author string `json:"author"`
-	Body   string `json:"body"`
-	Visit  string `json:"visit"`
+	ID     string            `json:"_id"`
+	Ticket string            `json:"ticket"`
+	Kind   string            `json:"kind"`
+	At     string            `json:"at"`
+	User   string            `json:"user"`
+	Author string            `json:"author"`
+	Body   string            `json:"body"`
+	Visit  string            `json:"visit"`
+	Files  []records.FileRef `json:"files"`
 }
 
 // message is what a visitor is shown of one.
 type message struct {
-	ID   string `json:"id"`
-	At   string `json:"at"`
-	Mine bool   `json:"mine,omitempty"`
-	Who  string `json:"who,omitempty"`
-	Text string `json:"text,omitempty"` // the visitor's own words
-	HTML string `json:"html,omitempty"` // a reply, made safe here
+	ID    string `json:"id"`
+	At    string `json:"at"`
+	Mine  bool   `json:"mine,omitempty"`
+	Who   string `json:"who,omitempty"`
+	Text  string `json:"text,omitempty"` // the visitor's own words
+	HTML  string `json:"html,omitempty"` // a reply, made safe here
+	Files []file `json:"files,omitempty"`
 }
 
 // view is everything a visitor may read: what they wrote themselves, and
@@ -308,13 +325,13 @@ func view(tickets []ticket, entries []entry, visit string, name func(string) str
 		switch {
 		case !theirs:
 		case e.Kind == "message" && visit != "" && e.Visit == visit:
-			out = append(out, message{ID: e.ID, At: e.At, Mine: true, Text: e.Body})
+			out = append(out, message{ID: e.ID, At: e.At, Mine: true, Text: e.Body, Files: filesOf(e.Files)})
 		case e.Kind == "reply" && !before(e.At, since):
 			who := e.Author
 			if e.User != "" {
 				who = name(e.User)
 			}
-			out = append(out, message{ID: e.ID, At: e.At, Who: who, HTML: prosemirror.HTML(prosemirror.FromMarkdown(e.Body))})
+			out = append(out, message{ID: e.ID, At: e.At, Who: who, HTML: prosemirror.HTML(prosemirror.FromMarkdown(e.Body)), Files: filesOf(e.Files)})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b message) int { return moment(a.At).Compare(moment(b.At)) })

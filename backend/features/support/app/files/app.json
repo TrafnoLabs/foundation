@@ -234,7 +234,7 @@
       "graph": "cmd-support-ticket-visitor",
       "action": "entity:supTicket.update",
       "title": "What a visitor did",
-      "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none. Args {seenAt?, email?, name?}. An address the ticket has already stays."
+      "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none, and solves it when they end the conversation (done), which its history says in their name. Args {seenAt?, email?, name?, done?}. An address the ticket has already stays, and so does the state of one that is solved or closed."
     }
   ],
   "queries": [
@@ -459,7 +459,7 @@
       "id": "onEntry",
       "graph": "support-onEntry",
       "title": "A message or note was added",
-      "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, and the ticket's assignee when the customer writes again. Only people who may read the ticket are told, once each per entry (key support:<entry>). The assignee is told too when a task the ticket is linked to is done, unless they did it."
+      "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, and the ticket's assignee when the customer writes again. Only people who may read the ticket are told, once each per entry (key support:<entry>). A new conversation in a website chat, or one opened again, that nobody has yet tells its team's members, or every support team's when it has none (kind chat). The assignee is told too when a task the ticket is linked to is done, unless they did it."
     },
     {
       "id": "onDelivery",

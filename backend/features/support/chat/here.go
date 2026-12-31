@@ -34,6 +34,7 @@ const writing = "writing"
 type desk struct {
 	Here bool   `json:"here"`
 	Back string `json:"back,omitempty"`
+	asks bool   // whether the desk asks how it went
 }
 
 type deskAt struct {
@@ -58,6 +59,7 @@ func (s *Server) deskOf(ctx context.Context, d Deps, ch chat) desk {
 		}
 		return had.desk // what was known, or nobody: never a promise
 	}
+	got.asks = asks(ctx, d, ch)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.desks) > 1000 {

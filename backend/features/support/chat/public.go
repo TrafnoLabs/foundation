@@ -29,6 +29,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
@@ -62,6 +63,9 @@ func Register(router gin.IRouter, deps func() Deps) {
 	router.GET(Path+":tenant/:chat/chat.js", s.button)
 	router.POST(Path+":tenant/:chat/say", s.say)
 	router.POST(Path+":tenant/:chat/here", s.here)
+	router.POST(Path+":tenant/:chat/end", s.end)
+	router.POST(Path+":tenant/:chat/rate", s.rate)
+	router.GET(Path+":tenant/:chat/file/:entry/:file", s.file)
 	router.GET(Path+":tenant/:chat/live", s.live)
 }
 
@@ -103,7 +107,8 @@ func (s *Server) button(c *gin.Context) {
 type windowView struct {
 	Nonce, Title, Greeting, Ask string
 	Back, Front                 template.CSS
-	Text                        int
+	Text, Files                 int
+	File                        int64
 	Ended                       bool
 	Desk                        desk
 }
@@ -113,7 +118,8 @@ func (s *Server) window(c *gin.Context) {
 	d := s.Deps()
 	ch, ok := s.find(c, d)
 	back, front := ch.colours()
-	v := windowView{Nonce: randomText(16), Title: ch.title(), Greeting: strings.TrimSpace(ch.Greeting), Ask: ch.Ask, Back: template.CSS(back), Front: template.CSS(front), Text: d.Limits.withDefaults().Text, Ended: !ok}
+	l := d.Limits.withDefaults()
+	v := windowView{Nonce: randomText(16), Title: ch.title(), Greeting: strings.TrimSpace(ch.Greeting), Ask: ch.Ask, Back: template.CSS(back), Front: template.CSS(front), Text: l.Text, Files: l.Files, File: l.File, Ended: !ok}
 	status, frame := http.StatusOK, ch.ancestors()
 	if ok {
 		v.Desk = s.deskOf(c.Request.Context(), d, ch)
@@ -187,13 +193,22 @@ func (s *Server) say(c *gin.Context) {
 		return
 	}
 	key := c.GetHeader(KeyHeader)
-	var m said
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
-	if !visitorKey.MatchString(key) || json.NewDecoder(c.Request.Body).Decode(&m) != nil || !messageID.MatchString(m.ID) {
+	m, files, read := s.message(c, l)
+	if c.Request.MultipartForm != nil {
+		defer func() { _ = c.Request.MultipartForm.RemoveAll() }()
+	}
+	if !visitorKey.MatchString(key) || !read || !messageID.MatchString(m.ID) {
 		fail(c, http.StatusBadRequest, "bad_request", "the message could not be read")
 		return
 	}
 	m.Text, m.Name, m.Email = strings.TrimSpace(m.Text), cut(m.Name, 100), strings.ToLower(strings.TrimSpace(m.Email))
+	if m.Text == "" { // a file alone is named by its message
+		var names []string
+		for _, f := range files {
+			names = append(names, cut(f.Filename, 255))
+		}
+		m.Text = strings.Join(names, ", ")
+	}
 	switch {
 	case m.Text == "":
 		fail(c, http.StatusUnprocessableEntity, "empty", "write a message")
@@ -223,7 +238,29 @@ func (s *Server) say(c *gin.Context) {
 			fail(c, http.StatusGone, "ended", "this chat has ended")
 			return
 		}
-		r := send(ctx, d, ch, "ticket.receive", last.ID, map[string]any{"body": m.Text, "visit": visit, "delivery": delivery})
+		args := map[string]any{"body": m.Text, "visit": visit, "delivery": delivery}
+		var refs []records.FileRef
+		if len(files) > 0 {
+			for range files {
+				if !s.allow(c, d, ch, "file."+who, l.FileCount/600, l.FileCount) {
+					return
+				}
+			}
+			if refs, err = keep(ctx, d, ch, l, files); err != nil {
+				var bad refusal
+				if errors.As(err, &bad) {
+					fail(c, http.StatusUnprocessableEntity, "bad_file", bad.Error())
+				} else {
+					s.trouble(c, err, "a visitor's file could not be kept")
+				}
+				return
+			}
+			args["files"] = refs
+		}
+		r := send(ctx, d, ch, "ticket.receive", last.ID, args)
+		if r.Common.Code >= 300 { // refused, or there already
+			drop(ctx, d, ch, refs)
+		}
 		if s.took(c, r) {
 			return
 		}
@@ -234,6 +271,9 @@ func (s *Server) say(c *gin.Context) {
 	}
 	// a new conversation
 	switch {
+	case len(files) > 0:
+		fail(c, http.StatusConflict, "not_started", "write a message first, then send a file")
+		return
 	case ch.Ask == "must" && (m.Name == "" || m.Email == ""):
 		fail(c, http.StatusUnprocessableEntity, "who", "say your name and your email address first")
 		return
@@ -528,6 +568,12 @@ type line struct {
 	desk
 	Writing string `json:"writing,omitempty"`
 	Known   bool   `json:"known,omitempty"`
+	// Open says that they may end the last conversation, Solved that it has
+	// ended, Ask that they are asked how it went, and Rated what they said.
+	Open   bool   `json:"open,omitempty"`
+	Solved bool   `json:"solved,omitempty"`
+	Ask    bool   `json:"ask,omitempty"`
+	Rated  string `json:"rated,omitempty"`
 }
 
 // follow gives what a visitor may read each time it changes, until ctx
@@ -545,7 +591,7 @@ func (s *Server) follow(ctx context.Context, d Deps, ch chat, visit string) <-ch
 		followed string
 		who      = s.deskOf(ctx, d, ch)
 		writer   string             // who of the desk writes a reply
-		last     string             // the ticket the visitor is present in
+		current  string             // the ticket the visitor is present in
 		stop     context.CancelFunc = func() {}
 		leave    context.CancelFunc = func() {}
 		wake                        = make(chan struct{}, 1)
@@ -589,8 +635,8 @@ func (s *Server) follow(ctx context.Context, d Deps, ch chat, visit string) <-ch
 					on, since = t.ID, t.CreatedAt
 				}
 			}
-			if on != last {
-				last, writer = on, ""
+			if on != current {
+				current, writer = on, ""
 				leave()
 				if on != "" {
 					inner, cancel := context.WithCancel(ctx)
@@ -598,7 +644,7 @@ func (s *Server) follow(ctx context.Context, d Deps, ch chat, visit string) <-ch
 					go present(inner, d, ch, on)
 					writes(inner, d, ch, on, name, func(w string) {
 						with(func() {
-							if last == on {
+							if current == on {
 								writer = w
 							}
 						})
@@ -658,6 +704,12 @@ func (s *Server) follow(ctx context.Context, d Deps, ch chat, visit string) <-ch
 				said = view(tickets, entries, visit, name)
 			}
 			now := line{Messages: said, desk: who, Writing: writer, Known: slices.ContainsFunc(tickets, func(t ticket) bool { return t.Email != "" })}
+			for _, t := range tickets {
+				if t.ID == current && t.MergedInto == "" {
+					now.Solved, now.Ask, now.Rated = t.Status == "solved" || t.Status == "closed", t.asked(who.asks), t.Rating
+					now.Open = !now.Solved
+				}
+			}
 			mu.Unlock()
 			line := quote(now)
 			if gone {

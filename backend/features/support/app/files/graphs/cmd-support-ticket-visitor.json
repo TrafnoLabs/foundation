@@ -1,14 +1,14 @@
 {
   "id": "cmd-support-ticket-visitor",
   "name": "support.ticket.visitor",
-  "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none. Args {seenAt?, email?, name?}. An address the ticket has already stays.",
+  "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none, and solves it when they end the conversation (done), which its history says in their name. Args {seenAt?, email?, name?, done?}. An address the ticket has already stays, and so does the state of one that is solved or closed.",
   "kind": "command",
   "version": 1,
   "owner": "app:support",
   "spec": {
     "command": "ticket.visitor",
     "title": "What a visitor did",
-    "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none. Args {seenAt?, email?, name?}. An address the ticket has already stays.",
+    "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none, and solves it when they end the conversation (done), which its history says in their name. Args {seenAt?, email?, name?, done?}. An address the ticket has already stays, and so does the state of one that is solved or closed.",
     "args": {
       "type": "object",
       "properties": {
@@ -23,6 +23,10 @@
         "name": {
           "type": "string",
           "description": "Their name"
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether they ended the conversation"
         }
       }
     },
@@ -31,7 +35,8 @@
     "projection": "records.record",
     "action": "entity:supTicket.update",
     "events": [
-      "record.updated"
+      "record.updated",
+      "record.created"
     ]
   },
   "nodes": [
@@ -55,6 +60,22 @@
       }
     },
     {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -63,7 +84,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let email = lower(trim(string(args.email ?? \"\"))); let name = trim(string(args.name ?? \"\")); let had = string(state?.requesterEmail ?? \"\"); let was = string(state?.visitSeenAt ?? \"\"); let seen = string(args.seenAt ?? \"\");\n{problem: kind != \"app\" ? \"only the app itself says what a visitor did\" : state == nil ? \"there is no ticket \" + string(target) : string(state.visit ?? \"\") == \"\" ? \"this ticket is not from a website chat\" : \"\",\n set: fromPairs(filter([[\"visitSeenAt\", seen != \"\" \u0026\u0026 (was == \"\" || date(seen).After(date(was))) ? seen : nil], [\"requesterEmail\", email != \"\" \u0026\u0026 had == \"\" ? email : nil], [\"requesterName\", name != \"\" \u0026\u0026 string(state?.requesterName ?? \"\") in [\"\", \"A visitor\"] ? name : nil]], #[1] != nil))}"
+        "expr": "let email = lower(trim(string(args.email ?? \"\"))); let name = trim(string(args.name ?? \"\")); let had = string(state?.requesterEmail ?? \"\"); let was = string(state?.visitSeenAt ?? \"\"); let seen = string(args.seenAt ?? \"\"); let st = string(state?.status ?? \"\");\nlet done = (args.done ?? false) \u0026\u0026 st in [\"new\", \"open\", \"pending\", \"hold\"];\n{problem: kind != \"app\" ? \"only the app itself says what a visitor did\" : state == nil ? \"there is no ticket \" + string(target) : string(state.visit ?? \"\") == \"\" ? \"this ticket is not from a website chat\" : \"\", done: done,\n set: fromPairs(concat(filter([[\"visitSeenAt\", seen != \"\" \u0026\u0026 (was == \"\" || date(seen).After(date(was))) ? seen : nil], [\"requesterEmail\", email != \"\" \u0026\u0026 had == \"\" ? email : nil], [\"requesterName\", name != \"\" \u0026\u0026 string(state?.requesterName ?? \"\") in [\"\", \"A visitor\"] ? name : nil]], #[1] != nil), done ? [[\"status\", \"solved\"], [\"solvedAt\", clock], [\"waitingSince\", nil]] : [])),\n eid: string(target) + \"-e\" + fid, entry: {ticket: string(target), kind: \"event\", at: clock, author: string(state?.requesterName ?? \"\") != \"\" ? string(state.requesterName) : \"A visitor\", changes: [({field: \"status\", from: st, to: \"solved\"})]}}"
       }
     },
     {
@@ -139,6 +160,30 @@
       }
     },
     {
+      "id": "eid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.eid"
+      }
+    },
+    {
+      "id": "entry",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.entry"
+      }
+    },
+    {
       "id": "ticket",
       "type": "records.update",
       "position": {
@@ -147,6 +192,38 @@
       },
       "config": {
         "entity": "supTicket"
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.done"
+      }
+    },
+    {
+      "id": "doneIf",
+      "type": "flow.branch",
+      "title": "Did they end it?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "said",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry"
       }
     }
   ],
@@ -189,6 +266,26 @@
       "to": {
         "node": "plan",
         "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fid"
       }
     },
     {
@@ -283,6 +380,26 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eid",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entry",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "target"
       },
@@ -303,6 +420,46 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "eid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "entry",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
         "node": "badIf",
         "pin": "false"
       },
@@ -318,6 +475,26 @@
       },
       "to": {
         "node": "ticket",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "then"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "said",
         "pin": "then"
       }
     }

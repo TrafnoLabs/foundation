@@ -38,10 +38,24 @@ form button:disabled { opacity: .6; cursor: default }
 .there { padding: 8px 16px; font-size: 13px; color: var(--quiet); border-bottom: 1px solid var(--line) }
 #reach { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--quiet) }
 #reach div { display: flex; gap: 8px; align-items: flex-end } #reach label { flex: 1 }
-.link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--quiet); text-decoration: underline; cursor: pointer; align-self: flex-start }
+.link, form .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--quiet); text-decoration: underline; cursor: pointer; align-self: flex-start; text-align: left }
+.links { display: flex; flex-wrap: wrap; gap: 6px 16px }
+.row { display: flex; gap: 8px; align-items: center; justify-content: flex-end }
+form .plain { background: none; border: 1px solid var(--line); color: var(--text) }
+#attach { padding: 8px; display: flex }
+.files { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; align-items: flex-start }
+.mine .files { align-items: flex-end }
+.file { max-width: 100%; font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; background: none; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer }
+.file:disabled { opacity: .6; cursor: default }
+#picked:empty { display: none }
+#picked { margin: 0; align-items: flex-start }
+#rate { border-top: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px }
+#rate .row { justify-content: flex-start } #rate p { margin: 0 }
+#rate button { font: inherit; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); padding: 7px 14px; cursor: pointer }
+#rate button[aria-pressed=true], #rate #tellwhy { background: var(--back); color: var(--front); border-color: transparent; font-weight: 600 }
 </style>
 </head>
-<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}" data-here="{{.Desk.Here}}" data-back="{{.Desk.Back}}">
+<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}" data-files="{{.Files}}" data-file="{{.File}}" data-here="{{.Desk.Here}}" data-back="{{.Desk.Back}}">
 <header>
   <h1>{{.Title}}</h1>
   <button type="button" id="close" aria-label="Close the chat" title="Close" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
@@ -50,8 +64,18 @@ form button:disabled { opacity: .6; cursor: default }
 <main id="talk" aria-live="polite" tabindex="-1">
   {{if .Greeting}}<div class="greeting" id="greeting">{{.Greeting}}</div>{{end}}
   <p id="writing" class="quiet" hidden></p>
+  <p id="solved" class="quiet" hidden>This conversation has ended. Write again, and it goes on.</p>
   <p id="ended" class="quiet" hidden>This chat has ended.</p>
 </main>
+<section id="rate" aria-label="How did we do?" hidden>
+  <p>How did we do?</p>
+  <div class="row"><button type="button" id="good" aria-pressed="false">Good</button><button type="button" id="bad" aria-pressed="false">Not good</button></div>
+  <div id="why" hidden>
+    <label>Anything you want to tell us? <textarea id="words" rows="2" maxlength="2000"></textarea></label>
+    <div class="row"><button type="button" id="tellwhy">Send</button></div>
+  </div>
+  <p id="thanks" class="quiet" role="status"></p>
+</section>
 <form id="say">
   <div id="who" hidden>
     <label>Your name <input id="name" name="name" autocomplete="name" maxlength="100"></label>
@@ -63,8 +87,14 @@ form button:disabled { opacity: .6; cursor: default }
   </div>
   <p id="problem" role="alert" hidden></p>
   <textarea id="text" aria-label="Your message" placeholder="Write a message" rows="2" maxlength="{{.Text}}"></textarea>
-  <button id="send">Send</button>
-  <button type="button" class="link" id="forget" hidden>Forget this conversation on this device</button>
+  <div id="picked" class="files"></div>
+  <input id="file" type="file" multiple hidden>
+  <div class="row"><button type="button" class="plain" id="attach" aria-label="Attach a file" title="Attach a file" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6z"/></svg></button><button id="send">Send</button></div>
+  <div class="links" id="links" hidden>
+    <button type="button" class="link" id="finish">End the conversation</button>
+    <button type="button" class="link" id="copy">Save a copy</button>
+    <button type="button" class="link" id="forget">Forget this conversation on this device</button>
+  </div>
 </form>
 <noscript><p>The chat needs JavaScript.</p></noscript>
 <script nonce="{{.Nonce}}">
@@ -73,6 +103,7 @@ form button:disabled { opacity: .6; cursor: default }
   var here = location.pathname, ask = document.body.dataset.ask, talk = $('talk')
   var page = '', title = '', started = false, shown = [], waiting = [], over = null
   var desk = { here: document.body.dataset.here === 'true', back: document.body.dataset.back }, known = false, writer = '', isOpen = true, seen = '', told = 0, idle = 0
+  var picked = [], most = Number(document.body.dataset.files), large = Number(document.body.dataset.file), open = false, solved = false, asked = false, rated = ''
   // The key that lets this browser, and no other, read its conversation. It is kept
   // in this frame's own storage, which the site around it cannot read.
   var store = {
@@ -129,11 +160,36 @@ form button:disabled { opacity: .6; cursor: default }
   }
 
   var problem = function (words) { $('problem').textContent = words || ''; $('problem').hidden = !words }
-  var end = function () { $('ended').hidden = false; $('say').hidden = true; $('there').hidden = true; $('writing').hidden = true }
+  var size = function (n) { return n < 1024 ? n + ' bytes' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB' }
+  // save gives the visitor a file: one of a message, or the copy of what was said
+  var save = function (blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 60000)
+  }
+  var fileButton = function (m, f) {
+    var b = document.createElement('button')
+    b.type = 'button'; b.className = 'file'; b.textContent = f.name + ' · ' + size(f.size); b.title = 'Download ' + f.name; b.disabled = !f.id
+    b.onclick = function () {
+      problem(); b.disabled = true
+      fetch(here + '/file/' + m.id + '/' + f.id, { headers: { 'X-Chat-Key': key } }).then(function (r) { if (!r.ok) throw new Error('refused'); return r.blob() }).then(function (blob) { save(blob, f.name) })
+        .catch(function () { problem('That file could not be fetched; try again in a moment.') }).then(function () { b.disabled = false })
+    }
+    return b
+  }
+  var pick = function () {
+    $('picked').textContent = ''
+    picked.forEach(function (f, i) {
+      var b = document.createElement('button')
+      b.type = 'button'; b.className = 'file'; b.textContent = f.name + ' · ' + size(f.size) + ' ✕'; b.setAttribute('aria-label', 'Leave out ' + f.name)
+      b.onclick = function () { picked.splice(i, 1); pick(); $('attach').focus() }
+      $('picked').appendChild(b)
+    })
+  }
+  var end = function () { $('rate').hidden = true; $('ended').hidden = false; $('say').hidden = true; $('there').hidden = true; $('writing').hidden = true }
   var draw = function () {
     var near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80
     Array.prototype.forEach.call(talk.querySelectorAll('.m'), function (el) { el.remove() })
-    var ids = shown.map(function (m) { return m.text })
+    var ids = shown.filter(function (m) { return m.mine }).map(function (m) { return m.text })
     waiting = waiting.filter(function (w) { return !(w.sent && ids.indexOf(w.text) >= 0) })
     shown.concat(waiting).forEach(function (m) {
       var el = document.createElement('div'), who = document.createElement('div'), words = document.createElement('div')
@@ -146,7 +202,12 @@ form button:disabled { opacity: .6; cursor: default }
         words.innerHTML = m.html // made safe by the server
         Array.prototype.forEach.call(words.querySelectorAll('a'), function (a) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow' })
       }
-      el.appendChild(who); el.appendChild(words); talk.insertBefore(el, $('writing'))
+      el.appendChild(who); if (!m.bare) el.appendChild(words)
+      if (m.files && m.files.length) {
+        var list = document.createElement('div'); list.className = 'files'
+        m.files.forEach(function (f) { list.appendChild(fileButton(m, f)) }); el.appendChild(list)
+      }
+      talk.insertBefore(el, $('writing'))
     })
     $('there').hidden = false
     $('there').textContent = desk.here ? 'We are here.' : desk.back ? 'We are back ' + when(desk.back) + '. Write, and we answer then.' : 'Nobody is here just now. Write, and we answer as soon as we can.'
@@ -154,7 +215,10 @@ form button:disabled { opacity: .6; cursor: default }
     // nobody there: an address is the only way to reach them, so it is asked for
     $('who').hidden = started || (desk.here && (ask === 'no' || !ask))
     $('reach').hidden = !started || known || desk.here
-    $('forget').hidden = !started
+    $('links').hidden = $('attach').hidden = !started
+    $('finish').hidden = !open; $('solved').hidden = !solved
+    $('rate').hidden = !asked; $('why').hidden = !rated
+    $('good').setAttribute('aria-pressed', String(rated === 'good')); $('bad').setAttribute('aria-pressed', String(rated === 'bad'))
     if (near) talk.scrollTop = talk.scrollHeight
     look()
   }
@@ -176,7 +240,9 @@ form button:disabled { opacity: .6; cursor: default }
             wait = 0
             var m = JSON.parse(line)
             if (m.ended) { end(); mine.over = true; return }
-            shown = m.messages || []; desk = { here: !!m.here, back: m.back }; writer = m.writing || ''; known = !!m.known; draw()
+            shown = m.messages || []; desk = { here: !!m.here, back: m.back }; writer = m.writing || ''; known = !!m.known
+            open = !!m.open; solved = !!m.solved; asked = !!m.ask; rated = m.rated || ''; if (!asked) { $('words').value = ''; $('thanks').textContent = '' }
+            draw()
           })
           if (mine.over) return
           return next()
@@ -202,35 +268,41 @@ form button:disabled { opacity: .6; cursor: default }
     return some()
   }
 
-  var post = function (m, tries) {
-    return fetch(here + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Chat-Key': key }, body: JSON.stringify(m) }).then(function (r) {
+  var post = function (m, tries, files) {
+    var body = JSON.stringify(m), headers = { 'X-Chat-Key': key }
+    if (files && files.length) {
+      var form = new FormData(); form.append('message', body); files.forEach(function (f) { form.append('file', f, f.name) }); body = form
+    } else headers['Content-Type'] = 'application/json'
+    return fetch(here + '/say', { method: 'POST', headers: headers, body: body }).then(function (r) {
       return r.json().catch(function () { return {} }).then(function (said) {
         if (r.ok) return null
-        if (said.errorCode === 'challenge' && tries < 3) return solve(said.stamp, said.difficulty).then(function (s) { m.stamp = said.stamp; m.solution = s; return post(m, tries + 1) })
+        if (said.errorCode === 'challenge' && tries < 3) return solve(said.stamp, said.difficulty).then(function (s) { m.stamp = said.stamp; m.solution = s; return post(m, tries + 1, files) })
         return said.errorCode ? said : { errorCode: 'unavailable', message: 'that did not arrive; try again in a moment' }
       })
     }, function () {
       // out of reach for a moment: the same message once more lands once
-      if (tries < 2) return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return post(m, tries + 1) })
+      if (tries < 2) return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return post(m, tries + 1, files) })
       return { errorCode: 'unavailable', message: 'you seem to be offline; try again in a moment' }
     })
   }
 
   $('say').addEventListener('submit', function (e) {
     e.preventDefault()
-    var text = $('text').value.trim(), name = $('name').value.trim(), email = $('email').value.trim()
+    var text = $('text').value.trim(), name = $('name').value.trim(), email = $('email').value.trim(), files = picked
     problem()
-    if (!text) { $('text').focus(); return }
+    if (!text && !files.length) { $('text').focus(); return }
     if (!started && ask === 'must' && (!name || !email)) { problem('Say your name and your email address first, so that we can answer you.'); (name ? $('email') : $('name')).focus(); return }
-    var w = { mine: true, text: text }
+    var w = { mine: true, text: text || files.map(function (f) { return f.name.split(/\s+/).filter(Boolean).join(' ') }).join(', '), bare: !text, files: files }
+    picked = []; pick()
     waiting.push(w); draw(); talk.scrollTop = talk.scrollHeight
     $('send').disabled = true; $('text').value = ''; stopped()
-    post({ id: random(12).replace(/_/g, '-').replace(/^-/, 'a'), text: text, name: name, email: email, page: page, title: title }, 0).then(function (bad) {
+    post({ id: random(12).replace(/_/g, '-').replace(/^-/, 'a'), text: text, name: name, email: email, page: page, title: title }, 0, files).then(function (bad) {
       $('send').disabled = false
       if (bad) {
         waiting = waiting.filter(function (x) { return x !== w }); draw()
         if (bad.errorCode === 'ended') { end(); return }
         if (!$('text').value) $('text').value = text
+        if (!picked.length) { picked = files; pick() }
         problem(bad.message.charAt(0).toUpperCase() + bad.message.slice(1) + '.')
         return
       }
@@ -241,6 +313,36 @@ form button:disabled { opacity: .6; cursor: default }
   })
   $('text').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('send').disabled) $('say').requestSubmit() } })
   $('text').addEventListener('input', write)
+  var take = function (files) {
+    problem()
+    Array.prototype.forEach.call(files, function (f) {
+      if (f.size > large) problem(f.name + ' is larger than ' + Math.round(large / 1048576) + ' MB.')
+      else if (picked.length >= most) problem('Send at most ' + most + ' files at once.')
+      else picked.push(f)
+    })
+    pick()
+  }
+  $('attach').addEventListener('click', function () { $('file').click() })
+  $('file').addEventListener('change', function () { take($('file').files); $('file').value = ''; $('text').focus() })
+  $('text').addEventListener('paste', function (e) { var f = e.clipboardData && e.clipboardData.files; if (started && f && f.length) { e.preventDefault(); take(f) } })
+  // ask sends something about the conversation itself, and says why it did not arrive
+  var send = function (path, what) {
+    problem()
+    return fetch(here + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Chat-Key': key }, body: JSON.stringify(what) }).then(function (r) { if (!r.ok) throw new Error('refused'); return true })
+      .catch(function () { problem('That did not arrive; try again in a moment.'); return false })
+  }
+  $('finish').addEventListener('click', function () { stopped(); send('/end', {}) })
+  var score = function (s) { return function () { $('thanks').textContent = ''; send('/rate', { score: s, comment: $('words').value.trim() }).then(function (ok) { if (ok) $('thanks').textContent = 'Thank you.' }) } }
+  $('good').addEventListener('click', score('good'))
+  $('bad').addEventListener('click', score('bad'))
+  $('tellwhy').addEventListener('click', function () { score(rated)() })
+  $('copy').addEventListener('click', function () {
+    var plain = function (html) { var d = new DOMParser().parseFromString(html.replace(/<\/(p|li|h[1-6]|pre|blockquote)>|<br\s*\/?>/g, '$&\n'), 'text/html'); return d.body.textContent.trim() }
+    var said = shown.map(function (m) {
+      return new Date(m.at).toLocaleString() + ', ' + (m.mine ? 'You' : m.who || 'Support') + ':\n' + (m.mine ? m.text : plain(m.html || '')) + (m.files && m.files.length ? '\nFiles: ' + m.files.map(function (f) { return f.name }).join(', ') : '')
+    })
+    save(new Blob([document.title + '\n\n' + said.join('\n\n') + '\n'], { type: 'text/plain;charset=utf-8' }), 'conversation.txt')
+  })
   var keep = function () {
     var email = $('later').value.trim()
     problem()
@@ -254,7 +356,7 @@ form button:disabled { opacity: .6; cursor: default }
   $('later').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); keep() } })
   $('forget').addEventListener('click', function () {
     if (over) over.abort()
-    over = null; stopped(); store.set(''); key = random(32); started = false; shown = []; waiting = []; known = false; writer = ''; seen = ''; problem(); draw(); $('text').focus()
+    over = null; stopped(); store.set(''); key = random(32); started = false; shown = []; waiting = []; known = false; open = solved = asked = false; rated = ''; picked = []; pick(); writer = ''; seen = ''; problem(); draw(); $('text').focus()
   })
 
   if (document.body.dataset.ended === 'true') { end(); return }
