@@ -44,6 +44,12 @@
       }
     },
     {
+      "id": "dial",
+      "name": "Session",
+      "type": "text",
+      "description": "The person of a calling session (a crmDialPerson) it was made to, when it was made from the Dialer"
+    },
+    {
       "id": "owner",
       "name": "Caller",
       "type": "user",

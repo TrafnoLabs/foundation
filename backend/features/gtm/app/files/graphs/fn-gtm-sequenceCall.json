@@ -1,0 +1,577 @@
+{
+  "id": "fn-gtm-sequenceCall",
+  "name": "Sequence call",
+  "description": "A sales sequence's call step, run by the sequence's workflow as its agent: queues one call to the enrolled contact as a gtmSequenceCall named by the step's call key (so a step tried again queues it once), for the Go to market app to plan as a follow-up of type call in the CRM, for the rep the contact was enrolled for. A contact no longer active in the sequence gets none. The sequence goes on without waiting for the call.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "enrollment",
+            "type": "string",
+            "description": "The enrollment, {{ $trigger.enrollment }} in a sequence"
+          },
+          {
+            "id": "subject",
+            "type": "string",
+            "optional": true,
+            "description": "What to call about, with its merge fields filled; without one it is Call and the name"
+          },
+          {
+            "id": "notes",
+            "type": "string",
+            "optional": true,
+            "description": "What the caller should know or say, in Markdown"
+          },
+          {
+            "id": "callKey",
+            "type": "string",
+            "optional": true,
+            "description": "The step's call key, given by the caller"
+          }
+        ]
+      }
+    },
+    {
+      "id": "eid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(enrollment ?? \"\") == \"\" ? \"none\" : string(enrollment)"
+      }
+    },
+    {
+      "id": "enr",
+      "type": "records.get",
+      "title": "The enrollment",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmEnrollment"
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let k = string(callKey ?? \"\");\n{skip: e == nil ? \"there is no enrollment \" + eid : string(e.status ?? \"\") != \"active\" ? \"the contact is \" + string(e.status) + \" (\" + string(e.why ?? \"\") + \")\" : \"\",\n id: k != \"\" \u0026\u0026 k matches \"^[A-Za-z0-9_-]+$\" \u0026\u0026 len(k) \u003c= 120 ? \"sq-\" + k : \"sq-\" + string(fresh),\n args: {entity: \"gtmSequenceCall\", values: {enrollment: eid, sequence: string(e?.sequence ?? \"\"), subject: trim(string(subject ?? \"\")), notes: string(notes ?? \"\")}}}"
+      }
+    },
+    {
+      "id": "skipped",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.skip != \"\""
+      }
+    },
+    {
+      "id": "skipIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "skipWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.skip"
+      }
+    },
+    {
+      "id": "skipStatus",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"skipped\""
+      }
+    },
+    {
+      "id": "skipOut",
+      "type": "flow.return",
+      "title": "Nobody to call",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The queued call"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "queued or skipped"
+          },
+          {
+            "id": "why",
+            "type": "string",
+            "description": "Why nothing was queued"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "queue",
+      "type": "live.sendCommand",
+      "title": "Queue the call",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "title": "Queued already by an earlier try",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(message ?? \"\") contains \"already a record\""
+      }
+    },
+    {
+      "id": "againIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "title": "Refused",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The queued call"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "queued or skipped"
+          },
+          {
+            "id": "why",
+            "type": "string",
+            "description": "Why nothing was queued"
+          }
+        ]
+      }
+    },
+    {
+      "id": "queued",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"queued\""
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The queued call"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "queued or skipped"
+          },
+          {
+            "id": "why",
+            "type": "string",
+            "description": "Why nothing was queued"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "enrollment"
+      },
+      "to": {
+        "node": "eid",
+        "pin": "enrollment"
+      }
+    },
+    {
+      "from": {
+        "node": "eid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "enr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "eid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "eid"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "subject"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "notes"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "notes"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "callKey"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "callKey"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipped",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skipped",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skipStatus",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "skipWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "queue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "queue",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "queue",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "queue",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "queue",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "againIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "againIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "againIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "queue",
+        "pin": "message"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "queue",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "queued",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "status"
+      }
+    }
+  ]
+}

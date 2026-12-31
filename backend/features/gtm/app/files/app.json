@@ -27,6 +27,7 @@
     "gtmScoreRule",
     "gtmScoreEvent",
     "crmActivity",
+    "crmCall",
     "crmCompany",
     "gtmSend",
     "gtmSendTo",
@@ -46,6 +47,7 @@
     "gtmEnrollment",
     "gtmMailbox",
     "gtmSequenceSend",
+    "gtmSequenceCall",
     "gtmSequenceReply",
     "gtmSdrAgent",
     "crmCompanyNews",
@@ -348,6 +350,7 @@
         "entity:gtmEnrollment.*",
         "entity:gtmMailbox.*",
         "entity:gtmSequenceSend.*",
+        "entity:gtmSequenceCall.*",
         "entity:gtmSequenceReply.*",
         "entity:gtmSdrAgent.*",
         "entity:gtmMrr.read",
@@ -390,6 +393,7 @@
         "entity:gtmSequence.read",
         "entity:gtmEnrollment.read",
         "entity:gtmSequenceSend.read",
+        "entity:gtmSequenceCall.read",
         "entity:gtmSequenceReply.read",
         "entity:gtmSdrAgent.read",
         "entity:gtmMrr.read",
@@ -491,9 +495,10 @@
       "id": "sequenceSender",
       "title": "Sequence sender",
       "byApp": true,
-      "description": "Held by the Go to market app itself so it can send sequence emails from the reps' mailboxes, check consent and suppressions again before each, keep each enrollment's thread, read replies, take contacts out, record their opt-outs and enroll them again after a not-now; grant it to no one",
+      "description": "Held by the Go to market app itself so it can send sequence emails from the reps' mailboxes, check consent and suppressions again before each, keep each enrollment's thread, read replies, take contacts out, plan a call step's call for the rep, record their opt-outs and enroll them again after a not-now; grant it to no one",
       "actions": [
         "entity:gtmSequenceSend.*",
+        "entity:gtmSequenceCall.read",
         "entity:gtmEnrollment.read",
         "entity:gtmEnrollment.update",
         "entity:gtmMailbox.read",
@@ -512,7 +517,9 @@
         "entity:gtmSdrAgent.update",
         "entity:crmCompany.read",
         "entity:crmCompanyNews.read",
-        "entity:crmActivity.read"
+        "entity:crmActivity.read",
+        "entity:crmActivity.create",
+        "entity:crmCall.read"
       ],
       "agentWarning": "A Sequence sender sends email from every rep's mailbox"
     },
@@ -540,21 +547,24 @@
       "id": "sequenceRunner",
       "title": "Sequence runner",
       "byApp": true,
-      "description": "Granted by the Go to market app to a sequence's own workflow agent on that sequence: reads the sequence, its enrollments and SDR agent and queues its emails, whoever published it; grant it to no one",
+      "description": "Granted by the Go to market app to a sequence's own workflow agent on that sequence: reads the sequence, its enrollments and SDR agent and queues its emails and calls, whoever published it; grant it to no one",
       "actions": [
         "entity:gtmSequence.read",
         "entity:gtmEnrollment.read",
         "entity:gtmSdrAgent.read",
         "entity:gtmSequenceSend.read",
-        "entity:gtmSequenceSend.create"
+        "entity:gtmSequenceSend.create",
+        "entity:gtmSequenceCall.read",
+        "entity:gtmSequenceCall.create"
       ],
       "rowRules": {
         "gtmSequence": "principal.hasRole('sequenceRunner', record._id ?? \"\")",
         "gtmEnrollment": "principal.hasRole('sequenceRunner', record.sequence ?? \"\")",
         "gtmSdrAgent": "principal.hasRole('sequenceRunner', record.sequence ?? \"\")",
-        "gtmSequenceSend": "principal.hasRole('sequenceRunner', record.sequence ?? \"\")"
+        "gtmSequenceSend": "principal.hasRole('sequenceRunner', record.sequence ?? \"\")",
+        "gtmSequenceCall": "principal.hasRole('sequenceRunner', record.sequence ?? \"\")"
       },
-      "agentWarning": "A sequence's workflow reads its enrollments and queues its emails"
+      "agentWarning": "A sequence's workflow reads its enrollments and queues its emails and calls"
     },
     {
       "id": "revenueKeeper",
@@ -787,7 +797,7 @@
       "graph": "fn-gtm-sequenceSteps",
       "title": "Add a sequence's steps",
       "effect": "write",
-      "description": "Adds steps at the end of a sales sequence (args sequence, steps: [{kind: email, subject, body} | {kind: wait, days} | {kind: call, title?} | {kind: linkedin, title?}]), in order; an email with an empty subject follows up in the thread. Gives how many were added and why it stopped; the sequence stays a draft until it is published."
+      "description": "Adds steps at the end of a sales sequence (args sequence, steps: [{kind: email, subject, body} | {kind: wait, days} | {kind: call, title?, notes?} | {kind: linkedin, title?}]), in order; an email with an empty subject follows up in the thread; a call is a follow-up in the CRM for the contact's rep. Gives how many were added and why it stopped; the sequence stays a draft until it is published."
     },
     {
       "name": "enroll",
@@ -809,6 +819,13 @@
       "title": "Sequence email",
       "effect": "write",
       "description": "A sales sequence's email step (args enrollment, subject?, body): queues the email to the enrolled contact, which the app sends from the owner's mailbox in its window and under its daily cap; nothing for a contact no longer in the sequence. An empty subject follows up in the same thread."
+    },
+    {
+      "name": "sequenceCall",
+      "graph": "fn-gtm-sequenceCall",
+      "title": "Sequence call",
+      "effect": "write",
+      "description": "A sales sequence's call step (args enrollment, subject?, notes?): plans a call to the enrolled contact, as a follow-up of type call in the CRM for the rep they were enrolled for, due now, so it is in their Dialer; nothing for a contact no longer in the sequence. The sequence goes on without waiting for the call."
     },
     {
       "name": "sdrDraft",
@@ -1039,6 +1056,12 @@
       "description": "Sends it in the background, one at a time per mailbox (keyed by the owner's mailbox), once per change"
     },
     {
+      "id": "onSequenceCall",
+      "graph": "gtm-onSequenceCall",
+      "title": "A sequence reached a call",
+      "description": "Plans the call as a follow-up in the CRM, for the rep the contact was enrolled for, once"
+    },
+    {
       "id": "onSequenceReply",
       "graph": "gtm-onSequenceReply",
       "title": "A message arrived in a rep's mailbox",
@@ -1049,6 +1072,12 @@
       "graph": "gtm-onSequenceBooking",
       "title": "A meeting was booked: leave sequences",
       "description": "Takes the contact out of the sequences that exit on a meeting"
+    },
+    {
+      "id": "onSequenceCalled",
+      "graph": "gtm-onSequenceCalled",
+      "title": "A call booked a meeting: leave sequences",
+      "description": "Takes the contact out of the sequences that exit on a meeting when a call ended in one"
     },
     {
       "id": "onSequenceDeal",

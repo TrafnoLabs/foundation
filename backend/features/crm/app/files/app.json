@@ -21,7 +21,9 @@
     "crmCall",
     "crmCallSettings",
     "crmCallLine",
-    "crmNoCall"
+    "crmNoCall",
+    "crmDial",
+    "crmDialPerson"
   ],
   "commands": [
     {
@@ -295,7 +297,7 @@
       "graph": "cmd-crm-call-start",
       "action": "entity:crmCall.create",
       "title": "Start a call",
-      "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?, zone?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Refused for a contact who is not to be called, a number on the list of those not to be called, and outside the business's calling hours where the number is. Only a person starts a call, never an agent, an app or the chat."
+      "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?, zone?, dial?}, to being the number, else the contact's own. dial is the person of a calling session (crmDialPerson) it is made to. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Refused for a contact who is not to be called, a number on the list of those not to be called, and outside the business's calling hours where the number is. Only a person starts a call, never an agent, an app or the chat."
     },
     {
       "type": "call.placed",
@@ -330,7 +332,7 @@
       "graph": "cmd-crm-call-save",
       "action": "entity:crmCall.update",
       "title": "Say how a call went",
-      "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call."
+      "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call. Of a call made from a calling session it also says on that person what became of them, and done finishes the follow-up they were called for, unless nobody answered or they are to be called back."
     },
     {
       "type": "call.delete",
@@ -366,6 +368,41 @@
       "action": "entity:crmNoCall.delete",
       "title": "Take a number off the list",
       "description": "Takes the target number off the list of those not to call, so that calls to it may start again. A Sales manager's; one put there for a contact goes with the contact's own mark (crm.contact.noCalls) too."
+    },
+    {
+      "type": "dial.start",
+      "graph": "cmd-crm-dial-start",
+      "action": "entity:crmDial.create",
+      "title": "Start a calling session",
+      "description": "Starts a calling session for the caller, one person after another: args {name?, group?, zone?}. With a group, picked or by a saved view, everybody in it, by name; without one, those the caller has a follow-up of type call with, due by the end of today in zone, the earliest first. At most 500 people, each once. Nobody is called by this: the caller presses Call for each. The target is the new session's id."
+    },
+    {
+      "type": "dial.update",
+      "graph": "cmd-crm-dial-update",
+      "action": "entity:crmDial.update",
+      "title": "Rename or end a calling session",
+      "description": "Changes the target calling session: args {name?, ended?}. ended true ends it, false goes on with it."
+    },
+    {
+      "type": "dial.skip",
+      "graph": "cmd-crm-dial-skip",
+      "action": "entity:crmDialPerson.update",
+      "title": "Skip a person",
+      "description": "Leaves the target person (a crmDialPerson) of a calling session out: args {why?}. A follow-up to call them stays due."
+    },
+    {
+      "type": "dial.later",
+      "graph": "cmd-crm-dial-later",
+      "action": "entity:crmDialPerson.update",
+      "title": "Call a person later",
+      "description": "Puts the target person (a crmDialPerson) at the end of their calling session, waiting again, whether they were waiting, skipped or called. No args."
+    },
+    {
+      "type": "dial.delete",
+      "graph": "cmd-crm-dial-delete",
+      "action": "entity:crmDial.delete",
+      "title": "Delete a calling session",
+      "description": "Deletes the target calling session with its list of people. The calls that were made, the contacts and the follow-ups stay."
     }
   ],
   "queries": [
@@ -416,6 +453,16 @@
       "name": "myCall",
       "graph": "qry-crm-myCall",
       "description": "The caller's own call going on, or the last one until they are done with it, and whether they can call now: {call?, ready, why, from, recorded}. No params"
+    },
+    {
+      "name": "dialSessions",
+      "graph": "qry-crm-dialSessions",
+      "description": "The calling sessions the person may read, their own or, for a Sales manager, everybody's, the newest first: {sessions: [{id, name, owner, ownerName, mine, source, startedAt, endedAt, people, left}]}, left being how many are still waiting. No params"
+    },
+    {
+      "name": "dialer",
+      "graph": "qry-crm-dialer",
+      "description": "One calling session as its caller works through it, live: params {session}. Gives {session, next, people, counts}: next is the first one waiting who can be called, with their company, title, phone, notes and what the follow-up says; people is everybody in their order with state, how it went and pass, why somebody waiting is passed over (no phone number, archived, not to be called)"
     }
   ],
   "roles": [
@@ -445,7 +492,9 @@
         "entity:crmCall.*",
         "entity:crmCallLine.*",
         "entity:crmCallSettings.*",
-        "entity:crmNoCall.*"
+        "entity:crmNoCall.*",
+        "entity:crmDial.*",
+        "entity:crmDialPerson.*"
       ]
     },
     {
@@ -470,7 +519,9 @@
         "entity:crmCall.*",
         "entity:crmCallLine.*",
         "entity:crmCallSettings.read",
-        "entity:crmNoCall.*"
+        "entity:crmNoCall.*",
+        "entity:crmDial.*",
+        "entity:crmDialPerson.*"
       ]
     }
   ],
