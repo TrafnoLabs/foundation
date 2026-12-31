@@ -1,0 +1,1164 @@
+{
+  "id": "fn-staff-changeClaim",
+  "name": "Send or decide an expense claim",
+  "description": "Sends, takes back, decides on or marks a claim as the caller, with the staff.claim commands.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "claim",
+            "type": "string",
+            "description": "Its id, from staff.myClaims"
+          },
+          {
+            "id": "do",
+            "type": "string",
+            "description": "send, recall, approve, sendBack or pay"
+          },
+          {
+            "id": "reason",
+            "type": "string",
+            "description": "A word for the person; needed to send it back. For pay, how it was paid",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let q = trim(string(claim ?? \"\")); let h = trim(string(what ?? \"\")); let s = trim(string(reason ?? \"\")); {how: h, id: q, link: \"workbench:staffClaim/\" + q, args: s == \"\" || h in [\"send\", \"recall\"] ? {} : h == \"pay\" ? {how: s} : {reason: s}, problem: q == \"\" ? \"say which claim\" : !(h in [\"send\", \"recall\", \"approve\", \"sendBack\", \"pay\"]) ? \"do is send, recall, approve, sendBack or pay\" : len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffClaim\" \u0026\u0026 string(#.id) == q) ? \"this run may only change the records it was started for\" : \"\"}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sendIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"send\""
+      }
+    },
+    {
+      "id": "sendIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.claim.send"
+      }
+    },
+    {
+      "id": "sendNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sendOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recallIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"recall\""
+      }
+    },
+    {
+      "id": "recallIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "recall",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.claim.recall"
+      }
+    },
+    {
+      "id": "recallNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recallOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approveIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"approve\""
+      }
+    },
+    {
+      "id": "approveIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 600
+      }
+    },
+    {
+      "id": "approve",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.claim.approve"
+      }
+    },
+    {
+      "id": "approveNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approveOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sendBackIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"sendBack\""
+      }
+    },
+    {
+      "id": "sendBackIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "sendBack",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.claim.sendBack"
+      }
+    },
+    {
+      "id": "sendBackNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sendBackOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"pay\""
+      }
+    },
+    {
+      "id": "payIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 600
+      }
+    },
+    {
+      "id": "pay",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.claim.pay"
+      }
+    },
+    {
+      "id": "payNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "d",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "do"
+      },
+      "to": {
+        "node": "d",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reason"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reason"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "sendIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "sendIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sendIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "sendNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "sendNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "sendOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recallIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "recallIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recallIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recall",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recall",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sendIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "recallIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recallIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "recall",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recall",
+        "pin": "message"
+      },
+      "to": {
+        "node": "recallNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "recall",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "recallNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recallOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recallOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "recall",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "recallOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "recallIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "approveIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "message"
+      },
+      "to": {
+        "node": "approveNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "approveNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBackIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBackIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBackIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBack",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBack",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "sendBackIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBackIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "sendBack",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBack",
+        "pin": "message"
+      },
+      "to": {
+        "node": "sendBackNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBack",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "sendBackNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBackOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendBackOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBack",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "sendBackOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "payIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sendBackIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "payIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "message"
+      },
+      "to": {
+        "node": "payNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "payNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "payOk",
+        "pin": "then"
+      }
+    }
+  ]
+}

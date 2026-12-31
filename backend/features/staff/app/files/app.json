@@ -2,14 +2,22 @@
   "id": "staff",
   "name": "Staff",
   "icon": "badge",
-  "description": "Who works here and who is off: a directory of the staff with their job titles, teams, managers and work contacts, and their time off, asked for, approved by their manager and counted by itself. Everybody in the tenant but its guests uses it; staff administrators keep it.",
+  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Everybody in the tenant but its guests uses it; staff administrators keep it.",
   "entities": [
     "staffPerson",
     "staffTeam",
     "staffPolicy",
     "staffTimeOff",
     "staffAdjust",
-    "peopleAway"
+    "peopleAway",
+    "staffCategory",
+    "staffSettings",
+    "staffClaim",
+    "staffExpense",
+    "billingExpense",
+    "billingVendor",
+    "billingAccount",
+    "billingSettings"
   ],
   "commands": [
     {
@@ -171,7 +179,154 @@
       "graph": "cmd-staff-timeOff-settle",
       "action": "entity:staffTimeOff.update",
       "title": "Keep who approves in step",
-      "description": "Puts who approves everybody's time off in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id."
+      "description": "Puts who approves everybody's time off and expense claims in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id."
+    },
+    {
+      "type": "category.add",
+      "graph": "cmd-staff-category-add",
+      "action": "entity:staffCategory.create",
+      "title": "Add a kind of expense",
+      "description": "Adds a kind of expense at the target id, such as Travel: args {name, account? (the number of the expense account in Billing it counts as)}. Only staff administrators may."
+    },
+    {
+      "type": "category.update",
+      "graph": "cmd-staff-category-update",
+      "action": "entity:staffCategory.update",
+      "title": "Change a kind of expense",
+      "description": "Changes what is given of the target kind of expense: args {name?, account?}. Expenses of it follow."
+    },
+    {
+      "type": "category.archive",
+      "graph": "cmd-staff-category-archive",
+      "action": "entity:staffCategory.update",
+      "title": "Archive a kind of expense",
+      "description": "Archives the target kind of expense: nobody chooses it any more. Expenses of it keep it."
+    },
+    {
+      "type": "category.restore",
+      "graph": "cmd-staff-category-restore",
+      "action": "entity:staffCategory.update",
+      "title": "Bring back a kind of expense",
+      "description": "Brings the target kind of expense back from the archive."
+    },
+    {
+      "type": "category.delete",
+      "graph": "cmd-staff-category-delete",
+      "action": "entity:staffCategory.delete",
+      "title": "Delete a kind of expense",
+      "description": "Deletes the target kind of expense when no expense has it; one that was used is archived with staff.category.archive instead."
+    },
+    {
+      "type": "category.addUsual",
+      "graph": "cmd-staff-category-addUsual",
+      "action": "entity:staffCategory.create",
+      "title": "Add the usual kinds of expense",
+      "description": "Adds kinds of expense to start from and change, when there are none: Travel, Meals, Software, Office and Other, with the accounts a new set of books in Billing has for them. The target is any new id."
+    },
+    {
+      "type": "settings.set",
+      "graph": "cmd-staff-settings-set",
+      "action": "entity:staffSettings.create",
+      "title": "Set the currency of claims",
+      "description": "Sets the currency expense claims are in: args {currency}, its three letters, such as usd or eur. Amounts typed before are not converted. The target is staff."
+    },
+    {
+      "type": "claim.add",
+      "graph": "cmd-staff-claim-add",
+      "action": "entity:staffClaim.create",
+      "title": "Start an expense claim",
+      "description": "Starts an expense claim at the target id, a draft to put expenses in with staff.expense.add: args {title? (named after the month when left out), person? (another's id in the directory, which only a staff administrator may give)}."
+    },
+    {
+      "type": "claim.update",
+      "graph": "cmd-staff-claim-update",
+      "action": "entity:staffClaim.update",
+      "title": "Rename an expense claim",
+      "description": "Changes the title of the target claim: args {title}."
+    },
+    {
+      "type": "claim.send",
+      "graph": "cmd-staff-claim-send",
+      "action": "entity:staffClaim.update",
+      "title": "Send an expense claim",
+      "description": "Sends the target claim to whoever approves for its person, once every expense in it has a day, an amount and whom was paid or what for. One a staff administrator sends for somebody else, and that of a staff administrator with nobody above them, is approved at once."
+    },
+    {
+      "type": "claim.recall",
+      "graph": "cmd-staff-claim-recall",
+      "action": "entity:staffClaim.update",
+      "title": "Take an expense claim back",
+      "description": "Takes the target claim, which was sent and is not decided, back to change it."
+    },
+    {
+      "type": "claim.approve",
+      "graph": "cmd-staff-claim-approve",
+      "action": "entity:staffClaim.update",
+      "title": "Approve an expense claim",
+      "description": "Approves the target claim, which waits for the caller, so that it is paid back: args {reason?}, a word for the person. Their manager may, or a staff administrator, and nobody for themselves."
+    },
+    {
+      "type": "claim.sendBack",
+      "graph": "cmd-staff-claim-sendBack",
+      "action": "entity:staffClaim.update",
+      "title": "Send an expense claim back",
+      "description": "Sends the target claim back to its person to change and send again, one that waits or one that was approved and is not paid back yet: args {reason}, which they are told. Their manager may, or a staff administrator, and nobody for themselves."
+    },
+    {
+      "type": "claim.pay",
+      "graph": "cmd-staff-claim-pay",
+      "action": "entity:staffClaim.update",
+      "title": "Mark an expense claim as paid back",
+      "description": "Says that the target claim, which is approved, was paid back: args {on? (the day, today's when left out), how? (such as with the salary)}. No money is moved. Where Billing is installed, its expenses become drafts there. Only staff administrators may."
+    },
+    {
+      "type": "claim.unpay",
+      "graph": "cmd-staff-claim-unpay",
+      "action": "entity:staffClaim.update",
+      "title": "Say an expense claim was not paid back",
+      "description": "Takes back that the target claim was paid back, when it was marked by mistake: it is approved again, and its expenses that are still drafts in Billing are deleted there. Only staff administrators may."
+    },
+    {
+      "type": "claim.delete",
+      "graph": "cmd-staff-claim-delete",
+      "action": "entity:staffClaim.delete",
+      "title": "Delete an expense claim",
+      "description": "Deletes the target claim with its expenses and their receipts, while it is a draft or was sent back. One that was sent is taken back first; one that is approved or paid back is kept, since it says what the business owed."
+    },
+    {
+      "type": "expense.add",
+      "graph": "cmd-staff-expense-add",
+      "action": "entity:staffExpense.create",
+      "title": "Add an expense to a claim",
+      "description": "Adds an expense at the target id to a claim that is not sent: args {claim, date?, vendor?, amount?, category?, note?, receipt?}. With only a receipt, and where Billing is installed, the receipt is read and what it says is filled in for the person to check. A claim holds 100."
+    },
+    {
+      "type": "expense.update",
+      "graph": "cmd-staff-expense-update",
+      "action": "entity:staffExpense.update",
+      "title": "Change an expense",
+      "description": "Changes what is given of the target expense, while its claim is not sent: args {date?, vendor?, amount?, category?, note?, receipt?}; an empty one is taken away."
+    },
+    {
+      "type": "expense.read",
+      "graph": "cmd-staff-expense-read",
+      "action": "entity:staffExpense.update",
+      "title": "Read a receipt again",
+      "description": "Has the receipt of the target expense read once more, and fills in what is missing: where Billing is installed, while the claim is not sent."
+    },
+    {
+      "type": "expense.setRead",
+      "graph": "cmd-staff-expense-setRead",
+      "action": "entity:staffExpense.update",
+      "title": "Keep what a receipt says",
+      "description": "Fills in what the receipt of the target expense says and its person has not typed. Sent by the app itself: args {reads, date?, vendor?, amount?, notes?, failed?}."
+    },
+    {
+      "type": "expense.delete",
+      "graph": "cmd-staff-expense-delete",
+      "action": "entity:staffExpense.delete",
+      "title": "Delete an expense",
+      "description": "Deletes the target expense and its receipt, while its claim is not sent."
     }
   ],
   "queries": [
@@ -223,10 +378,30 @@
     {
       "name": "myDay",
       "graph": "qry-staff-myDay",
-      "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+      "description": "The time off and expense claims that wait for the caller as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
       "day": {
-        "title": "Time off to approve"
+        "title": "Time off and expenses"
       }
+    },
+    {
+      "name": "categories",
+      "graph": "qry-staff-categories",
+      "description": "The kinds of expense and the currency claims are in: params {}. {categories: [{id, name, account (its account in Billing), archived}], currency (three letters), currencies (those that may be set), billing (whether Billing is installed, so that receipts are read and claims paid back go there), mayChange}."
+    },
+    {
+      "name": "claims",
+      "graph": "qry-staff-claims",
+      "description": "The caller's own expense claims, or with all everybody's that were sent, for a staff administrator: params {all?}. {claims: [{id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow}], the latest first, currency, inDirectory (whether the caller may claim), mayChange (whether they are a staff administrator)}."
+    },
+    {
+      "name": "claim",
+      "graph": "qry-staff-claim",
+      "description": "One expense claim with its expenses: params {id}. {claim: {id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow} (null when it is not there or not the caller's to see), expenses: [{id, date, vendor, amount, category, categoryName, note, receipt (the file, null without one), reading (no, reading, read or failed), notes (what to look at, in words), whole (whether it is finished)}], currency, categories: [{id, name}], billing, approver (the name of who approves; empty for the staff administrators), own, mayEdit, mayRecall, mayDecide, maySendBack, mayPay}."
+    },
+    {
+      "name": "claimsToDecide",
+      "graph": "qry-staff-claimsToDecide",
+      "description": "The expense claims that wait for the caller: params {}. {claims: [{id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow} and toMe (whether the caller is their manager)] to approve, those for whom they are the manager and, for a staff administrator, everybody's, toPay (the approved ones, for a staff administrator to pay back), currency}, the oldest first."
     }
   ],
   "tools": [
@@ -264,6 +439,27 @@
       "title": "Approve or decline time off",
       "effect": "write",
       "description": "Approves or declines time off somebody asked for, as their manager or a staff administrator. For \"approve Ana's time off\", \"decline Bo's request, we have the launch that week\". Take the request's id from staff.myTimeOff (toDecide), and never decide without being told which way"
+    },
+    {
+      "name": "myClaims",
+      "graph": "fn-staff-myClaims",
+      "title": "Expense claims",
+      "effect": "read",
+      "description": "The caller's own expense claims and where each stands, what waits for them to approve, and for a staff administrator what is to be paid back; with a claim's id, that claim with its expenses. For \"where is my expense claim\", \"what do I have to approve\", \"what do we owe the staff\""
+    },
+    {
+      "name": "claimExpense",
+      "graph": "fn-staff-claimExpense",
+      "title": "Claim an expense",
+      "effect": "write",
+      "description": "Puts an expense the caller paid for the business into an expense claim of theirs, starting one when none is open, or changes an expense in it. It does not send the claim. For \"I paid 24.90 for lunch with a customer yesterday\", \"add my train ticket to the Austin claim\". Never make up an amount or a day: ask"
+    },
+    {
+      "name": "changeClaim",
+      "graph": "fn-staff-changeClaim",
+      "title": "Send or decide an expense claim",
+      "effect": "write",
+      "description": "Sends an expense claim of the caller's, takes it back, or, for whoever decides, approves it, sends it back with a reason, or marks it as paid back, which moves no money. For \"send my claim\", \"approve Ana's expenses\", \"send Bo's claim back, the hotel receipt is missing\". Take ids from staff.myClaims, and never decide without being told which way"
     }
   ],
   "roles": [
@@ -271,20 +467,24 @@
       "id": "staffAdmin",
       "title": "Staff administrator",
       "installer": true,
-      "description": "Keeps the staff directory and the kinds of time off, and sees and decides on everybody's time off",
+      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back",
       "actions": [
         "entity:staffPerson.*",
         "entity:staffTeam.*",
         "entity:staffPolicy.*",
         "entity:staffTimeOff.*",
-        "entity:staffAdjust.*"
+        "entity:staffAdjust.*",
+        "entity:staffCategory.*",
+        "entity:staffSettings.*",
+        "entity:staffClaim.*",
+        "entity:staffExpense.*"
       ]
     },
     {
       "id": "staffMember",
       "title": "Staff member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, and decides on that of those who report to them",
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffPerson.update",
@@ -293,25 +493,51 @@
         "entity:staffTimeOff.read",
         "entity:staffTimeOff.create",
         "entity:staffTimeOff.update",
-        "entity:staffAdjust.read"
+        "entity:staffAdjust.read",
+        "entity:staffCategory.read",
+        "entity:staffSettings.read",
+        "entity:staffClaim.read",
+        "entity:staffClaim.create",
+        "entity:staffClaim.update",
+        "entity:staffClaim.delete",
+        "entity:staffExpense.read",
+        "entity:staffExpense.create",
+        "entity:staffExpense.update",
+        "entity:staffExpense.delete"
       ],
       "rowRules": {
         "staffTimeOff": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
-        "staffAdjust": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user"
+        "staffAdjust": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffClaim": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffExpense": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user"
       }
     },
     {
       "id": "staffKeeper",
       "byApp": true,
       "title": "Staff keeper",
-      "description": "Held by the Staff app itself, so that approved time off shows a person as away and requests follow their manager; grant it to no one",
+      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts; grant it to no one",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffTeam.read",
         "entity:staffPolicy.read",
         "entity:staffTimeOff.*",
         "entity:staffAdjust.*",
-        "entity:peopleAway.*"
+        "entity:peopleAway.*",
+        "entity:staffCategory.read",
+        "entity:staffSettings.read",
+        "entity:staffClaim.*",
+        "entity:staffExpense.*",
+        "entity:billingExpense.read",
+        "entity:billingExpense.create",
+        "entity:billingExpense.update",
+        "entity:billingExpense.delete",
+        "entity:billingVendor.read",
+        "entity:billingVendor.create",
+        "entity:billingAccount.read",
+        "entity:billingAccount.create",
+        "entity:billingSettings.create",
+        "entity:billingSettings.read"
       ]
     }
   ],
@@ -320,19 +546,43 @@
       "id": "onPerson",
       "graph": "staff-onPerson",
       "title": "The directory changed",
-      "description": "When somebody's manager, sign-in or last day changes, moves the time off they and those under them asked for to whoever decides now, as the app."
+      "description": "When somebody's manager, sign-in or last day changes, moves the time off and expense claims of them and those under them to whoever decides now, as the app."
     },
     {
       "id": "onNight",
       "graph": "staff-onNight",
       "title": "A day began",
-      "description": "Every night, moves the time off of whoever's manager had their last day to whoever decides now, as the app."
+      "description": "Every night, moves the time off and expense claims of whoever's manager had their last day to whoever decides now, as the app."
     },
     {
       "id": "onTimeOff",
       "graph": "staff-onTimeOff",
       "title": "Time off changed",
       "description": "When time off is asked for, decided or taken back: shows the person as away in People while it is approved, and tells whoever is concerned, as the app. It looks at how the time off is now, so running twice does nothing twice."
+    },
+    {
+      "id": "onReceipt",
+      "graph": "staff-onReceipt",
+      "title": "A receipt is to be read",
+      "description": "When an expense comes with a receipt and no amount, or its receipt is to be read again, has it read in the background, once per reading.",
+      "needs": [
+        "billing"
+      ]
+    },
+    {
+      "id": "onClaim",
+      "graph": "staff-onClaim",
+      "title": "An expense claim changed",
+      "description": "When a claim is sent, taken back, decided or paid back, tells whoever is concerned, as the app: its approver, its person, and the staff administrators when there is something to pay back."
+    },
+    {
+      "id": "onClaimPaid",
+      "graph": "staff-onClaimPaid",
+      "title": "A claim is paid back, for Billing",
+      "description": "When a claim is marked as paid back, puts its expenses into Billing as drafts, each once, for whoever keeps the books to check; when that is taken back, deletes those that are still drafts.",
+      "needs": [
+        "billing"
+      ]
     }
   ],
   "requires": {
@@ -341,6 +591,9 @@
     ],
     "apps": [
       "people"
+    ],
+    "optionalApps": [
+      "billing"
     ]
   }
 }
