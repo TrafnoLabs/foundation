@@ -1,0 +1,648 @@
+{
+  "id": "cmd-crm-dial-start",
+  "name": "crm.dial.start",
+  "description": "Starts a calling session for the caller, one person after another: args {name?, group?, zone?}. With a group, picked or by a saved view, everybody in it, by name; without one, those the caller has a follow-up of type call with, due by the end of today in zone, the earliest first. At most 500 people, each once. Nobody is called by this: the caller presses Call for each. The target is the new session's id.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "dial.start",
+    "title": "Start a calling session",
+    "description": "Starts a calling session for the caller, one person after another: args {name?, group?, zone?}. With a group, picked or by a saved view, everybody in it, by name; without one, those the caller has a follow-up of type call with, due by the end of today in zone, the earliest first. At most 500 people, each once. Nobody is called by this: the caller presses Call for each. The target is the new session's id.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What to call it, at most 200 characters"
+        },
+        "group": {
+          "type": "string",
+          "description": "The group to call; empty for the calls that are due"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's own time zone, such as America/Chicago"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "crmDial",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "gId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.group ?? \"\") == \"\" ? \"none\" : string(args.group)"
+      }
+    },
+    {
+      "id": "g",
+      "type": "records.get",
+      "title": "The group",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "vId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(g?.view ?? \"\") == \"\" ? \"none\" : string(g.view)"
+      }
+    },
+    {
+      "id": "v",
+      "type": "records.get",
+      "title": "The view it follows",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmSavedView"
+      }
+    },
+    {
+      "id": "memberQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"group\", op: \"eq\", value: g?._id ?? \"-\"}, limit: 1000}"
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.query",
+      "title": "Who was put in",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "contactQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rule = string(g?.kind ?? \"\") == \"rule\"; let byView = rule \u0026\u0026 v != nil \u0026\u0026 v.entity == \"crmContact\"; let ids = map(members ?? [], string(#.contact));\nfromPairs(filter([[\"where\", byView ? v.where ?? {} : nil], [\"filter\", {(\"and\"): filter([byView ? v.filter : {field: \"_id\", op: \"in\", value: len(ids) == 0 || rule ? [\"-\"] : ids}, {field: \"archived\", op: \"eq\", value: nil}], # != nil)}], [\"sort\", [{field: \"name\"}]], [\"limit\", 501]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "title": "Whom it holds",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "dueQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let midnight = date(date(at).In(timezone(string(args.zone ?? \"\") == \"\" ? \"UTC\" : string(args.zone))).AddDate(0, 0, 1).Format(\"2006-01-02\"), \"2006-01-02\", string(args.zone ?? \"\") == \"\" ? \"UTC\" : string(args.zone)).UTC().Format(\"2006-01-02T15:04:05Z\");\n{filter: {(\"and\"): [{field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}, {field: \"type\", op: \"eq\", value: \"call\"}, {field: \"done\", op: \"eq\", value: false}, {field: \"due\", op: \"lt\", value: midnight}]}, sort: [{field: \"due\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "title": "The calls to make today",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ofGroup = string(args.group ?? \"\") != \"\"; let rule = string(g?.kind ?? \"\") == \"rule\";\nlet due = filter(acts ?? [], string(#.contact ?? \"\") != \"\" \u0026\u0026 (trim(string(#.todo ?? \"\")) == \"\" || #.todoAt != nil));\nlet firsts = fromPairs(reverse(map(due, [string(#.contact), string(#._id)])));\nlet who = ofGroup ? map(contacts ?? [], ({contact: string(#._id), followUp: nil})) : map(filter(due, firsts[string(#.contact)] == string(#._id)), ({contact: string(#.contact), followUp: #._id}));\nlet name = trim(string(args.name ?? \"\"));\n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a calling session\" : state != nil ? \"this session was started already\" : len(name) \u003e 200 ? \"a name is at most 200 characters\"\n   : ofGroup \u0026\u0026 g == nil ? \"that group is not there, or it is not shared with you\" : ofGroup \u0026\u0026 rule \u0026\u0026 v == nil ? \"the saved view this group follows is gone, or it is not shared with you\"\n   : len(who) \u003e 500 ? \"that is more than 500 people: call a smaller group\" : len(who) == 0 ? (ofGroup ? \"nobody is in that group\" : \"you have no calls to make today\") : \"\",\n dials: [{id: target, values: {name: name != \"\" ? name : ofGroup ? string(g?.name ?? \"\") : \"Calls due \" + date(at).In(timezone(string(args.zone ?? \"\") == \"\" ? \"UTC\" : string(args.zone))).Format(\"January 2\"), owner: me, source: ofGroup ? \"group\" : \"followUps\", group: ofGroup ? args.group : nil, startedAt: at}}],\n people: map(who, ({id: target + \"-\" + #.contact, values: {session: target, contact: #.contact, owner: me, followUp: #.followUp, place: #index + 1, state: \"waiting\"}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.dials ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "The session",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDial"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.people ?? []"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "Its people",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDialPerson"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "gId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "gId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "g",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "g",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "g",
+        "pin": "record"
+      },
+      "to": {
+        "node": "vId",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "vId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "v",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "v",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "g",
+        "pin": "record"
+      },
+      "to": {
+        "node": "memberQ",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "memberQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "g",
+        "pin": "record"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "v",
+        "pin": "record"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "contactQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "dueQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "dueQ",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "dueQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "dueQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    }
+  ]
+}

@@ -210,7 +210,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : [],\n dropCalls: e == \"crmContact\" ? map(calls ?? [], ({id: #._id, delete: true})) : [],\n keepCalls: e == \"crmContact\" ? [] : map(calls ?? [], ({id: #._id, set: fromPairs([[f, nil]])})),\n keepNoCalls: e == \"crmContact\" ? map(noCalls ?? [], ({id: #._id, set: {contact: nil}})) : [],\n goneCo: e == \"crmContact\" ? map(goneCo ?? [], ({id: #._id})) : [],\n goneCompany: e == \"crmCompany\" ? map(goneCompany ?? [], ({id: #._id})) : []}",
+        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : [],\n dropCalls: e == \"crmContact\" ? map(calls ?? [], ({id: #._id, delete: true})) : [],\n keepCalls: e == \"crmContact\" ? [] : map(calls ?? [], ({id: #._id, set: fromPairs([[f, nil]])})),\n keepNoCalls: e == \"crmContact\" ? map(noCalls ?? [], ({id: #._id, set: {contact: nil}})) : [],\n goneDials: e == \"crmContact\" ? map(dials ?? [], ({id: #._id, delete: true})) : [],\n goneCo: e == \"crmContact\" ? map(goneCo ?? [], ({id: #._id})) : [],\n goneCompany: e == \"crmCompany\" ? map(goneCompany ?? [], ({id: #._id})) : []}",
         "type": "json"
       }
     },
@@ -587,6 +587,54 @@
       },
       "config": {
         "entity": "crmNoCall"
+      }
+    },
+    {
+      "id": "dialQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: target}, limit: 200}"
+      }
+    },
+    {
+      "id": "dials",
+      "type": "records.query",
+      "title": "Their places in calling sessions",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "entity": "crmDialPerson"
+      }
+    },
+    {
+      "id": "w11list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.goneDials ?? []"
+      }
+    },
+    {
+      "id": "goneDial",
+      "type": "records.writeMany",
+      "title": "take them out of calling sessions (crmDialPerson)",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDialPerson"
       }
     }
   ],
@@ -1368,6 +1416,66 @@
       },
       "to": {
         "node": "w10",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dialQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dialQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dials",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "dials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "dials"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w11list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w10",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goneDial",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w11list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneDial",
         "pin": "writes"
       }
     }

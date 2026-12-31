@@ -1,0 +1,333 @@
+{
+  "id": "gtm-onSequenceCalled",
+  "name": "A call booked a meeting: leave sequences",
+  "description": "When what came of a call from the CRM becomes Meeting booked, takes its contact out of every sequence they are active or paused in that exits on a meeting (exitOnMeeting), as the app, with why meeting.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall",
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "pre",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{go: string(record?.contact ?? \"\") != \"\" \u0026\u0026 string(record?.result ?? \"\") == \"meeting\" \u0026\u0026 old != nil \u0026\u0026 \"result\" in old, contacts: [string(record?.contact ?? \"\")]}"
+      }
+    },
+    {
+      "id": "enrQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"contact\", op: \"in\", value: len(pre.contacts) \u003e 0 \u0026\u0026 pre.go ? pre.contacts : [\"none\"]}, {field: \"status\", op: \"in\", value: [\"active\", \"paused\"]}]}, limit: 200}"
+      }
+    },
+    {
+      "id": "enrs",
+      "type": "records.query",
+      "title": "Their enrollments still running",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmEnrollment"
+      }
+    },
+    {
+      "id": "seqQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 500}"
+      }
+    },
+    {
+      "id": "seqs",
+      "type": "records.query",
+      "title": "The sequences",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmSequence"
+      }
+    },
+    {
+      "id": "pick",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let keep = map(filter(seqs ?? [], {#.exitOnMeeting != false}), string(#._id));\nmap(filter(enrs ?? [], {string(#.sequence) in keep}), string(#._id))"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "pre.go \u0026\u0026 len(pick) \u003e 0"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each enrollment to end",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{why: \"meeting\"}"
+      }
+    },
+    {
+      "id": "exit",
+      "type": "live.sendCommand",
+      "title": "Take the contact out",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "gtm.enrollment.exit"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pre",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "pre",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "pre",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enrQ",
+        "pin": "pre"
+      }
+    },
+    {
+      "from": {
+        "node": "enrQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enrs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "seqQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "seqs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "seqs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pick",
+        "pin": "seqs"
+      }
+    },
+    {
+      "from": {
+        "node": "enrs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pick",
+        "pin": "enrs"
+      }
+    },
+    {
+      "from": {
+        "node": "pre",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "pre"
+      }
+    },
+    {
+      "from": {
+        "node": "pick",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "pick"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pick",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "target",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "args"
+      }
+    }
+  ]
+}
