@@ -128,6 +128,7 @@ func (c *check) info() {
 	if c.m.Frame != "" {
 		c.frame("frame", c.m.Frame)
 	}
+	c.reach("reach", c.m.Reach)
 }
 
 // frame checks a frame: a prefab with a page slot.

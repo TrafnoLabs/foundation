@@ -404,8 +404,8 @@ func commandSpecs() []spec {
 		},
 		{
 			id: "app.setInfo", title: "Describe an app", events: []string{EventInfoSet},
-			description: "Sets an app's name, icon, description, home (the route it opens on; empty for its first page's), frame (prefab.<id> wrapping every page; empty for the default navigation rail and header) and requires (replaced whole).",
-			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it"},"icon":{"type":"string","description":"A Material icon name, such as checklist"},"description":{"type":"string","description":"What the app is for, for a model"},"home":{"type":"string","description":"The route the app opens on, such as /mine; its first page's when empty"},"frame":{"type":"string","description":"The prefab around every page, prefab.<id>; the starter App frame when empty"},` + requiresSchema + `}}`,
+			description: "Sets an app's name, icon, description, home (the route it opens on; empty for its first page's), frame (prefab.<id> wrapping every page; empty for the default navigation rail and header) requires (replaced whole) and reach (who is offered the app: entity actions, any one of which a person needs; empty for whoever may read its records).",
+			args:        `{"type":"object","properties":{"reach":{"type":"array","items":{"type":"string"},"description":"Entity actions such as entity:supTeam.read, any one of which a person needs to be offered the app in the menu; empty for whoever may read any of its records"},"name":{"type":"string","description":"What people call it"},"icon":{"type":"string","description":"A Material icon name, such as checklist"},"description":{"type":"string","description":"What the app is for, for a model"},"home":{"type":"string","description":"The route the app opens on, such as /mine; its first page's when empty"},"frame":{"type":"string","description":"The prefab around every page, prefab.<id>; the starter App frame when empty"},` + requiresSchema + `}}`,
 			example:     `{"home":"/mine","requires":{"primitives":["mui"]}}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				in, problems := args[Info](c)
@@ -415,7 +415,7 @@ func commandSpecs() []spec {
 				m := c.manifest()
 				same := func(v *string, cur string) bool { return v == nil || *v == cur }
 				if same(in.Name, m.Name) && same(in.Icon, m.Icon) && same(in.Description, m.Description) && same(in.Home, m.Home) &&
-					same(in.Frame, m.Frame) && (in.Requires == nil || equal(*in.Requires, m.Requires)) {
+					same(in.Frame, m.Frame) && (in.Requires == nil || equal(*in.Requires, m.Requires)) && (in.Reach == nil || len(*in.Reach) == 0 && len(m.Reach) == 0 || equal(*in.Reach, m.Reach)) {
 					return nil, nil
 				}
 				return ev(EventInfoSet, in), nil

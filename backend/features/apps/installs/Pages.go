@@ -151,7 +151,9 @@ func appsOf(installed map[string]apps.Install) ([]ui.App, []ui.EditorKind) {
 // fence of forge 05c). An app that owns none, such as Messaging over the
 // Nexus app, is for whoever may read records of the app it is built on,
 // the first it requires that has some (forge 88c); where there is no such
-// app, for whoever may read the app itself.
+// app, for whoever may read the app itself. A manifest that says who
+// (reach) is taken at its word: Support is for its team, though every
+// member may read the tickets they asked for (forge 60d-3).
 func reachOf(v apps.Version, installed map[string]apps.Install) []ui.Reach {
 	of := func(v apps.Version) []ui.Reach {
 		var out []ui.Reach
@@ -159,6 +161,15 @@ func reachOf(v apps.Version, installed map[string]apps.Install) []ui.Reach {
 			out = append(out, ui.Reach{Action: "record.read", Resource: apps.Path(v.App, e)})
 		}
 		return out
+	}
+	if v.Manifest.Reach != nil {
+		var out []ui.Reach
+		for _, r := range apps.ReachOf(v, v.Manifest.Reach) {
+			out = append(out, ui.Reach{Action: r.Action, Resource: r.Resource})
+		}
+		if len(out) > 0 {
+			return out
+		}
 	}
 	out := of(v)
 	for _, on := range v.Manifest.Requires.Apps {
