@@ -3,17 +3,25 @@ package feedback
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
+	supportapp "github.com/SgtFlame/foundation/backend/features/support/app"
 	"github.com/SgtFlame/foundation/backend/features/tasks"
 )
 
-// Follower is the durable follower of each tenant's tasks.
-const Follower = "nexus_feedback"
+// The durable followers of each tenant's records: its tasks, its support
+// tickets with their replies, and what is said in its channels' threads
+// (forge 60d-2), the last in the global tenant too.
+const (
+	Follower        = "nexus_feedback"
+	TicketFollower  = "nexus_tickets"
+	RepliesFollower = "nexus_ticket_replies"
+)
 
 // Start keeps posts in step with the tasks they became, in every process,
 // each tenant's follower shared by them all: a change to a task is sent to
@@ -32,14 +40,11 @@ func Start(ctx context.Context, p *project.Projections, deps func() Deps, tenant
 			return
 		}
 		for _, t := range ids {
-			if t == features.GlobalTenantID || served[t] {
+			if served[t] {
 				continue
 			}
-			if err := p.FollowNew(ctx, t, live.AreaRecords, Follower, "Keeps the status of posts in step with the tasks they became.",
-				[]string{fmt.Sprintf("evt.%d.rec.%s.>", t, tasks.EntityTask)}, func(e live.Event) error {
-					return deps().Sync(ctx, t, e.Target.ID, e.Seq)
-				}); err != nil {
-				log.Error(ctx, err, "cannot follow tenant %d's tasks", t)
+			if err := follow(ctx, p, deps, t); err != nil {
+				log.Error(ctx, err, "cannot follow tenant %d's tasks and tickets", t)
 				continue
 			}
 			served[t] = true
@@ -58,6 +63,39 @@ func Start(ctx context.Context, p *project.Projections, deps func() Deps, tenant
 			}
 		}
 	}()
+}
+
+func follow(ctx context.Context, p *project.Projections, deps func() Deps, t uint64) error {
+	of := func(types ...string) []string {
+		var out []string
+		for _, e := range types {
+			out = append(out, fmt.Sprintf("evt.%d.rec.%s.>", t, e))
+		}
+		return out
+	}
+	if err := p.FollowNew(ctx, t, live.AreaRecords, RepliesFollower, "Takes what is said in a thread that is a support ticket's conversation to the ticket.",
+		of(nexus.EntityMessage), func(e live.Event) error {
+			if !strings.HasSuffix(e.Type, "created") {
+				return nil
+			}
+			return deps().Heard(ctx, t, e.Target.ID)
+		}); err != nil || t == features.GlobalTenantID {
+		return err
+	}
+	if err := p.FollowNew(ctx, t, live.AreaRecords, Follower, "Keeps the status of posts in step with the tasks they became.",
+		of(tasks.EntityTask), func(e live.Event) error { return deps().Sync(ctx, t, e.Target.ID, e.Seq) }); err != nil {
+		return err
+	}
+	return p.FollowNew(ctx, t, live.AreaRecords, TicketFollower, "Posts the replies on support tickets in the conversations they are about, and keeps the status of the messages there in step.",
+		of(supportapp.EntityTicket, supportapp.EntityEntry, entityDelivery), func(e live.Event) error {
+			switch e.Target.Type {
+			case supportapp.EntityTicket:
+				return deps().SyncTicket(ctx, t, e.Target.ID, e.Seq)
+			case supportapp.EntityEntry:
+				return deps().Replied(ctx, t, e.Target.ID)
+			}
+			return deps().Carry(ctx, t, e.Target.ID)
+		})
 }
 
 // Sync tells the posts linked to a task, and the spaces whose board it is

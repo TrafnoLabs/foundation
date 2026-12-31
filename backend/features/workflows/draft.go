@@ -24,13 +24,22 @@ type Draft struct {
 
 // DraftStep is the trigger or a step of a Draft. A step follows After, a
 // step's name before it in the list, by Output (0, the first: IF's true;
-// 1: IF's false); left out, it follows the one before it.
+// 1: IF's false; a Switch's cases from 1, 0 otherwise; a loop's 0 each, 1
+// done); left out, it follows the one before it.
 type DraftStep struct {
 	Name   string         `json:"name"`
 	Action string         `json:"action"`
 	After  string         `json:"after"`
 	Output int            `json:"output"`
 	Params map[string]any `json:"params"`
+	// Also are the other steps that lead to it: a Merge's other branches
+	Also []DraftFrom `json:"also"`
+}
+
+// DraftFrom is another step that leads to one, by its output.
+type DraftFrom struct {
+	After  string `json:"after"`
+	Output int    `json:"output"`
 }
 
 // Role is an app role a workflow may be given at publishing.
@@ -59,6 +68,8 @@ type DraftPlan struct {
 
 // maxDraftSteps keeps a drafted workflow one that a person can look over.
 const maxDraftSteps = 50
+
+var nodeWord = regexp.MustCompile(`\$node\b`)
 
 var nodeRef = regexp.MustCompile(`\$node\[\s*["']([^"']+)["']\s*\]`)
 
@@ -96,12 +107,13 @@ func PlanDraft(d Draft, id string, catalog []Step, roles []Role) DraftPlan {
 	}
 
 	type placed struct {
-		id   string
-		step Step
+		id    string
+		known bool // whether what it runs is, so its outputs are too
+		node  Node
 	}
-	at := map[string]placed{trig.Name: {id: id + "-t"}}
+	shape := Snapshot{Nodes: []Node{{ID: id + "-t", Name: trig.Name, Kind: "trigger", Action: trig.Action}}}
+	at := map[string]placed{trig.Name: {id: id + "-t", known: i >= 0, node: shape.Nodes[0]}}
 	if i >= 0 {
-		at[trig.Name] = placed{id: id + "-t", step: Triggers[i]}
 		checkParams(&p, trig, Triggers[i], nil)
 	}
 	set := map[string]any{"name": trig.Name, "params": trig.Params}
@@ -109,6 +121,11 @@ func PlanDraft(d Draft, id string, catalog []Step, roles []Role) DraftPlan {
 		DraftCommand{"workflows.workflow.create", id, map[string]any{"name": name, "description": strings.TrimSpace(d.Description), "trigger": trig.Action}},
 		DraftCommand{"record.update", id + "-t", map[string]any{"entity": "wfNode", "set": set}})
 
+	leaves := func(s DraftStep, after string, output int, known bool, n Node) {
+		if outs := OutputsFor(n); known && !slices.ContainsFunc(outs, func(o Output) bool { return o.Output == output }) {
+			bad("%s follows output %d of %s, which has %d", s.Name, output, after, len(outs))
+		}
+	}
 	before, names, taken := trig.Name, []string{trig.Name}, map[string]string{}
 	for n, s := range d.Steps {
 		s.Name = strings.TrimSpace(s.Name)
@@ -137,9 +154,7 @@ func PlanDraft(d Draft, id string, catalog []Step, roles []Role) DraftPlan {
 		if !ok {
 			bad("%s follows %q, which is no step before it", s.Name, after)
 		} else {
-			if prev.step.ID != "" && (s.Output < 0 || s.Output >= len(prev.step.Outputs)) {
-				bad("%s follows output %d of %s, which has %d", s.Name, s.Output, after, len(prev.step.Outputs))
-			}
+			leaves(s, after, s.Output, prev.known, prev.node)
 			key := fmt.Sprintf("%s|%d", after, s.Output)
 			if other := taken[key]; other != "" {
 				bad("%s and %s both follow the same output of %s: put one after the other", other, s.Name, after)
@@ -147,14 +162,30 @@ func PlanDraft(d Draft, id string, catalog []Step, roles []Role) DraftPlan {
 			taken[key] = s.Name
 		}
 		sid := fmt.Sprintf("%s-%d", id, n+1)
-		this := placed{id: sid}
-		if k >= 0 {
-			this.step = catalog[k]
-		}
-		at[s.Name] = this
+		node := Node{ID: sid, Name: s.Name, Kind: "step", Action: s.Action, Params: s.Params}
+		shape.Nodes = append(shape.Nodes, node)
+		shape.Connections = append(shape.Connections, Connection{From: prev.id, Output: s.Output, To: sid})
 		p.Commands = append(p.Commands, DraftCommand{"workflows.step.insert", sid,
 			map[string]any{"after": prev.id, "output": s.Output, "action": s.Action, "name": s.Name, "params": s.Params}})
+		for _, a := range s.Also {
+			from, ok := at[strings.TrimSpace(a.After)]
+			if !ok {
+				bad("%s also follows %q, which is no step before it", s.Name, a.After)
+				continue
+			}
+			leaves(s, a.After, a.Output, from.known, from.node)
+			shape.Connections = append(shape.Connections, Connection{From: from.id, Output: a.Output, To: sid})
+			p.Commands = append(p.Commands, DraftCommand{"workflows.connect", fmt.Sprintf("%s-%d-%s", from.id, a.Output, sid),
+				map[string]any{"from": from.id, "output": a.Output, "to": sid}})
+		}
+		at[s.Name] = placed{id: sid, known: k >= 0, node: node}
 		before, names = s.Name, append(names, s.Name)
+	}
+
+	if len(p.Problems) == 0 {
+		for _, q := range Check(shape) {
+			bad("%s", q.Message)
+		}
 	}
 
 	want := []string{}

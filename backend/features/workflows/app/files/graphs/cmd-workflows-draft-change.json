@@ -1,0 +1,1055 @@
+{
+  "id": "cmd-workflows-draft-change",
+  "name": "workflows.draft.change",
+  "description": "Makes one change to the target workflow's draft in one commit, as the canvas and a step's settings do: steps moved, arranged, added, joined or removed, a Switch's cases, a sample kept from a run, or an earlier change taken back. Plan a workflow change works out what it writes to the steps and connections. Refused, with why, when it cannot be made: a way that would lead round in a ring, the trigger removed, a step that is gone, or a change that can no longer be taken back.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:workflows",
+  "spec": {
+    "command": "draft.change",
+    "title": "Change a workflow's draft",
+    "description": "Makes one change to the target workflow's draft; args {change}, one of {kind: move, moves: [{id, position: {x, y}}]}, {kind: arrange} (lay every step out again), {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges} (what led into a step is joined to what followed it), {kind: case, node, do: add, set or remove, out, is} for a Switch's cases, {kind: sample, node, items} (what a step gave in a run, a list per output, kept as the sample its test and the steps after it use), {kind: back, undo}. id is a new id.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "type": "object",
+          "description": "The change: {kind, ...}"
+        }
+      },
+      "required": [
+        "change"
+      ]
+    },
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ],
+    "area": "rec",
+    "targetType": "wfWorkflow",
+    "projection": "records.record",
+    "action": "record.update"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: target}, limit: 1000}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "conns",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "change",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "args.change ?? {}"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "workflows.edit",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no workflow \" + target : string(problem ?? \"\")"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "goneLines",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.goneLines"
+      }
+    },
+    {
+      "id": "goneLinesEach",
+      "type": "flow.forEach",
+      "title": "Each connection that goes",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "goneLinesId",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "goneLinesDo",
+      "type": "records.delete",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "goneSteps",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.goneSteps"
+      }
+    },
+    {
+      "id": "goneStepsEach",
+      "type": "flow.forEach",
+      "title": "Each step that goes",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "goneStepsId",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "goneStepsDo",
+      "type": "records.delete",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "newSteps",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.newSteps"
+      }
+    },
+    {
+      "id": "newStepsEach",
+      "type": "flow.forEach",
+      "title": "Each new step",
+      "position": {
+        "x": 3060,
+        "y": 400
+      }
+    },
+    {
+      "id": "newStepsId",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "newStepsDo",
+      "type": "records.create",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "newStepsValues",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "setSteps",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.setSteps"
+      }
+    },
+    {
+      "id": "setStepsEach",
+      "type": "flow.forEach",
+      "title": "Each step that changes",
+      "position": {
+        "x": 3400,
+        "y": 600
+      }
+    },
+    {
+      "id": "setStepsId",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "setStepsDo",
+      "type": "records.update",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "setStepsValues",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "newLines",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.newLines"
+      }
+    },
+    {
+      "id": "newLinesEach",
+      "type": "flow.forEach",
+      "title": "Each new connection",
+      "position": {
+        "x": 3740,
+        "y": 600
+      }
+    },
+    {
+      "id": "newLinesId",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "newLinesDo",
+      "type": "records.create",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "newLinesValues",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "setLines",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "writes.setLines"
+      }
+    },
+    {
+      "id": "setLinesEach",
+      "type": "flow.forEach",
+      "title": "Each connection that changes",
+      "position": {
+        "x": 4080,
+        "y": 600
+      }
+    },
+    {
+      "id": "setLinesId",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "setLinesDo",
+      "type": "records.update",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "setLinesValues",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "nodes"
+      }
+    },
+    {
+      "from": {
+        "node": "conns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "connections"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "workflow"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "change",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "why",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "goneLines",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "goneLinesEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneLines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneLinesEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "goneLinesEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "goneLinesId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "goneLinesEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "goneLinesDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneLinesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneLinesDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "goneSteps",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "goneLinesEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "goneStepsEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneSteps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneStepsEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "goneStepsEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "goneStepsId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "goneStepsEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "goneStepsDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneStepsId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneStepsDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "newSteps",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "goneStepsEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "newStepsEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newSteps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newStepsEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "newStepsId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "newStepsDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newStepsDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "newStepsValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newStepsDo",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "setSteps",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "newStepsEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "setStepsEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setSteps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setStepsEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "setStepsId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "setStepsDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setStepsDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "setStepsValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setStepsDo",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "newLines",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "setStepsEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "newLinesEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newLines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newLinesEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "newLinesId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "newLinesDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newLinesDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "newLinesValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newLinesDo",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "do"
+      },
+      "to": {
+        "node": "setLines",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "newLinesEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "setLinesEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setLines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setLinesEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "setLinesEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "setLinesId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setLinesEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "setLinesDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setLinesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setLinesDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "setLinesEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "setLinesValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setLinesValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setLinesDo",
+        "pin": "set"
+      }
+    }
+  ]
+}

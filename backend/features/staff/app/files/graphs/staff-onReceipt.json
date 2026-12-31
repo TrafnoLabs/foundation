@@ -1,0 +1,215 @@
+{
+  "id": "staff-onReceipt",
+  "name": "A receipt is to be read",
+  "description": "When an expense comes with a receipt and no amount, or its receipt is to be read again, has it read in the background, once per reading.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffExpense",
+        "events": [
+          "created",
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "now",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "goes",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "v?.reads != nil \u0026\u0026 string(r?.reading ?? \"\") == \"reading\""
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff-receipt-\" + string(id) + \"-\" + string(int(v?.reads ?? 1))"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{expense: string(id), reads: int(v?.reads ?? 1)}"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "staff-receiptRead"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "now",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "goes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@
     "wfConnection",
     "wfExecution",
     "wfStep",
+    "wfHold",
     "formsSubmission",
     "crmContact",
     "crmCompany",
@@ -51,7 +52,14 @@
       "graph": "cmd-workflows-connect",
       "action": "entity:wfConnection.create",
       "title": "Connect two steps",
-      "description": "Makes the target connection (send a new id): args {from, output?, to}, both steps of one workflow; refused for a step joined to itself, to the trigger, or a connection that exists"
+      "description": "Makes the target connection (send a new id): args {from, output?, to}, both steps of one workflow; refused for a step joined to itself, to the trigger, a connection that exists, an output the step does not have, or a way that would lead round in a ring"
+    },
+    {
+      "type": "draft.change",
+      "graph": "cmd-workflows-draft-change",
+      "action": "entity:wfNode.update",
+      "title": "Change a workflow's draft",
+      "description": "Makes one change to the target workflow's draft in one commit, as the canvas does: args {change}, one of {kind: move, moves}, {kind: arrange}, {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges}, {kind: case, node, do, out, is} for a Switch's cases, {kind: sample, node, items} to keep what a step gave in a run, or {kind: back, undo}"
     },
     {
       "type": "workflow.publish",
@@ -65,14 +73,14 @@
       "graph": "cmd-workflows-workflow-delete",
       "action": "entity:wfWorkflow.delete",
       "title": "Delete a workflow",
-      "description": "Deletes the target workflow with its trigger, steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. A sales sequence's workflow is refused"
+      "description": "Deletes the target workflow with its trigger, steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. A sales sequence's workflow is refused. A workflow that ran it when it failed runs none from then on"
     },
     {
       "type": "execution.start",
       "graph": "cmd-workflows-execution-start",
       "action": "entity:wfExecution.create",
       "title": "Start a run",
-      "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?}. It runs the published version as it is now; the app's trigger enqueues its first step"
+      "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?, caller?}. It runs the published version as it is now; the app's trigger enqueues its first step"
     },
     {
       "type": "execution.stepDone",
@@ -94,7 +102,19 @@
       "name": "chain",
       "graph": "qry-workflows-chain",
       "title": "A workflow's step chain",
-      "description": "A workflow's steps in the order runs reach them, live, for the simple view: {rows: [{id, name, kind, action, params, depth, after, output, branch, outputs, unreached, number, variables, sample}]}; params {workflow}"
+      "description": "A workflow's steps in the order runs reach them, live, for the simple view: {rows: [{id, name, kind, action, params, depth, after, output, branch, label, outputs, outs, joins, unreached, number, variables, sample}]}; params {workflow}"
+    },
+    {
+      "name": "canvas",
+      "graph": "qry-workflows-canvas",
+      "title": "A workflow's canvas",
+      "description": "A workflow's draft as the canvas draws it, live: {nodes: [{id, name, kind, action, icon, position, placed, in, outs, problems, unreached}], edges: [{id, from, output, to, input}], problems}; params {workflow}"
+    },
+    {
+      "name": "runCanvas",
+      "graph": "qry-workflows-runCanvas",
+      "title": "A workflow run's canvas",
+      "description": "One run as the canvas draws it, live: {known, nodes: [{id, name, kind, action, icon, position, outs, status, ran, says, step}], edges: [{id, from, output, to, input, items}]}; params {run}"
     },
     {
       "name": "catalog",
@@ -120,7 +140,8 @@
         "entity:wfNode.*",
         "entity:wfConnection.*",
         "entity:wfExecution.*",
-        "entity:wfStep.*"
+        "entity:wfStep.*",
+        "entity:wfHold.*"
       ]
     },
     {
@@ -204,7 +225,7 @@
       "graph": "fn-workflows-make",
       "title": "Make a workflow",
       "effect": "write",
-      "description": "Automates something with fixed steps: makes a whole workflow as a draft at once, in one commit or not at all. Args {name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?}], roles?}, all from workflows.steps. Its steps run as set, with no model call, so use it whenever rules decide what happens. Gives {workflow, link, fill (the settings a person must fill in), problems (why it was not made: put them right and call it again)}. It runs once published"
+      "description": "Automates something with fixed steps: makes a whole workflow as a draft at once, in one commit or not at all. Args {name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?, also?}], roles?}, all from workflows.steps. Its steps run as set, with no model call, so use it whenever rules decide what happens. Gives {workflow, link, fill (the settings a person must fill in), problems (why it was not made: put them right and call it again)}. It runs once published"
     },
     {
       "name": "publish",
@@ -276,6 +297,12 @@
       "graph": "workflows-onExecution",
       "title": "A run started",
       "description": "Enqueues a new run's first step as the app"
+    },
+    {
+      "id": "onRunEnded",
+      "graph": "workflows-onRunEnded",
+      "title": "A run ended",
+      "description": "Settles the step that waited for the run, cancels the runs a failed or cancelled run waited for, and starts the workflow kept for a failure"
     },
     {
       "id": "onMinute",

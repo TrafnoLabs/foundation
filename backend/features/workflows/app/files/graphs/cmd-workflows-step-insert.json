@@ -8,7 +8,7 @@
   "spec": {
     "command": "step.insert",
     "title": "Insert a step",
-    "description": "Inserts the target step (send a new id) after a step; args {after, output?, action, name?, params?}: output 0 is the main one (IF's true), 1 IF's false; action a built-in (wf.set, wf.filter, wf.if, wf.delay, wf.stop, wf.noop) or a tool's name; params fill its input and may hold {{ expressions }}.",
+    "description": "Inserts the target step (send a new id) after a step; args {after, output?, action, name?, params?}: output 0 is the main one (IF's true), 1 IF's false, a Switch's cases from 1 (0 otherwise), a loop's 0 each and 1 when all are done; action a built-in (such as wf.set, wf.filter, wf.if, wf.switch, wf.merge, wf.loop, wf.delay) or a tool's name; params fill its input and may hold {{ expressions }}.",
     "args": {
       "type": "object",
       "properties": {
@@ -248,7 +248,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{from: target, output: 0, label: decide.node.name + \" →\"}"
+        "expr": "{from: target, output: decide.node.action == \"wf.loop\" ? 1 : 0, label: decide.node.name + \" →\"}"
       }
     },
     {

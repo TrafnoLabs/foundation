@@ -722,6 +722,7 @@ A page asks which screen it is on with `client.formFactor` (87a); prefer these, 
 - **`feedback.status`** `{message, status, can}`: the chip *Open*, *In progress*, *Done* or *Closed*; pressing it opens the panel for those who `can`.
 - **`feedback.crm`** `{message, quiet}` (forge 68n-2): *Add to CRM* on a post, for a reader whose role in their own tenant's CRM may add contacts and activities; nothing for others and in the guest client. Once the post is a note there it says *In CRM* and opens the contact. `quiet` keeps it from following the note, for a button on every row of a long list.
 - **`feedback.triage`** `{message, proposal}` (forge 68n-3): what the space's triage agent proposes for a post, from its `nexusTriage` record: title, kind, priority, summary and what it repeats, with *Accept…*, which opens the panel filled in, and *Dismiss*. Nothing once settled and in the guest client. Read the record in a query marked `members`.
+- **`feedback.ticket`** `{message}` (forge 60d-2): *Make a ticket* on a message, for a reader who may open tickets in their own tenant's Support; nothing for others, in the guest client and where Support is not installed. A press opens the panel for the subject, team, priority and *Give it to me*, or, once it is a ticket, shows the ticket with *Unlink* and *Open ticket*.
 
 ## Changed in forge 60b: lists that open on a click
 A `mui.virtualList` or `mui.virtualGrid` whose `selection` is `none` sends `open` on a click: with nothing to select, a click has nothing else to do, and a phone has no double click. A press on a button, link or field in the row stays that control's. With a selection a click still selects and a double click opens. Within a list's row (`PressedRow`, `src/ui/rowContext.ts`; not in a `reverse` message list) `mui.text`'s `oneLine` is only cut, with the whole text as its title: its own press would take the row's.
@@ -1020,3 +1021,9 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 
 ## Changed in forge 099-146: a saved amount is not a conflict
 `record.form` knows its own save however the server writes an amount: `12000` is kept as `12000.00`, which it took for a change made in another window and locked *Save*. `holds` in `renderers/record/formMerge.ts` leaves out the zeros that say nothing, comparing digits as text. `formMerge.test.ts`.
+
+## `graph.canvas` for steps with several ways out (forge 50c)
+- It gained, for every page that uses it: a node's `icon`, `subtitle`, `tone` (primary, success, error, warning, info), `badge`, `problem` and `fixed` (it cannot be deleted); ways out as `{id, label, tone}`; a line's `tone`; `readOnly`, `selected` (the page selects), `minimap`, `tall` (as high as the window leaves, with a frame); and the events `moved` (every node one drag moved), `add` (a + on a way out nothing follows, a + on a line, or a line let go over nothing, with its place), `arrange` and `undo` (Ctrl+Z on the canvas). Deleting a node no longer names its own lines.
+- It opens showing the whole graph. A `tall` one never opens smaller than half size: a wide workflow then starts at its first step, or at the step that was selected. When settings open beside it, the selected step stays in view.
+- `readable` opens it no smaller than half size in a canvas of a fixed `height`, as `tall` does.
+- A selection is told to others also on pages whose own list of who is there joins the same object.

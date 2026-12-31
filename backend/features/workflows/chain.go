@@ -2,6 +2,7 @@ package workflows
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -28,6 +29,12 @@ type ChainRow struct {
 	Number    int            `json:"number"` // 1 for the first step after the trigger
 	Variables []Variable     `json:"variables"`
 	Sample    any            `json:"sample"`
+	// Outs are its ways out with their numbers and labels ("If true", "For
+	// each"), Label the one it hangs from
+	Outs  []Output `json:"outs"`
+	Label string   `json:"label"`
+	// Joins are the steps that lead here when more than one does
+	Joins []string `json:"joins"`
 }
 
 // Variable is a value a step's field may insert.
@@ -44,114 +51,154 @@ type chainNode struct {
 	sample                 any
 }
 
-type chainEdge struct {
-	from, to string
-	output   int
-}
-
 // OutputsOf gives a step's outputs by name: a built-in's or a trigger's
 // from the catalog, a tool's one main output.
-func OutputsOf(action, kind string) []string {
-	if kind == "trigger" {
-		return []string{"main"}
+func OutputsOf(n Node) []string {
+	out := []string{}
+	for _, o := range OutputsFor(n) {
+		out = append(out, o.Name)
 	}
-	if s, ok := Builtin(action); ok {
-		return s.Outputs
-	}
-	return []string{"main"}
+	return out
 }
 
-// Chain orders a workflow's steps for the simple view. nodes are wfNode
-// records ({_id, name, kind, action, params, sample}), connections
-// wfConnection records ({from, output, to}).
-func Chain(nodes, connections []any) []ChainRow {
-	var ns []chainNode
-	byID := map[string]chainNode{}
+// DraftSnapshot is a workflow's wfNode and wfConnection records as a
+// snapshot, with the samples its steps keep.
+func DraftSnapshot(nodes, connections []any) (Snapshot, map[string]any) {
+	s, samples := Snapshot{}, map[string]any{}
 	for _, v := range nodes {
 		m, ok := v.(map[string]any)
 		if !ok {
 			continue
 		}
-		n := chainNode{id: str(m["_id"]), name: str(m["name"]), kind: str(m["kind"]), action: str(m["action"]), sample: m["sample"]}
-		if n.id == "" {
+		n := Node{ID: str(m["_id"]), Name: str(m["name"]), Kind: str(m["kind"]), Action: str(m["action"])}
+		if n.ID == "" {
+			n.ID = str(m["id"])
+		}
+		if n.ID == "" {
 			continue
 		}
-		if n.kind == "" {
-			n.kind = "step"
+		if n.Kind == "" {
+			n.Kind = "step"
 		}
-		n.params, _ = m["params"].(map[string]any)
-		if n.params == nil {
-			n.params = map[string]any{}
+		if n.Params, _ = m["params"].(map[string]any); n.Params == nil {
+			n.Params = map[string]any{}
 		}
-		ns = append(ns, n)
-		byID[n.id] = n
+		if f, ok := toFloat(m["retries"]); ok {
+			n.Retries = &f
+		}
+		s.Nodes = append(s.Nodes, n)
+		samples[n.ID] = m["sample"]
 	}
-	sort.SliceStable(ns, func(i, j int) bool { return ns[i].id < ns[j].id })
-	var es []chainEdge
+	sort.SliceStable(s.Nodes, func(i, j int) bool { return s.Nodes[i].ID < s.Nodes[j].ID })
 	for _, v := range connections {
-		m, ok := v.(map[string]any)
-		if !ok {
-			continue
+		if m, ok := v.(map[string]any); ok {
+			c := Connection{From: str(m["from"]), To: str(m["to"])}
+			if f, ok := toFloat(m["output"]); ok {
+				c.Output = int(f)
+			}
+			s.Connections = append(s.Connections, c)
 		}
-		e := chainEdge{from: str(m["from"]), to: str(m["to"])}
-		if f, ok := toFloat(m["output"]); ok {
-			e.output = int(f)
-		}
-		if _, ok := byID[e.from]; !ok {
-			continue
-		}
-		if _, ok := byID[e.to]; !ok {
-			continue
-		}
-		es = append(es, e)
 	}
-	// outputs first, then the order the connections were made in (ids)
-	sort.SliceStable(es, func(i, j int) bool {
-		if es[i].from != es[j].from {
-			return es[i].from < es[j].from
-		}
-		return es[i].output < es[j].output
-	})
+	return s, samples
+}
 
-	rows := []ChainRow{}
-	seen := map[string]bool{}
-	var walk func(id, after string, output, depth int, path []chainNode)
-	walk = func(id, after string, output, depth int, path []chainNode) {
+// Chain orders a workflow's steps for the simple view. nodes are wfNode
+// records ({_id, name, kind, action, params, sample}), connections
+// wfConnection records ({from, output, to}). A branch's steps come one
+// level deeper, and a step several branches lead to comes after them, as
+// deep as the step they part at.
+func Chain(nodes, connections []any) []ChainRow {
+	s, samples := DraftSnapshot(nodes, connections)
+	g := graphOf(s)
+	dom := g.dominators()
+	rows, seen := []ChainRow{}, map[string]bool{}
+	row := func(id string) ChainRow {
+		n := g.at[id]
+		r := ChainRow{ID: id, Name: n.Name, Kind: n.Kind, Action: n.Action, Params: n.Params, Outputs: OutputsOf(n), Outs: OutputsFor(n), Sample: samples[id], Joins: []string{}}
+		var path []chainNode
+		for _, b := range g.before(id) {
+			m := g.at[b]
+			path = append(path, chainNode{id: b, name: m.Name, kind: m.Kind, action: m.Action, params: m.Params, sample: samples[b]})
+		}
+		prev := any(nil)
+		if in := g.in[id]; len(in) > 0 {
+			r.After, r.Output = in[0].From, in[0].Output
+			prev = sampleOf(samples, in, g)
+			if len(in) > 1 {
+				for _, c := range in {
+					if name := nameOf(g.at[c.From]); !slices.Contains(r.Joins, name) {
+						r.Joins = append(r.Joins, name)
+					}
+				}
+			}
+		}
+		r.Variables = variablesFor(path, r.After, prev)
+		return r
+	}
+	var walk func(id string, depth int)
+	walk = func(id string, depth int) {
 		if seen[id] {
 			return
 		}
 		seen[id] = true
-		n := byID[id]
-		row := ChainRow{ID: id, Name: n.name, Kind: n.kind, Action: n.action, Params: n.params, Depth: depth, After: after, Output: output,
-			Outputs: OutputsOf(n.action, n.kind), Sample: n.sample}
-		if after != "" {
-			if outs := OutputsOf(byID[after].action, byID[after].kind); len(outs) > 1 && output < len(outs) {
-				row.Branch = outs[output]
+		r := row(id)
+		r.Depth = depth
+		if in := g.in[id]; len(in) == 1 {
+			if outs := OutputsFor(g.at[in[0].From]); len(outs) > 1 {
+				for _, o := range outs {
+					if o.Output == in[0].Output {
+						r.Branch, r.Label = o.Name, o.Label
+					}
+				}
 			}
 		}
-		row.Variables = variablesFor(path, byID)
-		rows = append(rows, row)
-		for _, e := range es {
-			if e.from != id {
-				continue
+		rows = append(rows, r)
+		// what hangs from one output, then what its branches lead to together
+		var together []string
+		outs := r.Outs
+		for _, o := range outs {
+			for _, c := range g.from(id, o.Output) {
+				if len(g.in[c.To]) > 1 {
+					continue
+				}
+				d := depth
+				if len(outs) > 1 && !(g.at[id].Action == StepLoop && o.Output == LoopDone) {
+					d++
+				}
+				walk(c.To, d)
 			}
-			d := depth
-			if len(row.Outputs) > 1 {
-				d = depth + 1
+		}
+		for _, c := range g.out[id] { // an output its step no longer has
+			if len(g.in[c.To]) == 1 {
+				walk(c.To, depth)
 			}
-			walk(e.to, id, e.output, d, appendPath(path, n))
+		}
+		for _, n := range s.Nodes {
+			if dom[n.ID] == id && len(g.in[n.ID]) > 1 {
+				together = append(together, n.ID)
+			}
+		}
+		sort.SliceStable(together, func(i, j int) bool {
+			if g.reaches(together[i], together[j]) != g.reaches(together[j], together[i]) {
+				return g.reaches(together[i], together[j])
+			}
+			return g.place(together[i]) < g.place(together[j])
+		})
+		for _, t := range together {
+			walk(t, depth)
 		}
 	}
-	for _, n := range ns {
-		if n.kind == "trigger" {
-			walk(n.id, "", 0, 0, nil)
+	for _, n := range s.Nodes {
+		if n.Kind == "trigger" {
+			walk(n.ID, 0)
 		}
 	}
-	for _, n := range ns {
-		if !seen[n.id] {
-			seen[n.id] = true
-			rows = append(rows, ChainRow{ID: n.id, Name: n.name, Kind: n.kind, Action: n.action, Params: n.params, Outputs: OutputsOf(n.action, n.kind),
-				Unreached: true, Sample: n.sample, Variables: variablesFor(nil, byID)})
+	for _, n := range s.Nodes {
+		if !seen[n.ID] {
+			seen[n.ID] = true
+			r := row(n.ID)
+			r.After, r.Output, r.Unreached, r.Joins = "", 0, true, []string{}
+			rows = append(rows, r)
 		}
 	}
 	num := 0
@@ -164,23 +211,38 @@ func Chain(nodes, connections []any) []ChainRow {
 	return rows
 }
 
-// appendPath adds a step to the steps before the next one, as a copy.
-func appendPath(path []chainNode, n chainNode) []chainNode {
-	return append(append([]chainNode{}, path...), n)
+// sampleOf is a sample item of what a step gets: the first that a step
+// leading to it last gave there.
+func sampleOf(samples map[string]any, in []Connection, g *graph) any {
+	for _, c := range in {
+		if g.at[c.From].Kind == "trigger" {
+			if v := firstItem(samples[c.From]); v != nil {
+				return v
+			}
+			continue
+		}
+		if items, ok := given(samples, c, g); ok && len(items) > 0 {
+			return items[0]
+		}
+	}
+	if len(in) > 0 {
+		return firstItem(samples[in[0].From])
+	}
+	return nil
 }
 
-// variablesFor lists what a step after path (the trigger first) may
-// insert: the previous step's item fields as $json, each earlier step's as
+// variablesFor lists what a step may insert that path, the steps that may
+// run before it (the nearest first), leads to; prevID is the step it
+// follows and item a sample of what it gets: the previous step's item fields as $json, each earlier step's as
 // $node["Name"].json, the trigger's data as $trigger, then the clock.
-func variablesFor(path []chainNode, _ map[string]chainNode) []Variable {
+func variablesFor(path []chainNode, prevID string, item any) []Variable {
 	vars := []Variable{}
-	if len(path) > 0 {
-		prev := path[len(path)-1]
+	if i := slices.IndexFunc(path, func(n chainNode) bool { return n.id == prevID }); i >= 0 {
+		prev := path[i]
 		group := "Previous step: " + nameOr(prev)
-		vars = append(vars, Variable{Path: "$json", Label: "The whole item", Group: group, Sample: firstItem(prev.sample)})
-		vars = append(vars, fieldsOf("$json", firstItem(prev.sample), group)...)
-		for i := len(path) - 1; i >= 0; i-- {
-			n := path[i]
+		vars = append(vars, Variable{Path: "$json", Label: "The whole item", Group: group, Sample: item})
+		vars = append(vars, fieldsOf("$json", item, group)...)
+		for _, n := range path {
 			if n.kind == "trigger" {
 				group := "Trigger"
 				vars = append(vars, Variable{Path: "$trigger", Label: "The trigger's data", Group: group, Sample: firstItem(n.sample)})

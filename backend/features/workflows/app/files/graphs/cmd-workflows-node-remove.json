@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-node-remove",
   "name": "workflows.node.remove",
-  "description": "Removes the target step and its connections in one commit, joining each step that led into it to each step that followed its main output (output 0), so a chain stays a chain. Steps that followed its other outputs (IF's false) are left unjoined. The trigger cannot be removed.",
+  "description": "Removes the target step and its connections in one commit, joining each step that led into it to each step that followed its main output (output 0; a loop's When all are done), so a chain stays a chain. Steps that followed its other outputs (IF's false) are left unjoined. The trigger cannot be removed.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
@@ -114,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let have = map(conns ?? [], string(#.from) + \"|\" + string(int(#.output ?? 0)) + \"|\" + string(#.to));\nlet nexts = filter(outs ?? [], int(#.output ?? 0) == 0 \u0026\u0026 string(#.to) != target);\nlet pairs = flatten(map(filter(ins ?? [], string(#.from) != target), { let i = #;\n  map(nexts, ({from: string(i.from), output: int(i.output ?? 0), to: string(#.to)})) }));\nlet fresh = filter(pairs, !((#.from + \"|\" + string(#.output) + \"|\" + #.to) in have));\n{problem: state == nil ? \"there is no step \" + target\n   : string(state.kind ?? \"\") == \"trigger\" ? \"the trigger cannot be removed; change what it listens to instead\" : \"\",\n gone: concat(ins ?? [], outs ?? []),\n joins: map(fresh, ({id: #.from + \"-\" + string(#.output) + \"-\" + #.to,\n   values: {workflow: string(state?.workflow ?? \"\"), from: #.from, output: #.output, to: #.to, label: \"joined\"}}))}"
+        "expr": "let have = map(conns ?? [], string(#.from) + \"|\" + string(int(#.output ?? 0)) + \"|\" + string(#.to));\nlet nexts = filter(outs ?? [], int(#.output ?? 0) == (string(state?.action ?? \"\") == \"wf.loop\" ? 1 : 0) \u0026\u0026 string(#.to) != target);\nlet pairs = flatten(map(filter(ins ?? [], string(#.from) != target), { let i = #;\n  map(nexts, ({from: string(i.from), output: int(i.output ?? 0), to: string(#.to)})) }));\nlet fresh = filter(pairs, !((#.from + \"|\" + string(#.output) + \"|\" + #.to) in have));\n{problem: state == nil ? \"there is no step \" + target\n   : string(state.kind ?? \"\") == \"trigger\" ? \"the trigger cannot be removed; change what it listens to instead\" : \"\",\n gone: concat(ins ?? [], outs ?? []),\n joins: map(fresh, ({id: #.from + \"-\" + string(#.output) + \"-\" + #.to,\n   values: {workflow: string(state?.workflow ?? \"\"), from: #.from, output: #.output, to: #.to, label: \"joined\"}}))}"
       }
     },
     {

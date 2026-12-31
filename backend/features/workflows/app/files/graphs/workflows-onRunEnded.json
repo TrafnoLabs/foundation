@@ -1,0 +1,173 @@
+{
+  "id": "workflows-onRunEnded",
+  "name": "A workflow run ended",
+  "description": "When a run (wfExecution) ends that another waits for, or ends other than succeeded, enqueues workflows-runEnded as the app with the id \u003crun\u003e-ended, so once however often the trigger runs.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:workflows",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfExecution",
+        "ownChanges": true,
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "ended",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let st = string(record?.status ?? \"\");\nold != nil \u0026\u0026 \"status\" in old \u0026\u0026 string(old.status ?? \"\") == \"running\" \u0026\u0026 st != \"running\" \u0026\u0026 (record?.awaited == true || st != \"succeeded\")"
+      }
+    },
+    {
+      "id": "endedIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id) + \"-ended\""
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: string(id)}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "See to what waited for it",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "workflows-runEnded"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ended",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "ended",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "endedIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ended",
+        "pin": "value"
+      },
+      "to": {
+        "node": "endedIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "endedIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

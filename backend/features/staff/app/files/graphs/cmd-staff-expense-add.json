@@ -1,0 +1,640 @@
+{
+  "id": "cmd-staff-expense-add",
+  "name": "staff.expense.add",
+  "description": "Adds an expense at the target id to a claim that is not sent: args {claim, date?, vendor?, amount?, category?, note?, receipt?}. With only a receipt, and where Billing is installed, the receipt is read and what it says is filled in for the person to check. A claim holds 100.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "expense.add",
+    "title": "Add an expense to a claim",
+    "description": "Adds an expense at the target id to a claim that is not sent: args {claim, date?, vendor?, amount?, category?, note?, receipt?}. With only a receipt, and where Billing is installed, the receipt is read and what it says is filled in for the person to check. A claim holds 100.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "claim": {
+          "type": "string",
+          "description": "The claim, by id"
+        },
+        "date": {
+          "type": "string",
+          "description": "The day it was paid, 2026-12-31; empty for not known"
+        },
+        "vendor": {
+          "type": "string",
+          "description": "Whom was paid; empty for nobody"
+        },
+        "amount": {
+          "type": "string",
+          "description": "What was paid in all, a decimal such as 24.90, in the currency claims are in; empty for not known"
+        },
+        "category": {
+          "type": "string",
+          "description": "What kind it is, by id from staff.categories; empty for none"
+        },
+        "note": {
+          "type": "string",
+          "description": "What it was for; empty for nothing"
+        },
+        "receipt": {
+          "type": "object",
+          "description": "The receipt, a file the caller uploaded: {id}. Left out to keep it"
+        }
+      },
+      "required": [
+        "claim"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffExpense",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.claim ?? \"none\")"
+      }
+    },
+    {
+      "id": "claim",
+      "type": "records.get",
+      "title": "Its claim",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "kid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.category ?? \"\") == \"\" ? \"none\" : string(args.category)"
+      }
+    },
+    {
+      "id": "kind",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "apps",
+      "type": "apps.installed",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "reads",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "\"billing\" in (apps ?? [])"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; r != nil ? \"there is already an expense with this id\" : c == nil ? \"this claim is not there any more\" : !may \u0026\u0026 (me == \"\" || string(c.user ?? \"\") != me) ? \"only the claim's person or a staff administrator changes it\" : !(string(c.state) in [\"draft\", \"back\"]) ? (string(c.state) == \"sent\" ? \"the claim was sent: take it back to change it\" : \"the claim is approved and does not change\")  : int(c.count ?? 0) \u003e= 100 ? \"a claim holds at most 100 expenses: start another\" : string(a.date ?? \"\") != \"\" \u0026\u0026 !(string(a.date) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the day is a date, such as 2026-12-31\" : string(a.date ?? \"\") != \"\" \u0026\u0026 string(a.date) \u003e date(today).AddDate(0, 0, 1).Format(\"2006-01-02\") ? \"the day is still to come\" : string(a.amount ?? \"\") != \"\" \u0026\u0026 (!(string(a.amount) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(string(a.amount), 0) \u003c= 0) ? \"the amount is a decimal above zero, such as 24.90\" : len(string(a.vendor ?? \"\")) \u003e 200 ? \"whom was paid holds at most 200 characters\" : len(string(a.note ?? \"\")) \u003e 1000 ? \"a note holds at most 1000 characters\" : string(a.category ?? \"\") != \"\" \u0026\u0026 k == nil ? \"there is no such kind of expense\" : \"\""
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; let read = reads \u0026\u0026 a.receipt != nil \u0026\u0026 string(a.amount ?? \"\") == \"\"; fromPairs(concat(filter(toPairs(fromPairs(filter([[\"date\", a.date], [\"vendor\", a.vendor], [\"amount\", a.amount], [\"category\", a.category], [\"note\", a.note], [\"receipt\", a.receipt]], #[1] != nil))), string(#[1]) != \"\"), [[\"claim\", string(a.claim)], [\"person\", string(c?.person ?? \"\")], [\"reading\", read ? \"reading\" : \"no\"], [\"reads\", read ? 1 : 0]], filter([[\"user\", c?.user], [\"approver\", c?.approver]], #[1] != nil)))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "sums",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let was = r ?? {}; let g1 = gone ? {} : fromPairs(concat(toPairs(was), toPairs(set ?? {}))); {total: dec(decAdd(decSub(string(c?.total ?? \"0\"), r == nil || string(was.amount ?? \"\") == \"\" ? \"0\" : string(was.amount)), gone || string(g1.amount ?? \"\") == \"\" ? \"0\" : string(g1.amount)), 2), count: int(c?.count ?? 0) + (r == nil ? 1 : 0) - (gone ? 1 : 0), gaps: int(c?.gaps ?? 0) - (r == nil || (string(was.date ?? \"\") != \"\" \u0026\u0026 string(was.amount ?? \"\") != \"\" \u0026\u0026 string(was.reading ?? \"no\") != \"reading\" \u0026\u0026 (string(was.vendor ?? \"\") != \"\" || string(was.note ?? \"\") != \"\")) ? 0 : 1) + (gone || (string(g1.date ?? \"\") != \"\" \u0026\u0026 string(g1.amount ?? \"\") != \"\" \u0026\u0026 string(g1.reading ?? \"no\") != \"reading\" \u0026\u0026 (string(g1.vendor ?? \"\") != \"\" || string(g1.note ?? \"\") != \"\")) ? 0 : 1)}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.update",
+      "title": "The claim adds up again",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "kid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "kid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kind",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "apps",
+        "pin": "apps"
+      },
+      "to": {
+        "node": "reads",
+        "pin": "apps"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "kind",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "reads",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "gone"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sums",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "count",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "then"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

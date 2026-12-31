@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-link",
   "name": "nexus.feedback.link",
-  "description": "Links the target message to a piece of work it became, a task in any tenant, and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Links the target message to a piece of work it became, a task or a support ticket in any tenant (args.thread naming the message whose thread is a ticket's conversation), and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.link",
     "title": "Link feedback to its work",
-    "description": "Links the target message to a piece of work it became, a task in any tenant, and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Links the target message to a piece of work it became, a task or a support ticket in any tenant (args.thread naming the message whose thread is a ticket's conversation), and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {
@@ -135,7 +135,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let id = target + \"-\" + string(args.itemTenant ?? \"\") + \"-\" + string(args.item ?? \"\");\nlet there = any(links ?? [], #._id == id);\nlet k = string(args.kind ?? \"\");\nlet every = concat([string(args.status)], map(links ?? [], string(#.status ?? \"open\")));\n{problem: kind != \"app\" ? \"only the Nexus app keeps feedback\" : state == nil || (state.deleted ?? false) ? \"there is no message \" + target : !(string(args.status) in [\"open\", \"doing\", \"done\", \"closed\"]) ? \"status is open, doing, done or closed\" : \"\",\n links: there ? [] : [{id: id, values: {message: target, channel: string(args.channel ?? state?.channel ?? \"\"), space: string(args.space ?? \"\"), itemTenant: string(args.itemTenant), itemEntity: string(args.itemEntity), item: string(args.item), title: string(args.title ?? \"\"), ref: string(args.ref ?? \"\"), kind: k in [\"bug\", \"idea\", \"question\"] ? k : nil, status: string(args.status), rev: args.rev ?? 0, by: string(args.by ?? \"\") == \"\" ? nil : string(args.by), at: string(clock)}}],\n message: there ? [] : [{id: target, values: {feedback: {status: (let ss = every; \"open\" in ss ? \"open\" : \"doing\" in ss ? \"doing\" : \"done\" in ss ? \"done\" : len(ss) \u003e 0 ? \"closed\" : \"\"), at: string(clock)}}}]}"
+        "expr": "let id = target + \"-\" + string(args.itemTenant ?? \"\") + \"-\" + string(args.item ?? \"\");\nlet there = any(links ?? [], #._id == id);\nlet k = string(args.kind ?? \"\");\nlet every = concat([string(args.status)], map(links ?? [], string(#.status ?? \"open\")));\n{problem: kind != \"app\" ? \"only the Nexus app keeps feedback\" : state == nil || (state.deleted ?? false) ? \"there is no message \" + target : !(string(args.status) in [\"open\", \"doing\", \"done\", \"closed\"]) ? \"status is open, doing, done or closed\" : \"\",\n links: there ? [] : [{id: id, values: {message: target, channel: string(args.channel ?? state?.channel ?? \"\"), space: string(args.space ?? \"\"), thread: string(args.thread ?? \"\"), itemTenant: string(args.itemTenant), itemEntity: string(args.itemEntity), item: string(args.item), title: string(args.title ?? \"\"), ref: string(args.ref ?? \"\"), kind: k in [\"bug\", \"idea\", \"question\"] ? k : nil, status: string(args.status), rev: args.rev ?? 0, by: string(args.by ?? \"\") == \"\" ? nil : string(args.by), at: string(clock)}}],\n message: there ? [] : [{id: target, values: {feedback: {status: (let ss = every; \"open\" in ss ? \"open\" : \"doing\" in ss ? \"doing\" : \"done\" in ss ? \"done\" : len(ss) \u003e 0 ? \"closed\" : \"\"), at: string(clock)}}}]}"
       }
     },
     {

@@ -1,0 +1,157 @@
+{
+  "id": "staffClaim",
+  "name": "Expense claim",
+  "description": "Money somebody spent for the business and claims back: some expenses under one title, sent, approved and paid back together. Read by the person, whoever decides and the staff administrators only. Changed only by the app's commands (staff.claim.* and staff.expense.*).",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is about",
+      "required": true
+    },
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "relation",
+      "description": "Whose it is, in the directory",
+      "relation": {
+        "entity": "staffPerson"
+      },
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here"
+    },
+    {
+      "id": "approver",
+      "name": "Approver",
+      "type": "user",
+      "description": "Who decides, kept in step with the directory; empty for the staff administrators"
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "Where it stands",
+      "options": [
+        {
+          "id": "draft",
+          "name": "Not sent yet"
+        },
+        {
+          "id": "sent",
+          "name": "Waiting"
+        },
+        {
+          "id": "back",
+          "name": "Sent back"
+        },
+        {
+          "id": "approved",
+          "name": "Approved"
+        },
+        {
+          "id": "paid",
+          "name": "Paid back"
+        }
+      ],
+      "default": "draft"
+    },
+    {
+      "id": "total",
+      "name": "Total",
+      "type": "decimal",
+      "description": "What its expenses come to"
+    },
+    {
+      "id": "count",
+      "name": "Expenses",
+      "type": "number",
+      "description": "How many expenses it has"
+    },
+    {
+      "id": "gaps",
+      "name": "Unfinished",
+      "type": "number",
+      "description": "How many of them miss a day, an amount or what they were"
+    },
+    {
+      "id": "sentAt",
+      "name": "Sent",
+      "type": "dateTime",
+      "description": "When it was sent"
+    },
+    {
+      "id": "decidedBy",
+      "name": "Decided by",
+      "type": "user",
+      "description": "Who approved it or sent it back"
+    },
+    {
+      "id": "decidedAt",
+      "name": "Decided",
+      "type": "dateTime",
+      "description": "When"
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "longText",
+      "description": "What whoever decided says"
+    },
+    {
+      "id": "paidAt",
+      "name": "Paid back",
+      "type": "date",
+      "description": "The day it was paid back"
+    },
+    {
+      "id": "paidHow",
+      "name": "How",
+      "type": "text",
+      "description": "How it was paid, such as with the salary"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    },
+    {
+      "id": "byState",
+      "fields": [
+        "state"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user || principal.kind == 'user' && string(record.approver ?? '') == principal.user",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "commands": [
+      "staff.claim.add",
+      "staff.claim.update",
+      "staff.claim.send",
+      "staff.claim.recall",
+      "staff.claim.approve",
+      "staff.claim.sendBack",
+      "staff.claim.pay",
+      "staff.claim.unpay",
+      "staff.claim.delete",
+      "staff.expense.add",
+      "staff.expense.update",
+      "staff.expense.delete",
+      "staff.expense.read",
+      "staff.expense.setRead",
+      "staff.timeOff.settle"
+    ]
+  },
+  "owner": "app:staff"
+}

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -169,11 +170,16 @@ func RunBuiltin(action string, calls []Call) Outcome {
 			msg = "the workflow stopped"
 		}
 		return Outcome{Failed: msg}
+	case StepCall:
+		return Outcome{Failed: "a test does not run another workflow. Run this one once, open the run and press Use as sample under what this step gave"}
 	case StepNoop:
 		return Outcome{Outputs: [][]any{items()}}
 	}
 	if strings.HasPrefix(action, "trigger.") {
 		return Outcome{Outputs: [][]any{items()}}
+	}
+	if o, ok := runLists(action, calls); ok {
+		return o
 	}
 	return Outcome{Failed: fmt.Sprintf("%s is not a built-in step", action)}
 }
@@ -185,6 +191,10 @@ type Next struct {
 	ID    string `json:"id"`
 	Node  string `json:"node"`
 	Items []any  `json:"items"`
+	// Refs are the items when they are held (a loop's round, a merge)
+	Refs []Ref `json:"refs,omitempty"`
+	// DelayMinutes is how long this step waits before it runs
+	DelayMinutes float64 `json:"delayMinutes,omitempty"`
 }
 
 // Following gives the steps that follow node's outputs that hold items;
@@ -263,6 +273,15 @@ func truthy(v any) bool {
 	return true
 }
 
+// asNumber is toFloat for text that is a number and nothing else.
+func asNumber(v any) (float64, bool) {
+	if t, ok := v.(string); ok {
+		f, err := strconv.ParseFloat(strings.TrimSpace(t), 64)
+		return f, err == nil
+	}
+	return toFloat(v)
+}
+
 func toFloat(v any) (float64, bool) {
 	switch t := v.(type) {
 	case float64:
@@ -275,4 +294,20 @@ func toFloat(v any) (float64, bool) {
 		return f, err == nil
 	}
 	return 0, false
+}
+
+// RunStep runs a built-in step or the trigger on its items; inputs are a
+// Merge's, a list per branch.
+func RunStep(n Node, items []any, inputs [][]any, c Context) Outcome {
+	action := n.Action
+	if n.Kind == "trigger" {
+		action = TriggerManual
+	}
+	calls := Prepare(n, items, c)
+	o := RunBuiltin(action, calls)
+	if action == StepMerge && o.Failed == "" {
+		args, _ := calls[0].Args.(map[string]any)
+		return RunMerge(args, inputs)
+	}
+	return o
 }

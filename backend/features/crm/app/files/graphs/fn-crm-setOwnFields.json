@@ -1,0 +1,445 @@
+{
+  "id": "fn-crm-setOwnFields",
+  "name": "Fill in the business's own fields",
+  "description": "Fills in fields the business added, on one contact, company or deal, as the caller: each is named by its name or id, a choice by its name, and an empty value clears it. A field that is not there, or a choice it does not offer, is refused with those there are. An agent confined to some records (its run's reach) may change only one of them.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "entity",
+            "type": "string",
+            "description": "crmContact, crmCompany or crmDeal"
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The record's id"
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "description": "Field name (or id) → its value: text, a number, true or false, a date as 2026-12-31, a choice by its name, several choices or tags as a list; null clears it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "user",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity in [\"crmCompany\", \"crmDeal\"] ? entity : \"crmContact\"}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "entity.own"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let fs = own?.fields ?? [];\nlet low = map(fs, { let f = #; {f: f, n: lower(trim(string(f.name)))} });\nlet asked = map(toPairs(values ?? {}), { let p = #; let k = lower(trim(string(p[0]))); let f = find(low, #.f.id == p[0] || #.n == k)?.f;\n  let opts = f?.options ?? [];\n  let pick = { v: f?.type == \"enum\" \u0026\u0026 string(p[1] ?? \"\") != \"\" ? [string(p[1])] : f?.type == \"multiEnum\" ? map(type(p[1]) == \"array\" ? p[1] : p[1] == nil ? [] : [p[1]], string(#)) : [] };\n  let ids = map(pick.v, { let w = lower(trim(#)); find(opts, #.id == w || lower(trim(#.name)) == w)?.id });\n  {name: string(p[0]), f: f, bad: any(ids, # == nil), v: string(p[1] ?? \"\") == \"\" ? nil : f?.type == \"enum\" ? first(ids) : f?.type == \"multiEnum\" ? ids : p[1]} });\nlet unknown = filter(asked, #.f == nil);\nlet wrong = filter(asked, #.bad);\nlet reached = len(reach ?? []) == 0 || any(reach, #.entity == entity \u0026\u0026 string(#.id) == (id ?? \"\"));\n{problem: !(entity in [\"crmContact\", \"crmCompany\", \"crmDeal\"]) ? \"entity is crmContact, crmCompany or crmDeal\"\n  : (id ?? \"\") == \"\" ? \"name the record by its id\"\n  : !reached ? \"this run may only change the records it was started for\"\n  : len(asked) == 0 ? \"give the fields to fill in\"\n  : len(fs) == 0 ? \"the business has added no fields to these. A Sales manager adds one under Your fields, over the list\"\n  : len(unknown) \u003e 0 ? \"there is no field of the business's own called \" + join(map(unknown, #.name), \", \") + \"; there are: \" + join(map(fs, #.name), \", \")\n  : len(wrong) \u003e 0 ? string(wrong[0].f.name) + \" is one of: \" + join(map(wrong[0].f.options ?? [], #.name), \", \") : \"\",\n args: {entity: entity, set: fromPairs(map(filter(asked, #.f != nil), [#.f.id, #.v]))}}"
+      }
+    },
+    {
+      "id": "refusedP",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "produced",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity, id: id}"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The record's id"
+          },
+          {
+            "id": "produced",
+            "type": "json",
+            "description": "What was changed: {entity, id}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was refused"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "params",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "user",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedP",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "produced",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "produced",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "produced",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "produced"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    }
+  ]
+}

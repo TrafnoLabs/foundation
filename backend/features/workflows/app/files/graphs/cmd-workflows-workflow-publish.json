@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-workflow-publish",
   "name": "workflows.workflow.publish",
-  "description": "Checks the target workflow and snapshots its trigger, steps and connections as its next version in `published`, which runs read from then on, so editing the draft never changes a run in flight. Keeps the trigger's kind and key on the workflow for the trigger sources' index. Keeps a schedule's next run (nextRunAt) and makes a webhook's secret (hookSecret) the first time. Refused, naming every problem, when there is no trigger or more than one, a step runs nothing, two steps share a name, a connection names a step that is gone, or the trigger's parameters do not make sense (a schedule, a form, a CRM record kind, a sequence that is not its own).",
+  "description": "Checks the target workflow and snapshots its trigger, steps and connections as its next version in `published`, which runs read from then on, so editing the draft never changes a run in flight. Keeps the trigger's kind and key on the workflow for the trigger sources' index. Keeps a schedule's next run (nextRunAt) and makes a webhook's secret (hookSecret) the first time. Refused, naming every problem, when there is no trigger or more than one, a step runs nothing, two steps share a name, a connection names a step that is gone or an output its step no longer has, steps lead round in a ring, a Switch has no cases, a step runs a workflow that is gone, not published or this same one, a loop repeats nothing or its steps lead out of it, or the trigger's parameters do not make sense (a schedule, a form, a CRM record kind, a sequence that is not its own).",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
@@ -100,7 +100,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let trig = filter(steps ?? [], string(#.kind ?? \"\") == \"trigger\");\nlet p = len(trig) \u003e 0 ? (trig[0].params ?? {}) : {};\nlen(trig) \u003e 0 \u0026\u0026 string(trig[0].action ?? \"\") == \"trigger.task\" ? {every: \"daily\", at: p.at, zone: p.zone} : p"
+        "expr": "let trig = filter(steps ?? [], string(#.kind ?? \"\") == \"trigger\");\nlet p = len(trig) > 0 ? (trig[0].params ?? {}) : {};\nlen(trig) > 0 && string(trig[0].action ?? \"\") == \"trigger.task\" ? {every: \"daily\", at: p.at, zone: p.zone} : p"
       }
     },
     {
@@ -122,6 +122,15 @@
       }
     },
     {
+      "id": "shape",
+      "type": "workflows.check",
+      "title": "How it is connected",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
       "id": "decide",
       "type": "data.expression",
       "position": {
@@ -130,7 +139,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ns = steps ?? [];\nlet ids = map(ns, string(#._id));\nlet trig = filter(ns, string(#.kind ?? \"\") == \"trigger\");\nlet names = map(ns, string(#.name ?? \"\"));\nlet dupes = filter(names, { let n = #; n != \"\" \u0026\u0026 len(filter(names, # == n)) \u003e 1 });\nlet empty = filter(ns, string(#.kind ?? \"\") != \"trigger\" \u0026\u0026 trim(string(#.action ?? \"\")) == \"\");\nlet broken = filter(conns ?? [], !(string(#.from) in ids) || !(string(#.to) in ids));\nlet problems = concat(\n  state == nil ? [\"there is no workflow \" + target] : [],\n  len(trig) == 0 ? [\"it has no trigger\"] : len(trig) \u003e 1 ? [\"it has \" + string(len(trig)) + \" triggers; keep one\"] : [],\n  map(empty, \"step \" + string(#.name ?? #._id) + \" runs nothing: choose what it does\"),\n  len(dupes) \u003e 0 ? [\"two steps are called \" + dupes[0] + \": names must differ, since later steps read outputs by name\"] : [],\n  len(broken) \u003e 0 ? [string(len(broken)) + \" connection(s) name a step that is gone\"] : [],\n  kind == \"trigger.schedule\" \u0026\u0026 schedProblem != \"\" ? [\"the schedule: \" + schedProblem] : [],\n  kind == \"trigger.task\" \u0026\u0026 tp?.on == \"due\" \u0026\u0026 schedProblem != \"\" ? [\"when it looks at due dates: \" + schedProblem] : [],\n  kind == \"trigger.form\" \u0026\u0026 string(tp?.form ?? \"\") == \"\" ? [\"choose the form the trigger listens to\"] : [],\n  kind == \"trigger.crm\" \u0026\u0026 !(string(tp?.entity ?? \"\") in [\"crmContact\", \"crmCompany\", \"crmDeal\"]) ? [\"choose contacts, companies or deals for the trigger\"] : [],\n  kind == \"trigger.sequence\" \u0026\u0026 string(tp?.sequence ?? \"\") != target ? [\"a sequence's trigger listens to its own sequence (\" + target + \"); make sequences with gtm.newSequence\"] : []);\nlet t = len(trig) \u003e 0 ? trig[0] : {};\nlet tp = t?.params ?? {};\nlet kind = string(t?.action ?? \"\");\nlet v = int(state?.version ?? 0) + 1;\n{problem: join(problems, \"; \"),\n set: fromPairs(filter(toPairs({\n   published: {version: v, trigger: {id: string(t?._id ?? \"\"), name: string(t?.name ?? \"Trigger\"), action: string(t?.action ?? \"\"), params: tp},\n     nodes: map(ns, ({id: string(#._id), name: string(#.name ?? \"\"), kind: string(#.kind ?? \"step\"), action: string(#.action ?? \"\"), params: #.params ?? {}, retries: #.retries})),\n     connections: map(conns ?? [], ({from: string(#.from), output: int(#.output ?? 0), to: string(#.to)}))},\n   version: v, status: \"published\", publishedAt: clock, publishedBy: me == \"\" ? nil : me,\n   triggerKind: kind, triggerKey: kind == \"trigger.form\" ? string(tp?.form ?? \"\") : kind == \"trigger.crm\" ? string(tp?.entity ?? \"\") : kind == \"trigger.sequence\" ? string(tp?.sequence ?? \"\") : \"\",\n   nextRunAt: (kind == \"trigger.schedule\" || kind == \"trigger.task\" \u0026\u0026 tp?.on == \"due\") \u0026\u0026 schedNext != \"\" ? schedNext : nil,\n   hookSecret: kind == \"trigger.webhook\" \u0026\u0026 string(state?.hookSecret ?? \"\") == \"\" ? secret : nil,\n   active: args.active == nil ? nil : args.active == true}), {#[1] != nil}))}"
+        "expr": "let ns = steps ?? [];\nlet ids = map(ns, string(#._id));\nlet trig = filter(ns, string(#.kind ?? \"\") == \"trigger\");\nlet names = map(ns, string(#.name ?? \"\"));\nlet dupes = filter(names, { let n = #; n != \"\" && len(filter(names, # == n)) > 1 });\nlet empty = filter(ns, string(#.kind ?? \"\") != \"trigger\" && trim(string(#.action ?? \"\")) == \"\");\nlet broken = filter(conns ?? [], !(string(#.from) in ids) || !(string(#.to) in ids));\nlet calls = filter(ns, string(#.action ?? \"\") == \"wf.call\" && string(#.params?.workflow ?? \"\") != \"\" && !(string(#.params.workflow) contains \"{{\"));\nlet ready = map(filter(called ?? [], #.published != nil), string(#._id));\nlet problems = concat(\n  map(filter(calls, string(#.params.workflow) == target), string(#.name ?? \"\") + \" runs this same workflow: choose another\"),\n  map(filter(calls, string(#.params.workflow) != target && !(string(#.params.workflow) in ready)), string(#.name ?? \"\") + \" runs a workflow that is gone or not published yet: publish that one first, or choose another\"),\n  state == nil ? [\"there is no workflow \" + target] : [],\n  len(trig) == 0 ? [\"it has no trigger\"] : len(trig) > 1 ? [\"it has \" + string(len(trig)) + \" triggers; keep one\"] : [],\n  map(empty, \"step \" + string(#.name ?? #._id) + \" runs nothing: choose what it does\"),\n  len(dupes) > 0 ? [\"two steps are called \" + dupes[0] + \": names must differ, since later steps read outputs by name\"] : [],\n  len(broken) > 0 ? [string(len(broken)) + \" connection(s) name a step that is gone\"] : [],\n  map(shape ?? [], string(#.message)),\n  kind == \"trigger.schedule\" && schedProblem != \"\" ? [\"the schedule: \" + schedProblem] : [],\n  kind == \"trigger.task\" && tp?.on == \"due\" && schedProblem != \"\" ? [\"when it looks at due dates: \" + schedProblem] : [],\n  kind == \"trigger.form\" && string(tp?.form ?? \"\") == \"\" ? [\"choose the form the trigger listens to\"] : [],\n  kind == \"trigger.crm\" && !(string(tp?.entity ?? \"\") in [\"crmContact\", \"crmCompany\", \"crmDeal\"]) ? [\"choose contacts, companies or deals for the trigger\"] : [],\n  kind == \"trigger.sequence\" && string(tp?.sequence ?? \"\") != target ? [\"a sequence's trigger listens to its own sequence (\" + target + \"); make sequences with gtm.newSequence\"] : []);\nlet t = len(trig) > 0 ? trig[0] : {};\nlet tp = t?.params ?? {};\nlet kind = string(t?.action ?? \"\");\nlet v = int(state?.version ?? 0) + 1;\n{problem: join(problems, \"; \"),\n set: fromPairs(filter(toPairs({\n   published: {version: v, trigger: {id: string(t?._id ?? \"\"), name: string(t?.name ?? \"Trigger\"), action: string(t?.action ?? \"\"), params: tp},\n     nodes: map(ns, ({id: string(#._id), name: string(#.name ?? \"\"), kind: string(#.kind ?? \"step\"), action: string(#.action ?? \"\"), params: #.params ?? {}, retries: #.retries})),\n     connections: map(conns ?? [], ({from: string(#.from), output: int(#.output ?? 0), to: string(#.to)}))},\n   version: v, status: \"published\", publishedAt: clock, publishedBy: me == \"\" ? nil : me,\n   triggerKind: kind, triggerKey: kind == \"trigger.form\" ? string(tp?.form ?? \"\") : kind == \"trigger.crm\" ? string(tp?.entity ?? \"\") : kind == \"trigger.sequence\" ? string(tp?.sequence ?? \"\") : \"\",\n   nextRunAt: (kind == \"trigger.schedule\" || kind == \"trigger.task\" && tp?.on == \"due\") && schedNext != \"\" ? schedNext : nil,\n   hookSecret: kind == \"trigger.webhook\" && string(state?.hookSecret ?? \"\") == \"\" ? secret : nil,\n   active: args.active == nil ? nil : args.active == true}), {#[1] != nil}))}"
       }
     },
     {
@@ -192,6 +201,30 @@
       "position": {
         "x": 2720,
         "y": 200
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    },
+    {
+      "id": "calledQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(steps ?? [], string(#.action ?? \"\") == \"wf.call\"), string(#.params?.workflow ?? \"\"));\n{filter: {field: \"_id\", op: \"in\", value: len(ids) > 0 ? ids : [\"none\"]}, limit: 1000}"
+      }
+    },
+    {
+      "id": "called",
+      "type": "records.query",
+      "title": "The workflows it runs",
+      "position": {
+        "x": 1020,
+        "y": 1200
       },
       "config": {
         "entity": "wfWorkflow"
@@ -457,6 +490,66 @@
       "to": {
         "node": "keep",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "shape",
+        "pin": "nodes"
+      }
+    },
+    {
+      "from": {
+        "node": "conns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "shape",
+        "pin": "connections"
+      }
+    },
+    {
+      "from": {
+        "node": "shape",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "shape"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "calledQ",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "calledQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "called",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "called",
+        "pin": "records"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "called"
       }
     }
   ]
