@@ -3410,6 +3410,9 @@ Built 2026-12-31: a row rule's refusal reads *you may not change this Contact*, 
 ### Forge 099-153
 Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
 
+### Forge 081a-7
+Built 2026-12-31: notes that stand in a book's text move to the notes of their chapter (`features/manuscript`; `Manuscript.md` › *Changed in forge 81a-7*). The function `moveToNotes`, the command `manuscript.book.moveNotes` with its job, and `addNotes` and `notesWas` on `manuscript.section.set`. **Later parts**: whatever writes `msSection.notes` sends `notesWas` or `addNotes`. Tests: `notes_test.go`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
