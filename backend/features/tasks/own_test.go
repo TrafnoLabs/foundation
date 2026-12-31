@@ -2,6 +2,7 @@ package tasks_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -89,6 +90,24 @@ func TestAProjectsOwnFields(t *testing.T) {
 	f.okOn(alice, "record.update", tasks.EntityTask, task, map[string]any{"entity": tasks.EntityTask, "set": map[string]any{"own_budget": "1200.50"}})
 	if got := f.get(tasks.EntityTask, task)["own_budget"]; got == nil {
 		t.Error("the budget was not kept")
+	}
+
+	// Tasks' own commands take it too, for one task and for many, and a
+	// null clears it (forge 57d)
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, task, map[string]any{"title": "Invoices", "own_budget": "80"})
+	if r := f.get(tasks.EntityTask, task); r["title"] != "Invoices" || !strings.HasPrefix(fmt.Sprint(r["own_budget"]), "80") {
+		t.Errorf("changed with its own command: %v", r)
+	}
+	f.okOn(alice, "tasks.project.changeTasks", tasks.EntityProject, bill, map[string]any{"tasks": []string{task}, "set": map[string]any{"own_budget": "90"}})
+	if r := f.get(tasks.EntityTask, task); !strings.HasPrefix(fmt.Sprint(r["own_budget"]), "90") {
+		t.Errorf("changed with many: %v", r)
+	}
+	if res := f.doAs(user(alice), "tasks.task.update", task, map[string]any{"own_nothing": "1"}); res.Common.Code < 400 {
+		t.Error("a column that does not exist was taken")
+	}
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, task, map[string]any{"own_budget": nil})
+	if r := f.get(tasks.EntityTask, task); r["own_budget"] != nil {
+		t.Errorf("not cleared: %v", r["own_budget"])
 	}
 
 	// The same column in the other project of its admin; a project of
