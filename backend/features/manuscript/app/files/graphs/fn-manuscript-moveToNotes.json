@@ -1,0 +1,658 @@
+{
+  "id": "fn-manuscript-moveToNotes",
+  "name": "Move into notes",
+  "description": "Makes a page of a book a note, as the caller: its text goes at the end of the notes of the chapter or part it is under, or of the section named, and the page goes to the trash, from which it can be put back. The notes are kept before the page goes, so a step that fails leaves the text twice, never lost. Refused for a page with subpages, with no words, with a picture, or with suggestions nobody has settled.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "description": "The page whose text is a note"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The part, chapter or scene it is a note of; the one it is under when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "sec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "toId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(to ?? \"\") != \"\" ? string(to) : string(page?.parent ?? \"\") == \"\" ? \"none\" : string(page.parent)"
+      }
+    },
+    {
+      "id": "toSec",
+      "type": "records.get",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "page == nil || page.trashedAt != nil ? \"there is no page \" + id\n  : sec == nil || string(sec.book ?? \"\") == \"\" ? \"the page is not in a book\"\n  : int(page.childCount ?? 0) \u003e 0 ? \"it has pages under it: move those first\"\n  : to == id ? \"a page is not kept in its own notes\"\n  : target == nil || target.trashed == true || string(target.book ?? \"\") != string(sec.book) ? (string(asked ?? \"\") == \"\" ? \"it is under no chapter or part whose notes it could go in\" : \"there is no part, chapter or scene \" + to + \" in the book\")\n  : \"\""
+      }
+    },
+    {
+      "id": "isBad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "bad != \"\""
+      }
+    },
+    {
+      "id": "ifBad",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "badRet",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "read",
+      "type": "docs.readPage",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "cannot",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(text ?? \"\") == \"\" ? \"it has no words\"\n  : waiting == true ? \"it has suggestions: accept or turn those down first\"\n  : text matches \"!\\\\[[^\\\\]]*\\\\]\\\\(\" ? \"it has a picture, which notes do not keep\" : \"\""
+      }
+    },
+    {
+      "id": "isNot",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "cannot != \"\""
+      }
+    },
+    {
+      "id": "ifNot",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "notRet",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let title = trim(string(page?.title ?? \"\"));\nlet plain = lower(replace(replace(replace(text, \"*\", \"\"), \"_\", \"\"), \"\\\\\", \"\"));\nlet said = title in [\"\", \"New scene\", \"New chapter\", \"Untitled\"] || plain contains lower(title);\n{addNotes: join(filter([said ? \"\" : \"**\" + title + \"**\", trim(text), trim(string(sec?.synopsis ?? \"\")), trim(string(sec?.notes ?? \"\"))], # != \"\"), \"\\n\\n\")}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it as a note",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "keepRet",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "trash",
+      "type": "live.sendCommand",
+      "title": "Take the page out of the book",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "command": "docs.page.trash"
+      }
+    },
+    {
+      "id": "trashRet",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "sec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "toSec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "toSec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isBad",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isBad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "read",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "markdown"
+      },
+      "to": {
+        "node": "cannot",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "suggestions"
+      },
+      "to": {
+        "node": "cannot",
+        "pin": "waiting"
+      }
+    },
+    {
+      "from": {
+        "node": "cannot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNot",
+        "pin": "cannot"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifNot",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNot",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNot",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cannot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "markdown"
+      },
+      "to": {
+        "node": "args",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNot",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "keepRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "keepRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "message"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

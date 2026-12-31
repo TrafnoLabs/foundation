@@ -109,6 +109,12 @@
       "description": "The cover's picture"
     },
     {
+      "id": "notesMoved",
+      "name": "Notes moved out of the text",
+      "type": "json",
+      "description": "The last time pages of it were made notes: {run, count}"
+    },
+    {
       "id": "look",
       "name": "Looking for new people and places",
       "type": "json",
@@ -170,7 +176,8 @@
       "manuscript.book.looked",
       "manuscript.book.check",
       "manuscript.book.checked",
-      "manuscript.book.notice"
+      "manuscript.book.notice",
+      "manuscript.book.moveNotes"
     ]
   }
 }
