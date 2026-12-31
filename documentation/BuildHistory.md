@@ -3404,6 +3404,9 @@ Built 2026-12-31: a filter on a removed own field or choice finds nothing and sa
 ### Forge 57e: a project's own columns at work
 Built 2026-12-31: `entity.own.useFields`, `own.made` ([Records.md](Records.md)); copies, templates, imports, deleting a project and the chat's tools with own columns ([Tasks.md](Tasks.md)). **Later parts**: a command that makes or copies a task passes on what begins with `own_`; a list whose order means nothing is kept sorted, or `TestEveryOpUndoes` finds a difference. Keep `TestAProjectsOwnFieldsAreCopied` passing.
 
+### Forge 099-153
+Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
