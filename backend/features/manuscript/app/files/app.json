@@ -131,6 +131,13 @@
       "description": "Keeps what the import helper worked out: the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins."
     },
     {
+      "type": "book.moveNotes",
+      "graph": "cmd-manuscript-book-moveNotes",
+      "action": "entity:msBook.update",
+      "title": "Move notes out of the text",
+      "description": "Makes notes of the pages of a book the sender picked, in the background and as the sender: each one's text goes into the notes of the chapter or part it is under, and the page to the trash. When it is done the sender is told how many went and which stayed in the text. Refused unless the sender may change the book."
+    },
+    {
       "type": "book.look",
       "graph": "cmd-manuscript-book-look",
       "action": "entity:msBook.update",
@@ -557,6 +564,13 @@
       "title": "Merge with the next",
       "effect": "write",
       "description": "Merges a scene or chapter with the next one under the same chapter, part or book: page (the first of the two). The next one's text, comments and synopsis go into it, and the next one goes to the trash, from which it can be restored."
+    },
+    {
+      "name": "moveToNotes",
+      "graph": "fn-manuscript-moveToNotes",
+      "title": "Make it a note",
+      "effect": "write",
+      "description": "Takes a page that is a note, not story, out of a book's text and keeps it in the notes beside it: page (the scene or chapter that holds the note), optionally to (the part, chapter or scene it is a note of; the one it is under when left out). The page goes to the trash, from which it can be restored. For \"move the scenes called A few notes to their chapters' notes\", once for each."
     },
     {
       "name": "startImport",
