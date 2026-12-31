@@ -3493,3 +3493,6 @@ Built 2026-12-31 ([Voice.md](Voice.md) and [CRM.md](CRM.md) › *Calls that come
 
 ### Forge 60f-2: workflows on a support ticket
 Built 2026-12-31 ([Workflows.md](Workflows.md) › *Changed in forge 60f-2*, [Support.md](Support.md) › *Changed in forge 60f-2*). `trigger.ticket`, the graph `workflows-onTicket`, the templates `ticket-due` and `ticket-urgent`, and `support.ticket.warned`. Tests: `go test ./features/workflows/... ./features/support/app`, Forge's `starter/crm` `TestWorkflowsOnTickets`.
+
+### Forge 63d-3: after the call
+Built 2026-12-31 ([CRM.md](CRM.md) › *After a call*): `crm.summary.ask`, `keep`, `delete` and `settle`, the trigger `crm-onTranscriptReady`, the job `crm-summarizeCall` and the agent graph `crm-callSummary`, which sums up what was said in a call and proposes a follow-up and a stage. Tests: `go test ./features/crm/...`; Forge `go test ./features/starter/crm -run TestCallSummaries`.
