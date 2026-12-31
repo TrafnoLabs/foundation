@@ -100,9 +100,9 @@ type hit struct {
 
 func (p hit) words() string { return p.block.Text[p.from:p.to] }
 
-// placesIn are the places of a document that have the words, in its order.
-// The key of one stays the same while the text around it does.
-func placesIn(doc prosemirror.Node, f Swap) []hit {
+// pattern is what finds the words, in any spacing and with any quotation
+// marks; nil when there are none.
+func (f Swap) pattern() *regexp.Regexp {
 	fields := strings.Fields(f.Words)
 	if len(fields) == 0 {
 		return nil
@@ -119,14 +119,31 @@ func placesIn(doc prosemirror.Node, f Swap) []hit {
 	if err != nil {
 		return nil
 	}
+	return find
+}
+
+// placesInLine is where one line has the words.
+func (f Swap) placesInLine(find *regexp.Regexp, line string) [][]int {
+	if find == nil {
+		return nil
+	}
+	return slices.DeleteFunc(find.FindAllStringIndex(line, -1), func(m []int) bool {
+		return !f.Parts && partOfWord(line, m[0], m[1])
+	})
+}
+
+// placesIn are the places of a document that have the words, in its order.
+// The key of one stays the same while the text around it does.
+func placesIn(doc prosemirror.Node, f Swap) []hit {
+	find := f.pattern()
+	if find == nil {
+		return nil
+	}
 	var out []hit
 	seen := map[string]int{}
 	for n, block := range prosemirror.TextBlocks(doc) {
 		line := block.Text
-		for _, m := range find.FindAllStringIndex(line, -1) {
-			if !f.Parts && partOfWord(line, m[0], m[1]) {
-				continue
-			}
+		for _, m := range f.placesInLine(find, line) {
 			key := hashOf(around(line, m[0], m[1], 60) + "|" + line[m[0]:m[1]])
 			seen[key]++
 			out = append(out, hit{block: block, n: n, from: m[0], to: m[1], key: key + ":" + strconv.Itoa(seen[key])})

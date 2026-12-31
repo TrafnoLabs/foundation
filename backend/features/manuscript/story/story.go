@@ -55,6 +55,14 @@ type Deps struct {
 	// Engine runs the graph that reads scenes for how something looks
 	// (forge 394f-1); nil, or giving nil, where no graph runs
 	Engine func() *engine.Engine
+
+	// Near finds passages of a writing project's pages near some words in
+	// meaning, best first, but in the files except names (forge 81a-8);
+	// false when nothing answers that can tell what words mean
+	Near func(args features.ServiceArgs, project, words string, except []string) ([]Near, bool)
+	// Closest gives which of some texts are nearest to words in meaning,
+	// best first, without those far behind; false when it cannot be told
+	Closest func(args features.ServiceArgs, words string, texts []string) ([]int, bool)
 }
 
 // ErrNone says that there is no such story for the reader.

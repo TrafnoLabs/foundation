@@ -59,6 +59,11 @@ type RetrieveArgs struct {
 	// a person's own search, whose results are shown and given to no model.
 	// It finds fiction too.
 	Closed bool
+	// Apart keeps passages of one file that touch as they were found (forge
+	// 81a-8), for a person who is shown where each is; without it they are
+	// joined, so that a model reads no words twice. No budget of tokens then
+	// holds them back, only TopK.
+	Apart bool
 	// Fiction says which invented works are searched (forge 77g-8): the
 	// call's own, retrieval.FictionFrom(ctx). Without it none is.
 	Fiction fiction.Rule
