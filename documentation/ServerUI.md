@@ -1017,5 +1017,5 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 ## Changed in forge 099-130: a button under a field of a form
 `record.form` takes **`fieldActions [{field, label, saveLabel?, icon?}]`**, a button under a field for something to do with what was written there. It sends **`fieldAction {field, text}`**, `text` being what is selected in the field, else the lines just added, else its last paragraph (`renderers/record/fieldWords.ts`). While the field has unsaved words the button reads `saveLabel` and sends `save` for that field first, alone. Forge's CRM uses it under a contact's Notes.
 
-## Changed in forge 099-144: a saved amount is not a conflict
+## Changed in forge 099-146: a saved amount is not a conflict
 `record.form` knows its own save however the server writes an amount: `12000` is kept as `12000.00`, which it took for a change made in another window and locked *Save*. `holds` in `renderers/record/formMerge.ts` leaves out the zeros that say nothing, comparing digits as text. `formMerge.test.ts`.

@@ -18,7 +18,7 @@ test("somebody else's file is one", () => {
   assert.deepEqual(follow(mine, before, { _seq: 2, attachments: theirs }, () => 'Jonas').attachments.conflict, { value: theirs, by: 'Jonas' })
 })
 
-// Forge 099-144: an amount typed as 12000 is kept as 12000.00, which a form
+// Forge 099-146: an amount typed as 12000 is kept as 12000.00, which a form
 // took for a change made in another window.
 test('a saved amount is not a conflict', () => {
   for (const [typed, kept] of [['12000', '12000.00'], ['12000.5', '12000.50'], ['0', '0.00'], ['-7.', '-7.00'], ['007', '7.00'], ['100', '100'], [{ amount: '5', currency: 'EUR' }, { amount: '5.00', currency: 'EUR' }]]) {

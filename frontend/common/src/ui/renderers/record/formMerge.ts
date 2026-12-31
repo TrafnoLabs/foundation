@@ -24,7 +24,7 @@ const plain = (v: unknown): unknown => {
 }
 
 // Whether the record holds what the user entered, however the server
-// writes it (forge 099-144)
+// writes it (forge 099-146)
 const holds = (theirs: unknown, mine: unknown) => same(plain(theirs), plain(mine))
 
 // The user entered a value: an edit back to where it started is dropped,
