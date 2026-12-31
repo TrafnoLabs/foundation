@@ -4,9 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/replay"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -120,20 +124,27 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: ByHandID, Source: "apps", Order: 489}, Title: "Changed by hand", Category: "Apps", Kinds: append([]string{"ui.handler"}, kinds...), Volatile: true,
-		Description: "What of an app somebody changed in an editor or by a tool, with no requirement that says so: everything in which the app differs from the version last taken, without what the changes given as Named did. Each thing is given once, with what differs in words, who changed it last and when, and the operations that made it. It is worked out from the app each time, as the run's person, who needs app.read, and nothing is written.",
+		Descriptor: extensions.Descriptor{ID: ByHandID, Source: "apps", Order: 489}, Title: "Changed by hand", Category: "Apps", Kinds: append([]string{"ui.handler", "data.query"}, kinds...), Volatile: true,
+		Description: "What of an app somebody changed in an editor or by a tool, with no requirement that says so: everything in which the app differs from the version last taken, without what the changes given as Named did. Each thing is given once, with what differs in words, who changed it last and when, and the operations that made it. It is worked out from the app each time, as the run's person, and nothing is written. Given a change, Touched are those of them it would change too, for asking before a build writes over what somebody did by hand. Nothing is given, and May is false, for a person who may not read the app, for no app, and for an app that was made here and taken from nowhere, which has no version to tell it from.",
 		Example:     "Changed by hand of Tasks, without its changes in use, listed on its requirement boards as not yet said there",
 		Tags:        []string{"app", "change", "manual", "editor", "drift", "requirement", "customize"},
 		Sample: cognition.Values{"hand": []any{map[string]any{"id": "h0123456789abcde", "type": "prefab", "part": "taskCard", "name": "Task card", "thing": "“estimate”",
 			"lines": []any{"Text of “estimate”: “Hours”, was “Estimate”"}, "hash": "0011223344556677", "places": []any{map[string]any{"type": "prefab", "id": "taskCard", "path": "prefab:taskCard.tree.root/estimate.props.text"}},
-			"by": "1", "agent": "", "actor": "", "at": "2026-12-31T00:00:00Z", "data": false, "removes": false}}},
+			"pointed": "taskCard:root/estimate", "by": "1", "agent": "", "actor": "", "at": "2026-12-31T00:00:00Z", "data": false, "removes": false}}, "may": true, "touched": []any{}},
 		Pins: cognition.Pins{In: []cognition.Pin{app,
-			{ID: "named", Name: "Named", Type: "json", Optional: true, Description: "The changes in use that have their sentence, [{id, change}], change as Capture change gave it: what they did is left out"}},
-			Out: []cognition.Pin{cognition.DataPin("hand", "By hand", "json", "Each thing changed by hand: [{id, type, part, name, thing, lines, hash, places: [{type, id, path}], changes, by, agent, actor, at, change, data, removes}]; id stays the same while the same thing differs, hash changes with what it holds, and change is its operations as Capture change gives them")}},
+			{ID: "named", Name: "Named", Type: "json", Optional: true, Description: "The changes in use that have their sentence, [{id, change}], change as Capture change gave it: what they did is left out"},
+			{ID: "change", Name: "Change", Type: "json", Optional: true, Description: "A change as Capture change gave it, to learn which of the things changed by hand it would change too (Touched)"}},
+			Out: []cognition.Pin{cognition.DataPin("hand", "By hand", "json", "Each thing changed by hand: [{id, type, part, name, thing, lines, hash, pointed, places: [{type, id, path}], changes, by, agent, actor, at, change, data, removes}]; id stays the same while the same thing differs, hash changes with what it holds, pointed is a page part's thing as pointing at it names it, and change is its operations as Capture change gives them"),
+				cognition.DataPin("may", "May", "bool", "Whether the person may read the app"),
+				cognition.DataPin("touched", "Touched", "json", "Those of them that Change changes too, as By hand gives them; empty without a change")}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			id, _ := cognition.Get[string](in, "app")
+			none := cognition.Values{"hand": []any{}, "may": false, "touched": []any{}}
 			if id == "" {
-				return nil, "", fmt.Errorf("which app is not said")
+				return none, "", nil
+			}
+			if authz.Check(x.Context(), x.Principal, "app.read", apps.Resource(x.Principal, id)).Err("app.read", id) != nil {
+				return none, "", nil
 			}
 			var named []Named
 			if err := read(in, "named", &named); err != nil {
@@ -143,7 +154,19 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if err != nil {
 				return nil, "", err
 			}
-			return cognition.Values{"hand": list(hand)}, "", nil
+			touched := []Hand{}
+			if raw, ok := in["change"]; ok && raw != nil {
+				var c replay.Change
+				if err := read(in, "change", &c); err != nil {
+					return nil, "", err
+				}
+				for _, h := range hand {
+					if slices.ContainsFunc(h.Places, func(p Place) bool { return c.Touches(p.Type, p.ID, strings.TrimSuffix(p.Path, "#order")) }) {
+						touched = append(touched, h)
+					}
+				}
+			}
+			return cognition.Values{"hand": list(hand), "may": true, "touched": list(touched)}, "", nil
 		},
 	})
 

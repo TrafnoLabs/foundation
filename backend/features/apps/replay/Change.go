@@ -358,9 +358,9 @@ func within(a, b string) bool {
 // did it and when.
 type Did struct {
 	Op
-	By      uint64    // the person, 0 for none
-	Agent   uint64    // the agent whose it was, if any
-	Actor   string    // who sent it for the person, such as the chat
+	By      uint64 // the person, 0 for none
+	Agent   uint64 // the agent whose it was, if any
+	Actor   string // who sent it for the person, such as the chat
 	Request string
 	At      time.Time
 }
