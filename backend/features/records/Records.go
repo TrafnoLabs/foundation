@@ -43,7 +43,43 @@ type EntityType struct {
 	// may change it.
 	UserDefined bool    `json:"userDefined,omitempty"`
 	Parent      *Parent `json:"parent,omitempty"`
+	// Own, when set, lets people add fields of their own to its records
+	// (forge 57a, entity.own.*): the application says so, and what they may
+	// be kept to. A published version holds them after its own fields; a
+	// draft never does.
+	Own *OwnRule `json:"own,omitempty"`
 }
+
+// OwnRule is how people may add fields of their own to an entity type
+// (forge 57a).
+type OwnRule struct {
+	// By is the relation field an own field is kept to, such as a task's
+	// project: a field then belongs to the projects it was added to. Empty
+	// for fields of every record.
+	By string `json:"by,omitempty"`
+	// Max is the most shown at once, for each record of By when there is
+	// one; MaxOwnFields when 0.
+	Max int `json:"max,omitempty"`
+}
+
+// OwnField marks a field people added (forge 57a).
+type OwnField struct {
+	// In are the records of OwnRule.By it is used in; empty without a By.
+	In []string `json:"in,omitempty"`
+}
+
+// OwnPrefix begins the id of every field people add to an application's
+// entity type, and of no field an application ships, so the two never meet.
+const OwnPrefix = "own_"
+
+// MaxOwnFields is the most own fields shown at once when the type names no
+// number, and MaxOwnFieldsKept the most a type keeps in all, those of every
+// project and the removed ones too: a large table has up to three columns
+// for each, and a database only so many.
+const (
+	MaxOwnFields     = 100
+	MaxOwnFieldsKept = 300
+)
 
 // Parent is the record holding a user-defined entity type (forge 35c-1),
 // such as a Docs Database record.
@@ -86,6 +122,9 @@ type Field struct {
 	// Searchable puts the field's text in the records' full-text and
 	// vector search (Records.md › Built in slice 24).
 	Searchable bool `json:"searchable,omitempty"`
+	// Own is set on a field people added to an application's entity type
+	// (forge 57a); nil for those the type ships with.
+	Own *OwnField `json:"own,omitempty"`
 }
 
 // FormatURL marks a text field that holds the address of a web page. The
@@ -199,6 +238,30 @@ func (e EntityType) FieldByID(id string) (Field, int, bool) {
 		}
 	}
 	return Field{}, -1, false
+}
+
+// Shipped is e without the fields people added to it (forge 57a): what its
+// application defines.
+func (e EntityType) Shipped() EntityType {
+	fields := []Field{}
+	for _, f := range e.Fields {
+		if f.Own == nil {
+			fields = append(fields, f)
+		}
+	}
+	e.Fields = fields
+	return e
+}
+
+// OwnFields are the fields people added to e, the removed ones too.
+func (e EntityType) OwnFields() []Field {
+	out := []Field{}
+	for _, f := range e.Fields {
+		if f.Own != nil {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // Visible is the fields that are not hidden.

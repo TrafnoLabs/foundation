@@ -130,7 +130,7 @@ func DraftDocument(ctx context.Context, store live.Store, tenant uint64, reg *ex
 				if !found || json.Unmarshal(raw, &pub) != nil {
 					continue
 				}
-				e = pub
+				e = pub.Shipped()
 			}
 			g := group(e.Owner)
 			g.Entities = append(g.Entities, apps.EntityPart{ID: id, Entity: e})
