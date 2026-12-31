@@ -299,6 +299,58 @@ func (i *imageProvider) GenerateImages(ctx context.Context, in providers.ImageIn
 	return out, err
 }
 
+// Listener records every call of p that listens to a sound (forge 63c-5b) as a
+// usage record of the feature its caller names, else "transcribe", priced from
+// ai.models by its tokens: Gemini counts 32 a second of sound, at the price of
+// text.
+func Listener(p providers.Listener, name string, r *Recorder) providers.Listener {
+	return &listener{Listener: p, name: name, recorder: r}
+}
+
+type listener struct {
+	providers.Listener
+	name     string
+	recorder *Recorder
+}
+
+// AudioModel is the model of a call that names none; empty when the provider
+// does not say.
+func (l *listener) AudioModel() string {
+	if d, ok := l.Listener.(interface{ AudioModel() string }); ok {
+		return d.AudioModel()
+	}
+	return ""
+}
+
+func (l *listener) Listen(ctx context.Context, in providers.AudioInput) (providers.AudioOutput, error) {
+	if dataclass.Held(ctx).Has(dataclass.Closed) {
+		return providers.AudioOutput{}, &providers.Error{Code: http.StatusForbidden, Message: dataclass.ErrClosed.Error(), Reason: "model_not_allowed"}
+	}
+	asked := in.Model
+	if asked == "" {
+		asked = l.AudioModel()
+	}
+	hold, err := l.recorder.reserveSound(ctx, l.name, asked, in)
+	if err != nil {
+		return providers.AudioOutput{}, err
+	}
+	if hold.KeySource == KeyCredits {
+		in.MaxOutput = hold.Output
+	}
+	start := time.Now()
+	out, err := l.Listener.Listen(ctx, in)
+	model := out.Model
+	if model == "" {
+		model = asked
+	}
+	rec := newRecord(ctx, "transcribe", l.name, model, err, start)
+	rec.InputTokens, rec.OutputTokens, rec.ThinkingTokens = out.Usage.InputTokens, out.Usage.OutputTokens, out.Usage.ThinkingTokens
+	used := aisettings.Tokens{Input: out.Usage.InputTokens, Output: out.Usage.OutputTokens, Thinking: out.Usage.ThinkingTokens}
+	hold.settle(&rec, used)
+	l.recorder.Record(ctx, rec, used)
+	return out, err
+}
+
 // Lookup records one call to a paid data service that is not a model
 // (forge 62k-2: an enrichment provider's lookups, feature "enrich"):
 // provider and operation (as the model), the service's HTTP status, no
