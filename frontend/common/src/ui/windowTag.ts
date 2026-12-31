@@ -45,3 +45,7 @@ export class WindowTag {
     return tag
   }
 }
+
+// This window's, shared by whatever must tell this window from the person's
+// others: its UI sessions, and the sound of a phone call (forge 63c-3)
+export const windowTag = new WindowTag()

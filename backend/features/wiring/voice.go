@@ -6,6 +6,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	"github.com/SgtFlame/foundation/backend/features/voice"
+	"github.com/SgtFlame/foundation/backend/features/voice/twilio"
 	"github.com/SgtFlame/foundation/backend/features/voice/voicetest"
 )
 
@@ -14,7 +15,8 @@ import (
 var voiceEnv *Env
 
 // Phone calls (forge 63c-1): voice.calls@1, the contract for phone
-// carriers, and the Telephony test server with its control call.
+// carriers, the Telephony test server with its control call, and Twilio
+// (voice.twilio, forge 63c-4).
 func init() {
 	Register(Feature{
 		Name: "voice",
@@ -22,6 +24,7 @@ func init() {
 			voiceEnv = env
 			voice.Contribute(reg)
 			voicetest.Contribute(reg)
+			twilio.Contribute(reg)
 			voicetest.ContributeLive(reg, func() connections.Deps { return env.Connections() }) // voicetest.call, for forge voicetest
 			return nil
 		},
@@ -32,9 +35,9 @@ func init() {
 				}
 				return voiceEnv.RecordFiles()
 			}
-			o.Types = append(o.Types, voicetest.Type())
+			o.Types = append(o.Types, voicetest.Type(), twilio.Type())
 			o.Contracts = append(o.Contracts, voice.Contract(), voicetest.ControlContract())
-			o.Impls = append(o.Impls, voicetest.Default.Impl(files))
+			o.Impls = append(o.Impls, voicetest.Default.Impl(files), twilio.Impl(twilio.Options{}, files))
 		},
 	})
 }

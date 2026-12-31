@@ -1,0 +1,214 @@
+{
+  "id": "crm-onCallsCheck",
+  "name": "Calls going on are looked at",
+  "description": "Every five minutes, asks the phone carrier about each call that has been going on for over two minutes, as the app, so that one whose end the carrier never told of does not stay open and keep its caller from calling.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "every": "5m"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"state\", op: \"in\", value: [\"starting\", \"ringing\", \"answered\"]}, {field: \"at\", op: \"lt\", value: date(time).UTC().Add(duration(\"-2m\")).Format(\"2006-01-02T15:04:05Z\")}]}, fields: [\"who\"], limit: 500}"
+      }
+    },
+    {
+      "id": "calls",
+      "type": "records.query",
+      "title": "The calls going on",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(calls ?? [], string(#._id))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each call",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-checkCall-\" + string(item) + \"-\" + date(time).UTC().Format(\"200601021504\")"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{call: string(item)}"
+      }
+    },
+    {
+      "id": "check",
+      "type": "jobs.enqueue",
+      "title": "Ask about it",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-checkCall"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "q",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "calls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "calls"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

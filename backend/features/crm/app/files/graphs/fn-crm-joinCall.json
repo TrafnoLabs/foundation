@@ -1,0 +1,524 @@
+{
+  "id": "fn-crm-joinCall",
+  "name": "Join a call from this window",
+  "description": "The first of two steps after a call was started: takes the call for one browser window of the caller (crm.call.join) and gives that window a token of the business's phone carrier, which works for at most an hour. A carrier that refuses ends the call with why. Only for a person's own page.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The call's id"
+          },
+          {
+            "id": "window",
+            "type": "string",
+            "description": "The browser window's tag"
+          }
+        ]
+      }
+    },
+    {
+      "id": "joinArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{window: window}"
+      }
+    },
+    {
+      "id": "join",
+      "type": "live.sendCommand",
+      "title": "Take it in this window",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.join"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "title": "Not this window",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getCall",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "client",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"u\" + me + \"-\" + window"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "Ask the carrier for a token",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "client.token",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "client",
+            "name": "Client",
+            "type": "string",
+            "description": "The name the browser joins under: letters, digits, _ and -"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "provider",
+            "name": "Provider",
+            "type": "string",
+            "description": "The connector type, which says how the browser joins"
+          },
+          {
+            "id": "client",
+            "name": "Client",
+            "type": "string",
+            "description": "The name it joins under"
+          },
+          {
+            "id": "token",
+            "name": "Token",
+            "type": "string",
+            "description": "The token, for that browser alone"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When it stops working, RFC 3339"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "provider": "voicetest.phone",
+          "client": "u7",
+          "token": "test-u7",
+          "expiresAt": "2026-12-31T16:00:00Z"
+        },
+        "title": "Let a person's browser take calls"
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "The token",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "provider",
+            "type": "string",
+            "description": "The connector type, which says how the browser joins"
+          },
+          {
+            "id": "client",
+            "type": "string",
+            "description": "The name it joins under"
+          },
+          {
+            "id": "token",
+            "type": "string",
+            "description": "The token, for this window alone"
+          },
+          {
+            "id": "expiresAt",
+            "type": "string",
+            "description": "When it stops working, RFC 3339"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{reason: \"The phone carrier refused it: \" + string(error?.message ?? \"it did not answer\")}"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "live.sendCommand",
+      "title": "It did not go out",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.failed"
+      }
+    },
+    {
+      "id": "failMsg",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The phone carrier refused it: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "Refused",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "join",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "join",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "window"
+      },
+      "to": {
+        "node": "joinArgs",
+        "pin": "window"
+      }
+    },
+    {
+      "from": {
+        "node": "joinArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "join",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "message"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "getCall",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "client",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "window"
+      },
+      "to": {
+        "node": "client",
+        "pin": "window"
+      }
+    },
+    {
+      "from": {
+        "node": "client",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "client"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "provider"
+      },
+      "to": {
+        "node": "done",
+        "pin": "provider"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "client"
+      },
+      "to": {
+        "node": "done",
+        "pin": "client"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "token"
+      },
+      "to": {
+        "node": "done",
+        "pin": "token"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "expiresAt"
+      },
+      "to": {
+        "node": "done",
+        "pin": "expiresAt"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fail",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fail",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failMsg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "failMsg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "error"
+      }
+    }
+  ]
+}

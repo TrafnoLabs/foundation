@@ -187,7 +187,7 @@ func (a *account) find(id string) *call {
 // raise records an event of a call and wakes the watchers.
 func (a *account) raise(c *call, name string, at time.Time, extra map[string]any) {
 	seq := len(a.events) + 1
-	p := map[string]any{"id": fmt.Sprintf("e-%d", seq), "call": c.ID, "at": stamp(at)}
+	p := map[string]any{"id": fmt.Sprintf("e-%d", seq), "call": c.ID, "key": c.start.Key, "at": stamp(at)}
 	for k, v := range extra {
 		p[k] = v
 	}
