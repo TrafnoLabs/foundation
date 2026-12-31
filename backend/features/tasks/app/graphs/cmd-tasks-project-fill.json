@@ -1,0 +1,1123 @@
+{
+  "id": "cmd-tasks-project-fill",
+  "name": "tasks.project.fill",
+  "description": "Run by the Tasks app after project.copy: writes the new project's statuses, labels and tasks, then its checklists a part at a time, args {after?, last?}. Only the app may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "project.fill",
+    "title": "Fill a project that is a copy",
+    "description": "Run by the Tasks app after project.copy: writes the new project's statuses, labels and tasks, then its checklists a part at a time, args {after?, last?}. Only the app may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "description": "The last checklist item copied so far; empty for the first part"
+        },
+        "last": {
+          "type": "boolean",
+          "description": "Whether this part is the last"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "tasksProject",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the Tasks app does this\" : state?.copying == nil ? \"the project is not a copy being filled\" : \"\""
+      }
+    },
+    {
+      "id": "c",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.copying ?? {}"
+      }
+    },
+    {
+      "id": "from",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c.from ?? \"\") == \"\" ? \"none\" : string(c.from)"
+      }
+    },
+    {
+      "id": "first",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(args.after ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "src",
+      "type": "records.get",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksProject"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: from}, sort: [{field: \"rank\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "statuses",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "lq",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: from}, limit: 200}"
+      }
+    },
+    {
+      "id": "labels",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskLabel"
+      }
+    },
+    {
+      "id": "tq",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: from, state: src?.template ?? false ? \"template\" : \"active\"}, sort: [{field: \"rank\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "kq",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): concat([{field: \"project\", op: \"eq\", value: from}], first ? [] : [{field: \"_id\", op: \"gt\", value: string(args.after)}])}, sort: [{field: \"_id\"}], limit: 400}"
+      }
+    },
+    {
+      "id": "kids",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "defaults",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{id: \"todo\", name: \"To do\", category: \"todo\", color: \"grey\", rank: \"8\"}, {id: \"doing\", name: \"Doing\", category: \"doing\", color: \"blue\", rank: \"G\"}, {id: \"review\", name: \"Review\", category: \"doing\", color: \"purple\", rank: \"O\"}, {id: \"done\", name: \"Done\", category: \"done\", color: \"green\", rank: \"W\"}]"
+      }
+    },
+    {
+      "id": "statusW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "!first ? [] : len(statuses ?? []) == 0 ? map(defaults, ({id: target + \"-\" + #.id, values: {project: target, name: #.name, category: #.category, color: #.color, rank: #.rank}}))\n  : map(statuses, ({id: target + \"-\" + trimPrefix(string(#._id), from + \"-\"), values: fromPairs(filter([[\"project\", target], [\"name\", #.name], [\"category\", #.category], [\"color\", #.color], [\"rank\", #.rank]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "labelW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "!first ? [] : map(labels ?? [], ({id: target + \"-\" + trimPrefix(string(#._id), from + \"-\"), values: fromPairs(filter([[\"project\", target], [\"name\", #.name], [\"color\", #.color]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "starter",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"launch\": [{\"t\": \"Agree what we launch, for whom and why\", \"s\": 0, \"d\": 2, \"m\": false, \"c\": []}, {\"t\": \"Write the launch message\", \"s\": 2, \"d\": 7, \"m\": false, \"c\": [\"One sentence anyone understands\", \"The problem it solves\", \"What it costs\"]}, {\"t\": \"Finish what must work on the day\", \"s\": 2, \"d\": 21, \"m\": false, \"c\": []}, {\"t\": \"Let a few customers try it first\", \"s\": 14, \"d\": 24, \"m\": false, \"c\": [\"Pick five customers\", \"Ask what confused them\"]}, {\"t\": \"Make the launch page and pictures\", \"s\": 10, \"d\": 24, \"m\": false, \"c\": []}, {\"t\": \"Write the announcement mail and posts\", \"s\": 18, \"d\": 28, \"m\": false, \"c\": [\"Mail to customers\", \"Social posts\", \"Press or partners\"]}, {\"t\": \"Get support ready\", \"s\": 21, \"d\": 30, \"m\": false, \"c\": [\"Answers to the likely questions\", \"Who answers on launch day\"]}, {\"t\": \"Go or no go\", \"s\": 32, \"d\": 32, \"m\": true, \"c\": []}, {\"t\": \"Launch day\", \"s\": 35, \"d\": 35, \"m\": true, \"c\": [\"Publish the page\", \"Send the mail\", \"Post\", \"Watch for problems\"]}, {\"t\": \"Look at how it went\", \"s\": 40, \"d\": 42, \"m\": false, \"c\": [\"What sold\", \"What people asked\", \"What we do next\"]}], \"client\": [{\"t\": \"First call with the client\", \"s\": 0, \"d\": 1, \"m\": false, \"c\": [\"What they want to reach\", \"Who decides\", \"By when\"]}, {\"t\": \"Write down what is included and what is not\", \"s\": 1, \"d\": 4, \"m\": false, \"c\": []}, {\"t\": \"Client agrees to the scope\", \"s\": 7, \"d\": 7, \"m\": true, \"c\": []}, {\"t\": \"Send the first invoice\", \"s\": 7, \"d\": 8, \"m\": false, \"c\": []}, {\"t\": \"Do the first version\", \"s\": 8, \"d\": 18, \"m\": false, \"c\": []}, {\"t\": \"Show it to the client and take notes\", \"s\": 19, \"d\": 19, \"m\": false, \"c\": []}, {\"t\": \"Make the agreed changes\", \"s\": 20, \"d\": 27, \"m\": false, \"c\": []}, {\"t\": \"Client approves the result\", \"s\": 29, \"d\": 29, \"m\": true, \"c\": []}, {\"t\": \"Hand everything over\", \"s\": 29, \"d\": 32, \"m\": false, \"c\": [\"Files and access\", \"A short guide\"]}, {\"t\": \"Send the last invoice\", \"s\": 32, \"d\": 33, \"m\": false, \"c\": []}, {\"t\": \"Ask for a review\", \"s\": 35, \"d\": 36, \"m\": false, \"c\": []}], \"event\": [{\"t\": \"Set the date, the size and the budget\", \"s\": 0, \"d\": 3, \"m\": false, \"c\": []}, {\"t\": \"Book the place\", \"s\": 3, \"d\": 10, \"m\": false, \"c\": [\"Room for everyone\", \"Power and Wi-Fi\", \"Can everyone get in\"]}, {\"t\": \"Ask the speakers or helpers\", \"s\": 7, \"d\": 17, \"m\": false, \"c\": []}, {\"t\": \"Open registration\", \"s\": 21, \"d\": 21, \"m\": true, \"c\": []}, {\"t\": \"Order food and drinks\", \"s\": 28, \"d\": 42, \"m\": false, \"c\": [\"Diets and allergies\"]}, {\"t\": \"Remind people who have not answered\", \"s\": 35, \"d\": 42, \"m\": false, \"c\": []}, {\"t\": \"Write the plan for the day\", \"s\": 42, \"d\": 49, \"m\": false, \"c\": [\"Who does what\", \"Times\", \"Phone numbers\"]}, {\"t\": \"Tell everyone where and when\", \"s\": 52, \"d\": 53, \"m\": false, \"c\": []}, {\"t\": \"The event\", \"s\": 56, \"d\": 56, \"m\": true, \"c\": []}, {\"t\": \"Thank people and ask how it was\", \"s\": 57, \"d\": 59, \"m\": false, \"c\": []}, {\"t\": \"Settle the bills\", \"s\": 57, \"d\": 63, \"m\": false, \"c\": []}], \"campaign\": [{\"t\": \"Decide who it is for and what they should do\", \"s\": 0, \"d\": 2, \"m\": false, \"c\": []}, {\"t\": \"Agree how we will know it worked\", \"s\": 2, \"d\": 3, \"m\": false, \"c\": [\"One number to watch\", \"Where we read it\"]}, {\"t\": \"Write the message\", \"s\": 3, \"d\": 7, \"m\": false, \"c\": []}, {\"t\": \"Make the pictures or video\", \"s\": 5, \"d\": 12, \"m\": false, \"c\": []}, {\"t\": \"Build the page people land on\", \"s\": 7, \"d\": 13, \"m\": false, \"c\": [\"Try it on a phone\", \"Try the form\"]}, {\"t\": \"Check it together\", \"s\": 14, \"d\": 14, \"m\": true, \"c\": []}, {\"t\": \"Start the campaign\", \"s\": 15, \"d\": 15, \"m\": true, \"c\": []}, {\"t\": \"Answer everyone who writes\", \"s\": 15, \"d\": 27, \"m\": false, \"c\": []}, {\"t\": \"Look at the first numbers and adjust\", \"s\": 19, \"d\": 20, \"m\": false, \"c\": []}, {\"t\": \"Say what we learned\", \"s\": 27, \"d\": 28, \"m\": false, \"c\": []}]}[string(c.starter ?? \"\")] ?? []"
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(rows ?? []), len(starter))"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "taskW",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let st = state?.template ?? false ? \"template\" : \"active\"; let l = rows ?? []; let ids = map(l, string(#._id)); let shift = int(c.shift ?? 0);\nlet done = map(filter(statuses ?? [], #.category == \"done\"), string(#._id)); let open = filter(statuses ?? [], #.category != \"done\"); let start = string(open == [] ? \"\" : (find(open, #.category == \"todo\") ?? open[0])._id);\n!first ? [] : len(starter) \u003e 0 ? map(0..len(starter) - 1, ({id: target + \"-\" + string(# + 1), values: {project: target, state: st, title: starter[#].t, status: target + \"-todo\", rank: ranks[#], milestone: starter[#].m,\n    start: date(string(c.start)).AddDate(0, 0, int(starter[#].s)).Format(\"2006-01-02\"), due: date(string(c.start)).AddDate(0, 0, int(starter[#].d)).Format(\"2006-01-02\")}}))\n  : len(l) == 0 ? [] : map(0..len(l) - 1, ({id: target + \"-\" + trimPrefix(string(l[#]._id), from + \"-\"), values: fromPairs(filter([[\"project\", target], [\"state\", st], [\"title\", l[#].title], [\"rank\", ranks[#]],\n    [\"status\", string(l[#].status ?? \"\") in done || string(l[#].status ?? \"\") == \"\" ? target + \"-\" + trimPrefix(string(start), from + \"-\") : target + \"-\" + trimPrefix(string(l[#].status), from + \"-\")],\n    [\"description\", l[#].description], [\"priority\", l[#].priority], [\"milestone\", l[#].milestone], [\"recurrence\", l[#].recurrence], [\"estimateMinutes\", l[#].estimateMinutes], [\"minChunkMinutes\", l[#].minChunkMinutes],\n    [\"deadlineKind\", l[#].deadlineKind], [\"autoSchedule\", l[#].autoSchedule], [\"hours\", l[#].hours], [\"assignees\", c.assignees ?? false ? l[#].assignees : nil],\n    [\"due\", string(l[#].due ?? \"\") == \"\" ? nil : date(string(l[#].due)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")], [\"start\", string(l[#].start ?? \"\") == \"\" ? nil : date(string(l[#].start)[:10]).AddDate(0, 0, shift).Format(\"2006-01-02\")],\n    [\"parent\", string(l[#].parent ?? \"\") in ids ? target + \"-\" + trimPrefix(string(l[#].parent), from + \"-\") : nil],\n    [\"labels\", map(l[#].labels ?? [], target + \"-\" + trimPrefix(string(#), from + \"-\"))], [\"blockedBy\", map(filter(l[#].blockedBy ?? [], string(#) in ids), target + \"-\" + trimPrefix(string(#), from + \"-\"))]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "kidW",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(rows ?? [], string(#._id));\nconcat(first ? fresh : [], map(filter(kids ?? [], string(#.task) in ids), ({id: target + \"-\" + trimPrefix(string(#._id), from + \"-\"), values: fromPairs(filter([[\"project\", target], [\"task\", target + \"-\" + trimPrefix(string(#.task), from + \"-\")], [\"text\", #.text], [\"done\", false], [\"rank\", #.rank]], #[1] != nil))})))"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map({\"launch\": [{\"n\": 2, \"k\": 1, \"text\": \"One sentence anyone understands\"}, {\"n\": 2, \"k\": 2, \"text\": \"The problem it solves\"}, {\"n\": 2, \"k\": 3, \"text\": \"What it costs\"}, {\"n\": 4, \"k\": 1, \"text\": \"Pick five customers\"}, {\"n\": 4, \"k\": 2, \"text\": \"Ask what confused them\"}, {\"n\": 6, \"k\": 1, \"text\": \"Mail to customers\"}, {\"n\": 6, \"k\": 2, \"text\": \"Social posts\"}, {\"n\": 6, \"k\": 3, \"text\": \"Press or partners\"}, {\"n\": 7, \"k\": 1, \"text\": \"Answers to the likely questions\"}, {\"n\": 7, \"k\": 2, \"text\": \"Who answers on launch day\"}, {\"n\": 9, \"k\": 1, \"text\": \"Publish the page\"}, {\"n\": 9, \"k\": 2, \"text\": \"Send the mail\"}, {\"n\": 9, \"k\": 3, \"text\": \"Post\"}, {\"n\": 9, \"k\": 4, \"text\": \"Watch for problems\"}, {\"n\": 10, \"k\": 1, \"text\": \"What sold\"}, {\"n\": 10, \"k\": 2, \"text\": \"What people asked\"}, {\"n\": 10, \"k\": 3, \"text\": \"What we do next\"}], \"client\": [{\"n\": 1, \"k\": 1, \"text\": \"What they want to reach\"}, {\"n\": 1, \"k\": 2, \"text\": \"Who decides\"}, {\"n\": 1, \"k\": 3, \"text\": \"By when\"}, {\"n\": 9, \"k\": 1, \"text\": \"Files and access\"}, {\"n\": 9, \"k\": 2, \"text\": \"A short guide\"}], \"event\": [{\"n\": 2, \"k\": 1, \"text\": \"Room for everyone\"}, {\"n\": 2, \"k\": 2, \"text\": \"Power and Wi-Fi\"}, {\"n\": 2, \"k\": 3, \"text\": \"Can everyone get in\"}, {\"n\": 5, \"k\": 1, \"text\": \"Diets and allergies\"}, {\"n\": 7, \"k\": 1, \"text\": \"Who does what\"}, {\"n\": 7, \"k\": 2, \"text\": \"Times\"}, {\"n\": 7, \"k\": 3, \"text\": \"Phone numbers\"}], \"campaign\": [{\"n\": 2, \"k\": 1, \"text\": \"One number to watch\"}, {\"n\": 2, \"k\": 2, \"text\": \"Where we read it\"}, {\"n\": 5, \"k\": 1, \"text\": \"Try it on a phone\"}, {\"n\": 5, \"k\": 2, \"text\": \"Try the form\"}]}[string(c.starter ?? \"\")] ?? [], ({id: target + \"-\" + string(#.n) + \"-\" + string(#.k), values: {project: target, task: target + \"-\" + string(#.n), text: #.text, done: false, rank: [\"8\", \"G\", \"O\", \"W\"][#.k - 1]}}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 800
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 800
+      }
+    },
+    {
+      "id": "statusWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "entity": "tasksStatus",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "labelWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskLabel",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "taskWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "kidWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskCheck",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "last",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "args.last ?? false"
+      }
+    },
+    {
+      "id": "lastIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "over",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{copying: nil}"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksProject"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "c",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "c",
+        "pin": "value"
+      },
+      "to": {
+        "node": "from",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "first",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "src",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statuses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lq",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "lq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labels",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "src",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "tq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kq",
+        "pin": "first"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "kq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kq",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "kq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kids",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statusW",
+        "pin": "first"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "statusW",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "defaults",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statusW",
+        "pin": "defaults"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "statusW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statusW",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labelW",
+        "pin": "first"
+      }
+    },
+    {
+      "from": {
+        "node": "labels",
+        "pin": "records"
+      },
+      "to": {
+        "node": "labelW",
+        "pin": "labels"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "labelW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labelW",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "c",
+        "pin": "value"
+      },
+      "to": {
+        "node": "starter",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "starter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "starter"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "c",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "first"
+      }
+    },
+    {
+      "from": {
+        "node": "starter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "starter"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taskW",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "kids",
+        "pin": "records"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "kids"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "first"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kidW",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "c",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fresh",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "fresh",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "statusW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statusWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "statusWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "labelW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labelWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "statusWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "labelWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "taskW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taskWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "labelWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "taskWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kidW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kidWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "taskWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "kidWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "last",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "kidWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "lastIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -16,7 +16,9 @@ export interface Field {
   required?: boolean
   hidden?: boolean
   options?: FieldOption[]
-  relation?: { entity: string; many?: boolean; inverse?: string }
+  // where narrows the choices, such as to one project's statuses: a page
+  // adds it to the field it shows; no entity type holds it (forge 30p-5)
+  relation?: { entity: string; many?: boolean; inverse?: string; where?: Record<string, unknown> }
   scale?: number
   currency?: string
   format?: string // text: "url", shown as a link and edited beside a button opening it
