@@ -3457,3 +3457,9 @@ Built 2026-12-31 ([CRM.md](CRM.md#whom-not-to-call-forge-63d-1), [Voice.md](Voic
 
 ### Forge 60e-1: saved replies
 Built 2026-12-31: `supReply`, a reply the desk or one person keeps ([Support.md](Support.md) › *Changed in forge 60e-1*). Later parts: an answer drafted by an agent goes in the reply box the same way, as text its sender may change.
+
+### Forge 63d-2: calling sessions
+Built 2026-12-31 ([CRM.md](CRM.md#calling-sessions-the-dialer-forge-63d-2)): `crmDial`, `crmDialPerson`, `crmCall.dial`; `crm.dial.start|update|skip|later|delete`; `crm.dialSessions`, `crm.dialer`; `crm.call.start {dial}`, and `crm.call.save` with `done` writes how it went and finishes the follow-up. Tests: `go test ./features/crm/...`; Forge `go test ./features/starter/crm -run TestDialer`.
+
+### Forge 63d-2b: a sales sequence's calls
+Built 2026-12-31 ([GTM.md](GTM.md) › *Built in forge 62e-2*): the step `gtm.sequenceCall`, `gtmSequenceCall`, and the triggers `gtm-onSequenceCall` (the follow-up in the CRM) and `gtm-onSequenceCalled` (*Meeting booked* leaves the sequences). `gtm.sequenceSteps` makes this step for a call. Tests: `go test ./features/gtm/...`; Forge `go test ./features/starter/crm -run TestGTMSequenceCalls`.
