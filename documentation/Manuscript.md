@@ -552,3 +552,15 @@ The AI of Story Desk leaves out what is switched off in the workspace it is used
 
 ## Changed in forge 16e-6
 A book switched off in a workspace is given to no AI there (2026-12-29, [Workspaces.md](Workspaces.md#changed-in-forge-16e-6)). `story.ForAI` answers `ErrNone` for it; *Story passage* and *Scene to check* say why in `why`, which a check and a look for new people show on their page; names and looks say it too, and the companion is told only that the page is switched off. Its pages, its bible and what an earlier check found are shown to its readers as before. `story.works` lists the writing projects a person may read, for the Context view; no model gets it, since it names what is closed to AI.
+
+## Changed in forge 81a-7: notes moved out of the text
+
+Built 2026-12-31. `msSection.notes` holds the notes of a scene, a chapter or a part, as Markdown. `manuscript.outline` gives them for every section, so a page can show a scene's beside its chapter's and its part's. They are no part of the text: never counted, printed, exported or in a reading link. Whoever may read the book in the app may read them.
+
+- **`manuscript.section.set`** also takes `addNotes`, put after the notes there are unless they already hold it, and `notesWas`, what the writer had before them: when somebody changed the notes meanwhile it is refused, so nobody's are written over. Notes hold 100,000 characters.
+- **A page becomes notes** with the function `moveToNotes {page, to?}`: its words go to the notes of the nearest chapter or part above it, or of `to`, and the page goes to the trash, from where it can be brought back for the usual days. Its title goes first, in bold, unless the text says it; its synopsis and its own notes go along. Refused, with why: a page with pages under it, one with nothing above it, one with no words, one with a picture, and one with suggestions nobody settled, since notes hold none of these.
+- **Many at once**: `manuscript.book.moveNotes {pages}` (up to 500) starts the job `manuscript-moveNotes`, which takes 15 pages at a time and goes on from where it was. Its result is on `msBook.notesMoved`, and a notification says how many moved and which stayed. A page moved twice adds its notes once.
+
+`msBook.notesMoved` is the one new field, optional; nothing existing changes when the app is updated.
+
+`notes_test.go`: `TestNotesOutOfTheText` (every refusal, the target, the words left in the book), `TestManyNotesOutOfTheText` (a book's worth in one command, and who may).
