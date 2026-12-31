@@ -12,6 +12,7 @@ import LinkOffIcon from '@mui/icons-material/LinkOff'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 import { useFormFactor } from '../ui/formFactor.ts'
 import { CrmPanel } from './CrmPanel.tsx'
+import { TicketPanel } from './TicketPanel.tsx'
 import { Duplicates, TriageFoot } from './TriagePart.tsx'
 import { openWorkbenchLink } from '../workbench/links.ts'
 import {
@@ -19,6 +20,7 @@ import {
   type FeedbackKind, type FeedbackPost, type FeedbackProposal, type FeedbackStatus, type FeedbackView,
 } from './feedback.ts'
 
+const TICKET = 'supTicket'
 const NEW_BOARD = '#new' // no project's id
 const kinds: { id: FeedbackKind; label: string }[] = [{ id: 'bug', label: 'Bug' }, { id: 'idea', label: 'Idea' }, { id: 'question', label: 'Question' }]
 const priorities = ['none', 'low', 'medium', 'high', 'urgent']
@@ -28,6 +30,7 @@ export default function FeedbackPanel({ registry }: { registry: EditorRegistry }
   const post = useFeedbackPost()
   if (!post) return null
   const key = `${post.tenant ?? ''}/${post.message}`
+  if (post.into === 'ticket') return <TicketPanel key={key} post={post} registry={registry} />
   return post.into === 'crm' ? <CrmPanel key={key} post={post} registry={registry} /> : <Panel key={key} post={post} registry={registry} />
 }
 
@@ -107,8 +110,8 @@ function Panel({ post, registry }: { post: FeedbackPost; registry: EditorRegistr
     fill(p)
     setChecked(p.duplicates.length === 0)
   })
-  const open = (item: string) => {
-    void openWorkbenchLink(registry, `workbench:taskItem/${item}`)
+  const open = (item: string, entity = 'taskItem') => {
+    void openWorkbenchLink(registry, `workbench:${entity}/${item}`)
     close()
   }
 
@@ -120,19 +123,19 @@ function Panel({ post, registry }: { post: FeedbackPost; registry: EditorRegistr
   // Look-alikes the agent named already are listed above, with why
   const named = view?.proposal?.state === 'proposed' ? view.proposal.duplicates.filter((d) => d.where === 'task' && d.mine).map((d) => d.id) : []
   const alike = (view?.similar ?? []).filter((t) => words || !named.includes(t.id))
-  const mine = view?.links.some((l) => l.mine) ?? false
+  const mine = view?.links.some((l) => l.mine && l.entity !== TICKET) ?? false
   const others = view?.projects.filter((p) => p.id !== view.board?.project) ?? []
   const mayChoose = project !== '' && project !== NEW_BOARD && project !== view?.board?.project && (!view?.board || view.board.mayChange)
   return (
     <Dialog open onClose={() => !busy && close()} fullWidth maxWidth="sm" fullScreen={compact} data-feedback={post.message}>
-      <DialogTitle>{view?.links.length ? 'Tasks from this post' : 'Make a task'}</DialogTitle>
+      <DialogTitle>{view?.links.length ? 'What this post became' : 'Make a task'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
           {!view && !error && <CircularProgress size={24} />}
           {view?.links.map((l) => (
-            <Row key={`${l.item}/${l.mine}`} refText={l.ref} title={l.title} status={l.status} onOpen={l.mine ? () => open(l.item) : undefined}
-              note={l.mine ? '' : 'in another member’s Tasks'}>
+            <Row key={`${l.item}/${l.mine}`} refText={l.ref} title={l.title} status={l.status} onOpen={l.mine ? () => open(l.item, l.entity) : undefined}
+              note={l.entity === TICKET ? (l.mine ? 'a support ticket' : 'in another member’s Support') : l.mine ? '' : 'in another member’s Tasks'}>
               {l.mine && (
                 <Tooltip title="Unlink">
                   <span>

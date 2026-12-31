@@ -2,7 +2,7 @@
   "name": "Feedback link",
   "owner": "app:nexus",
   "titleField": "title",
-  "description": "A message (a tester's post) and the piece of work it became, in the tenant of whoever made it: a task, later a ticket. Its id is <message>-<item tenant>-<item id>. Written only by the app (feedback.link, feedback.setStatus, feedback.unlink) and read only by those whose role in the space holds space.manageFeedback; everyone else sees only the message's feedback status",
+  "description": "A message (a tester's post) and the piece of work it became, in the tenant of whoever made it: a task or a support ticket. Its id is <message>-<item tenant>-<item id>. Written only by the app (feedback.link, feedback.setStatus, feedback.unlink) and read only by those whose role in the space holds space.manageFeedback; everyone else sees only the message's feedback status",
   "fields": [
     {
       "id": "message",
@@ -121,6 +121,12 @@
       "name": "Linked at",
       "type": "dateTime",
       "description": "When it was linked"
+    },
+    {
+      "id": "thread",
+      "name": "Thread",
+      "type": "text",
+      "description": "For a ticket, the message whose thread is its conversation: the message itself, or the one it replies to"
     }
   ],
   "indexes": [
@@ -134,6 +140,12 @@
       "id": "by_item",
       "fields": [
         "item"
+      ]
+    },
+    {
+      "id": "by_thread",
+      "fields": [
+        "thread"
       ]
     },
     {

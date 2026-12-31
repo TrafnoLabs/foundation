@@ -3,6 +3,7 @@
 // stands. The panel is the workbench's, so the button draws nothing in the
 // guest client, and the chip is only a chip there. feedback.crm (forge
 // 68n-2) is the button that adds a post to the reader's own CRM, and
+// feedback.ticket (forge 60d-2) the one that makes it a support ticket, and
 // feedback.triage (forge 68n-3) what the space's triage agent proposes.
 
 import { useState } from 'react'
@@ -51,6 +52,21 @@ export function FeedbackCrm(p: RendererProps) {
   return (
     <Button sx={compact ? { minHeight: 44 } : undefined} startIcon={<NamedIcon name="contacts" />} onClick={open}>
       {note.data ? 'In CRM' : 'Add to CRM'}
+    </Button>
+  )
+}
+
+// For those who open tickets in their own tenant's support desk
+export function FeedbackTicket(p: RendererProps) {
+  const tenant = useLiveTenant()
+  const compact = useCompact()
+  const session = useSession()
+  const can = useCan()
+  const message = str(p.props.message)
+  if (!useFeedbackPanel() || !message || !can('record.create', `tenant:${session.account?.tenantId || '1'}/app:support/entity:supTicket`)) return null
+  return (
+    <Button sx={compact ? { minHeight: 44 } : undefined} startIcon={<NamedIcon name="support_agent" />} onClick={() => openFeedback({ message, tenant, into: 'ticket' })}>
+      Make a ticket
     </Button>
   )
 }
