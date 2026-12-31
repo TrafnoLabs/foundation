@@ -22,7 +22,8 @@
     "supHelper",
     "supHelperRun",
     "supSurvey",
-    "supRating"
+    "supRating",
+    "supChat"
   ],
   "commands": [
     {
@@ -274,7 +275,8 @@
         "entity:supHelperRun.*",
         "entity:supHelper.use",
         "entity:supSurvey.*",
-        "entity:supRating.*"
+        "entity:supRating.*",
+        "entity:supChat.*"
       ],
       "rowRules": {
         "supReply": "string(record.owner ?? '') == ''"
@@ -306,7 +308,8 @@
         "entity:supDraft.update",
         "entity:supHelper.read",
         "entity:supHelperRun.read",
-        "entity:supSurvey.read"
+        "entity:supSurvey.read",
+        "entity:supChat.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
       "rowRules": {
@@ -327,7 +330,8 @@
         "entity:crmCompany.read",
         "entity:supAddress.read",
         "entity:supTicketTask.read",
-        "entity:supPolicy.read"
+        "entity:supPolicy.read",
+        "entity:supChat.read"
       ]
     },
     {
@@ -397,7 +401,8 @@
         "entity:supHelper.read",
         "entity:supSurvey.read",
         "entity:supRating.read",
-        "entity:supRating.delete"
+        "entity:supRating.delete",
+        "entity:supChat.read"
       ]
     },
     {

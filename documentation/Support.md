@@ -156,3 +156,15 @@ Built 2026-12-31. A customer says how it went once their ticket is solved, and a
 - **Times**: `firstTook` and `solveTook` (seconds from asking, by the clock on the wall), `firstOnTime` and `solveOnTime` (1 or 0, none without a target), written by **`support.ticket.took`**, which only the app sends. `supDraft.kept` is 1 for a draft sent as it was, and 0 for one changed, discarded or not used. A ticket from before has none of them until it changes.
 - **What deleting does**: a ticket takes its rating with it. A deleted form asks nobody, and the ratings stay.
 - Tests: Forge's `starter/crm` `TestSupportRatings`, `TestRequestRatings` and `TestSupportReport`.
+
+## Built in forge 60j-1: live chat on a website
+Built 2026-12-31. `features/support/chat` (package `supportchat`) serves a chat for visitors without an account. The routes act as the Support app and send its own commands.
+
+- **`supChat`** (*Website chat*): `name`, `active`, `title`, `greeting`, `colour`, `team`, `sites`, `ask` (`may`, `must`, `no`). A Support lead makes, changes and deletes one with `record.*`. **`support.chatShare {chat}`** gives the line of script, the window's address and why visitors do not see it yet.
+- **Routes**, outside `/api/v1`: `GET /h/<tenant>/<chat>/chat.js` (the button), `GET /h/<tenant>/<chat>` (the window, shown only on the chat's `sites` by `frame-ancestors`), `POST …/say` and `GET …/live`. The last two answer the window alone (`rest.FromElsewhere`).
+- **Whose conversation it is**: the window makes 32 random bytes and keeps them in its frame's own storage; they come in the header `X-Chat-Key`, never in an address. Axiom keeps their hash with the tenant and the chat, as `visit` on the ticket and on what the visitor wrote.
+- **`say`** `{id, text, name, email, page, title}` sends `support.ticket.receive` on the visitor's latest ticket, or `support.ticket.open` with the channel `web`. Both take `visit` from the app alone. `id` makes a retry land once.
+- **`live`** gives `{messages}` a line each time they change, `{ended}` when the chat is turned off or deleted, and an empty line every 20 seconds. `view` decides what is in it: the visitor's own words as text, and replies as HTML made from their Markdown on the server. Nothing else of a ticket may be added there.
+- **Limits** (`Limits`), shared by every process in the tenant's JetStream: 20 messages a minute and 3 new conversations in 10 minutes for one visitor; 30 new conversations a minute for one chat, below half of which a browser first solves the forms' challenge. A process holds at most 5 windows open for one visitor and 500 for one chat. A visitor is a hash of their address.
+- **What deleting does**: a deleted chat ends its windows and leaves its tickets; a deleted ticket is gone from the window.
+- Tests: Forge's `starter/crm` `TestWebsiteChat` and `TestWebsiteChatFlood`.

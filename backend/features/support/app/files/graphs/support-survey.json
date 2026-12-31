@@ -121,7 +121,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "t != nil \u0026\u0026 (s?.active ?? false) \u0026\u0026 string(s?.form ?? \"\") != \"\" \u0026\u0026 t.status in [\"solved\", \"closed\"] \u0026\u0026 string(t.solvedAt ?? \"\") != \"\" \u0026\u0026 string(solved ?? \"\") != \"\" \u0026\u0026 date(string(t.solvedAt)).Equal(date(string(solved))) \u0026\u0026 !(t.spam ?? false) \u0026\u0026 string(t.mergedInto ?? \"\") == \"\" \u0026\u0026 string(t.firstReplyAt ?? \"\") != \"\"\n \u0026\u0026 string(t.requesterEmail ?? \"\") != \"\" \u0026\u0026 string(t.requester ?? \"\") == \"\" \u0026\u0026 t.channel != \"chat\" \u0026\u0026 string(t.surveyKey ?? \"\") == \"\" \u0026\u0026 int(n?.n ?? 0) == 0"
+        "expr": "t != nil \u0026\u0026 (s?.active ?? false) \u0026\u0026 string(s?.form ?? \"\") != \"\" \u0026\u0026 t.status in [\"solved\", \"closed\"] \u0026\u0026 string(t.solvedAt ?? \"\") != \"\" \u0026\u0026 string(solved ?? \"\") != \"\" \u0026\u0026 date(string(t.solvedAt)).Equal(date(string(solved))) \u0026\u0026 !(t.spam ?? false) \u0026\u0026 string(t.mergedInto ?? \"\") == \"\" \u0026\u0026 string(t.firstReplyAt ?? \"\") != \"\"\n \u0026\u0026 string(t.requesterEmail ?? \"\") != \"\" \u0026\u0026 string(t.requester ?? \"\") == \"\" \u0026\u0026 !(t.channel in [\"chat\", \"web\"]) \u0026\u0026 string(t.surveyKey ?? \"\") == \"\" \u0026\u0026 int(n?.n ?? 0) == 0"
       }
     },
     {
