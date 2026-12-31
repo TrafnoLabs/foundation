@@ -1,0 +1,754 @@
+{
+  "id": "fn-billing-billHours",
+  "name": "Invoice billable hours",
+  "description": "Drafts an invoice, as the caller, for billable hours on no invoice yet: a line for each task or one for the project, its quantity the hours to two decimals. What is not said is what the project was billed with last. A person checks and issues the draft; taking a line off, or voiding it, lets its hours be billed again. Answers {invoice, hours, lines} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string",
+            "optional": true,
+            "description": "The project's id or name; not needed when only one has hours, or with entries"
+          },
+          {
+            "id": "customer",
+            "type": "string",
+            "optional": true,
+            "description": "The CRM company's id; who the project was billed to last when left out"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The first day, YYYY-MM-DD; twelve months ago when left out"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The last day, YYYY-MM-DD; today when left out"
+          },
+          {
+            "id": "entries",
+            "type": "json",
+            "optional": true,
+            "description": "Only these time entries, by id"
+          },
+          {
+            "id": "item",
+            "type": "string",
+            "optional": true,
+            "description": "The item it is billed as, whose rate is the price of an hour"
+          },
+          {
+            "id": "rate",
+            "type": "string",
+            "optional": true,
+            "description": "The price of an hour, such as 120.00, in place of the item's"
+          },
+          {
+            "id": "per",
+            "type": "string",
+            "optional": true,
+            "description": "task (a line for each, when left out) or project (one line)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(string(a ?? \"\") == \"\" ? [] : [[\"from\", string(a)]], string(b ?? \"\") == \"\" ? [] : [[\"to\", string(b)]]))"
+      }
+    },
+    {
+      "id": "hs",
+      "type": "live.runQuery",
+      "title": "The hours to bill",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "billing.hours"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "The lines",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let want = map(entries ?? [], string(#)); let given = len(want) \u003e 0; let every = h?.projects ?? []; let p = lower(trim(string(project ?? \"\")));\nlet found = given ? filter(every, any(#.work, any(#.entries, # in want))) : p == \"\" ? every : filter(every, lower(#.id) == p || (#.name != \"\" \u0026\u0026 lower(#.name) == p));\nlet single = found[0:min(1, len(found))]; let o = first(single);\nlet ps = given ? found : single;\nlet work = flatten(map(ps, (let pr = #; map(filter(map(pr.work, ({title: #.title, key: pr.id + \"/\" + #.key, minutes: #.minutes, all: #.entries, entries: given ? filter(#.entries, # in want) : #.entries})), len(#.entries) \u003e 0), #))));\nlet ids = flatten(map(work, #.entries));\nlet same = len(uniq(map(ps, #.id))) == 1; let cust = string(customer ?? \"\") != \"\" ? string(customer) : same ? string(o?.customer ?? \"\") : \"\";\nlet r = trim(string(rate ?? \"\")); let it = string(item ?? \"\") != \"\" ? string(item) : r == \"\" \u0026\u0026 same ? string(o?.item ?? \"\") : \"\"; let price = r != \"\" ? r : it == \"\" \u0026\u0026 same ? string(o?.rate ?? \"\") : \"\";\nlet names = join(map(filter(every, #.name != \"\"), #.name), \", \");\n{error: h?.on != true ? \"Time tracking is not there, or you may not read its hours\" : len(every) == 0 ? \"there are no hours to bill\" + (decCmp(string(h?.waiting ?? \"0\"), 0) \u003e 0 ? \": \" + string(h.waiting) + \" hours wait for their timesheets to be approved\" : \"\")\n   : given \u0026\u0026 len(ids) \u003c len(uniq(want)) ? \"some of these hours are on an invoice by now, or not there any more: look at the hours again\"\n   : len(found) == 0 ? \"no project \" + string(project) + \" has hours to bill; these do: \" + names : !given \u0026\u0026 len(found) \u003e 1 ? \"say which project: \" + names\n   : cust == \"\" ? \"say who the customer is\" : it == \"\" \u0026\u0026 price == \"\" ? \"say the price of an hour, or the item it is billed as\"\n   : price != \"\" \u0026\u0026 !(price matches \"^[0-9]+([.][0-9]+)?$\") ? \"the price of an hour is a number, such as 120.00\"\n   : len(ids) \u003e 400 ? \"that is more than 400 time entries: bill fewer days at a time\" : string(per ?? \"\") != \"project\" \u0026\u0026 len(work) \u003e 50 ? \"that is more than 50 tasks: put them on one line, or bill fewer days at a time\" : \"\",\n customer: cust, item: it, price: price, one: string(per ?? \"\") == \"project\", work: work, ids: ids, name: same ? string(o?.name ?? \"\") : \"\"}"
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.error != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "title": "Can it be billed?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.error)"
+      }
+    },
+    {
+      "id": "badOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "billed",
+            "type": "json",
+            "description": "{invoice, hours, lines}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not drafted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "idsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: len(p.ids) == 0 || len(p.ids) \u003e 400 ? [\"none\"] : p.ids}, limit: 400}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "Their minutes",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "timeEntry",
+        "quiet": true
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let mins = fromPairs(map(es ?? [], [string(#._id), int(#.minutes ?? 0)]));\nlet days = sort(map(es ?? [], date(string(#.start)).In(timezone(z)).Format(\"2006-01-02\"))); let d1 = len(days) == 0 ? \"\" : date(days[0]).Format(\"January 2, 2006\"); let d2 = len(days) == 0 ? \"\" : date(days[len(days) - 1]).Format(\"January 2, 2006\");\nlet groups = p.one ? [{title: (p.name == \"\" ? \"Work\" : p.name) + \", \" + (d1 == d2 ? d1 : d1 + \" to \" + d2), entries: p.ids}] : p.work;\nlet ls = map(groups, ({id: \"hours-\" + string(#index + 1), g: #, q: decDiv(string(sum(map(#.entries, mins[#] ?? 0))), \"60\", 2)}));\n{customer: p.customer, contact: string(first(con ?? [])?._id ?? \"\"), lines: map(ls, fromPairs(concat([[\"id\", #.id], [\"description\", #.g.title], [\"quantity\", #.q]], p.item == \"\" ? [] : [[\"item\", p.item]], p.price == \"\" ? [] : [[\"rate\", p.price]]))),\n hours: flatten(map(ls, (let l = #.id; map(#.g.entries, ({entry: #, line: l})))))}"
+      }
+    },
+    {
+      "id": "conQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {company: string(p.customer) == \"\" ? \"none\" : string(p.customer)}, sort: [{field: \"_createdAt\"}], limit: 1}"
+      }
+    },
+    {
+      "id": "con",
+      "type": "records.query",
+      "title": "Who it goes to",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "variable": "id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "idV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.setVariable",
+      "title": "As they were when it was pressed",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "variable": "args",
+        "type": "json"
+      }
+    },
+    {
+      "id": "argsV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "variable": "args",
+        "type": "json"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Save the draft with its hours",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.invoice.save"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{invoice: id, hours: decSum(a?.lines ?? [], \"quantity\"), lines: len(a?.lines ?? [])}"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "billed",
+            "type": "json",
+            "description": "{invoice, hours, lines}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not drafted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "billed",
+            "type": "json",
+            "description": "{invoice, hours, lines}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not drafted"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hs",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "hs",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "customer"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entries"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "item"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "rate"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rate"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "per"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "per"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "idsQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "idsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "es"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "conQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "con",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "con",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "con"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "then"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "idV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "argsV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "idV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "argsV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "billed"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

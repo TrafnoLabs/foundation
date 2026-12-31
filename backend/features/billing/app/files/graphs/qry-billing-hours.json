@@ -1,0 +1,511 @@
+{
+  "id": "qry-billing-hours",
+  "name": "hours",
+  "description": "The billable hours on no invoice yet, live, read as the viewer: finished billable time entries of the days asked for that Billing keeps no record of, by project and by task, with what each project was billed with last. When Time tracking's approval is on, only approved time is offered and the rest is counted as waiting.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "hours",
+    "title": "Hours to bill",
+    "description": "Billable hours on no invoice yet: {on (Time tracking is there), from, to, currency, minutes, hours, waiting (hours that wait for approval), more (there were more than 5000 entries), projects: [{id, name (empty when the viewer may not open it), minutes, hours, first, last (its first and last day), customer, item, rate (as it was billed last), work: [{key, title, minutes, hours, people: [user ids], entries: [ids]}]}], left: [{id, title, project, name, user, date, minutes, hours}] (the 200 newest left out)}. params {from?, to?: YYYY-MM-DD}, the last twelve months when left out.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The first day, YYYY-MM-DD"
+        },
+        "to": {
+          "type": "string",
+          "description": "The last day, YYYY-MM-DD"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The first day"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The last day"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "span",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let day = \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\";\nlet t = string(b ?? \"\") matches day ? string(b) : date(clock).In(timezone(z)).Format(\"2006-01-02\"); let f = string(a ?? \"\") matches day ? string(a) : date(t).AddDate(-1, 0, 0).Format(\"2006-01-02\");\n{zone: z, a: f, b: t, from: date(f).AddDate(0, 0, -1).Format(\"2006-01-02T15:04:05Z\"), to: date(t).AddDate(0, 0, 2).Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "entQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"billable\", op: \"eq\", value: true}, {field: \"start\", op: \"gte\", value: span.from}, {field: \"start\", op: \"lt\", value: span.to}]}, sort: [{field: \"start\", desc: true}], limit: 5000}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "The billable time",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "timeEntry",
+        "quiet": true
+      }
+    },
+    {
+      "id": "heldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: span.from[0:10]}, {field: \"date\", op: \"lte\", value: span.to[0:10]}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "Billed or left out",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"billed\"}, sort: [{field: \"_createdAt\", desc: true}], limit: 500}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "What was billed last",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "leftQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"left\"}, sort: [{field: \"date\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "left",
+      "type": "records.query",
+      "title": "What was left out",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "approval",
+      "type": "apps.setting",
+      "title": "Whether hours wait for approval",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "app": "timetrack",
+        "key": "approval"
+      }
+    },
+    {
+      "id": "projQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = filter(uniq(concat(map(ents ?? [], string(#.project ?? \"\")), map(left ?? [], string(#.project ?? \"\")))), # != \"\"); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 1000}"
+      }
+    },
+    {
+      "id": "projs",
+      "type": "records.query",
+      "title": "The projects the viewer may open",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksProject",
+        "quiet": true
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let taken = fromPairs(map(held ?? [], [string(#._id), true])); let names = fromPairs(map(projs ?? [], [string(#._id), string(#.name ?? \"\")])); let lasts = groupBy(before ?? [], string(#.project ?? \"\"));\nlet rows = filter(map(filter(ents ?? [], string(#.end ?? \"\") != \"\" \u0026\u0026 int(#.minutes ?? 0) \u003e 0 \u0026\u0026 taken[string(#._id)] != true),\n  ({id: string(#._id), day: date(string(#.start)).In(timezone(span.zone)).Format(\"2006-01-02\"), minutes: int(#.minutes), project: string(#.project ?? \"\"), user: string(#.user ?? \"\"), title: string(#.title ?? \"\") == \"\" ? \"Work\" : string(#.title),\n    key: string(#.subjectId ?? \"\") == \"\" ? \"t:\" + lower(trim(string(#.title ?? \"\"))) : string(#.subjectEntity ?? \"\") + \":\" + string(#.subjectId), ready: approval != true || string(#.state ?? \"open\") == \"approved\"})), #.day \u003e= span.a \u0026\u0026 #.day \u003c= span.b);\nlet ready = filter(rows, #.ready); let groups = groupBy(ready, #.project); let mins = sum(map(ready, #.minutes));\nlet projects = map(keys(groups), (let p = #; let es = groups[p]; let l = (lasts[p] ?? [nil])[0]; let work = groupBy(es, #.key); let days = sort(map(es, #.day)); let m = sum(map(es, #.minutes));\n  {id: p, name: names[p] ?? \"\", minutes: m, hours: decDiv(string(m), \"60\", 2), first: days[0], last: days[len(days) - 1], customer: string(l?.customer ?? \"\"), item: string(l?.item ?? \"\"), rate: string(l?.rate ?? \"\"),\n   work: sortBy(map(keys(work), (let w = work[#]; let wm = sum(map(w, #.minutes)); {key: #, title: w[0].title, minutes: wm, hours: decDiv(string(wm), \"60\", 2), people: uniq(map(w, #.user)), entries: map(w, #.id)})), lower(#.title))}));\n{on: readable == true, \"from\": span.a, to: span.b, currency: string(s?.currency ?? \"usd\"), minutes: mins, hours: decDiv(string(mins), \"60\", 2), waiting: decDiv(string(sum(map(filter(rows, !#.ready), #.minutes))), \"60\", 2), more: len(ents ?? []) \u003e= 5000,\n projects: sortBy(projects, #.id == \"\" ? \"~~\" : #.name == \"\" ? \"~\" : lower(#.name)),\n left: map(left ?? [], ({id: string(#._id), title: string(#.title ?? \"\"), project: string(#.project ?? \"\"), name: names[string(#.project ?? \"\")] ?? \"\", user: string(#.user ?? \"\"), date: string(#.date ?? \"\"), minutes: int(#.minutes ?? 0), hours: decDiv(string(int(#.minutes ?? 0)), \"60\", 2)}))}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "The hours to bill"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "from"
+      },
+      "to": {
+        "node": "span",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "to"
+      },
+      "to": {
+        "node": "span",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "span",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "span",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "heldQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "heldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "leftQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "projQ",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "records"
+      },
+      "to": {
+        "node": "projQ",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "projQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "projs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "readable"
+      },
+      "to": {
+        "node": "result",
+        "pin": "readable"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "projs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "projs"
+      }
+    },
+    {
+      "from": {
+        "node": "approval",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "approval"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}
