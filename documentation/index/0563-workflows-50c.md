@@ -1,0 +1,1 @@
+| [Workflows.md](Workflows.md) › *Built in forge 50c*, [ServerUI.md](ServerUI.md) › *`graph.canvas` for steps with several ways out* | Workflows with a Switch, a Merge, Loop over items and list steps, one command per gesture on the canvas, a run drawn on it, Run another workflow and When it fails, run (forge 50c) |
