@@ -1,0 +1,600 @@
+{
+  "id": "cmd-support-ticket-linkTask",
+  "name": "support.ticket.linkTask",
+  "description": "Links the target ticket to a task of the Tasks app the caller may read: args {task}. The ticket shows the task, and is told when it is done. Linking the same task again changes nothing. People only; support.ticket.unlinkTask takes it off. The task's own side is tasks.task.linkPost.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "ticket.linkTask",
+    "title": "Link a task to a ticket",
+    "description": "Links the target ticket to a task of the Tasks app the caller may read: args {task}. The ticket shows the task, and is told when it is done. Linking the same task again changes nothing. People only; support.ticket.unlinkTask takes it off. The task's own side is tasks.task.linkPost.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string",
+          "description": "The id of the task in Tasks"
+        }
+      },
+      "required": [
+        "task"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{user: kind == \"user\" ? user : \"\", agent: agent ?? \"\", author: kind == \"user\" ? \"\" : kind == \"agent\" ? string(rec?.name ?? \"An agent\") : \"Support\"}"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "root",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(target)"
+      }
+    },
+    {
+      "id": "mergedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {mergedInto: root}, limit: 100}"
+      }
+    },
+    {
+      "id": "merged",
+      "type": "records.query",
+      "title": "Merged into it",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "linksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"ticket\", op: \"in\", value: concat([root], map(merged ?? [], string(#._id)))}, limit: 400}"
+      }
+    },
+    {
+      "id": "links",
+      "type": "records.query",
+      "title": "Their tasks",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "taskId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let i = trim(string(args.task ?? \"\")); i == \"\" ? \"none\" : i"
+      }
+    },
+    {
+      "id": "item",
+      "type": "records.get",
+      "title": "The task, if the caller may read it",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskItem",
+        "quiet": true
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = state; let task = trim(string(args.task ?? \"\")); let title = trim(string(item?.title ?? \"\")); let there = any(links ?? [], string(#.task) == task);\n{problem: t == nil ? \"there is no ticket \" + string(target)\n   : kind != \"user\" ? \"only a person does this\"\n   : item == nil || !(task matches \"^[A-Za-z0-9_-]{1,100}$\") ? \"there is no task \" + task + \" you may read\"\n   : string(t.mergedInto ?? \"\") != \"\" ? \"this ticket is merged into another: link the task to that one\"\n   : t.spam ?? false ? \"a ticket in Spam has no tasks\"\n   : t.status == \"closed\" ? \"this ticket is closed and takes no change\"\n   : !there \u0026\u0026 len(links ?? []) \u003e= 20 ? \"a ticket has at most 20 tasks\" : \"\",\n writes: there ? [] : [({id: string(target) + \"-t-\" + task, values: {ticket: string(target), task: task, title: len(title) \u003e 300 ? title[:299] + \"…\" : title, done: string(item?.completedAt ?? \"\") != \"\", at: clock}})],\n entries: there ? [] : [({id: string(target) + \"-e\" + fid, values: fromPairs(filter(toPairs({ticket: string(target), kind: \"event\", at: clock, user: who.user, author: who.author, changes: [{field: \"task\", to: title}], asker: string(t?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))})]}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "writesList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes ?? []"
+      }
+    },
+    {
+      "id": "writes",
+      "type": "records.writeMany",
+      "title": "The link",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "entriesList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.entries ?? []"
+      }
+    },
+    {
+      "id": "entries",
+      "type": "records.writeMany",
+      "title": "Its history",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "who",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "who",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agent"
+      },
+      "to": {
+        "node": "who",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agentRecord"
+      },
+      "to": {
+        "node": "who",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "root",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mergedQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "mergedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "merged",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "merged",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "merged"
+      }
+    },
+    {
+      "from": {
+        "node": "linksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "taskId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "taskId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "item",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "item",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fid"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writesList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "writesList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entriesList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entriesList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "then"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "then"
+      }
+    }
+  ]
+}

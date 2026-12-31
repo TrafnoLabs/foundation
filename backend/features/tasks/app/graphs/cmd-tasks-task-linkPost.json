@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-linkPost",
   "name": "tasks.task.linkPost",
-  "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
+  "description": "Links a Nexus post or a support ticket to the target task: args.link, its workbench link, and title. The task keeps them and how many there are, its reports. The same one counts once. A person who may change the task links tickets (workbench:supTicket/…); posts are linked by the Tasks app only, for such a person.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.linkPost",
     "title": "Link a post to a task",
-    "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
+    "description": "Links a Nexus post or a support ticket to the target task: args.link, its workbench link, and title. The task keeps them and how many there are, its reports. The same one counts once. A person who may change the task links tickets (workbench:supTicket/…); posts are linked by the Tasks app only, for such a person.",
     "args": {
       "type": "object",
       "properties": {
@@ -72,7 +72,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let posts = state?.posts ?? [];\nlet there = any(posts, string(#.link) == string(args.link));\nlet next = concat(posts, [{link: string(args.link), title: string(args.title ?? \"\"), at: string(clock)}]);\n{problem: kind != \"app\" ? \"only the Tasks app links posts\" : state == nil ? \"there is no task \" + target : \"\",\n set: there ? [] : [{id: target, values: {posts: next, reports: len(next)}}]}"
+        "expr": "let posts = state?.posts ?? [];\nlet there = any(posts, string(#.link) == string(args.link));\nlet next = concat(posts, [{link: string(args.link), title: string(args.title ?? \"\"), at: string(clock)}]);\n{problem: kind != \"app\" && !(kind == \"user\" && (string(args.link ?? \"\") startsWith \"workbench:supTicket/\")) ? \"only the Tasks app links posts; a person links tickets\" : state == nil ? \"there is no task \" + target : \"\",\n set: there ? [] : [{id: target, values: {posts: next, reports: len(next)}}]}"
       }
     },
     {
