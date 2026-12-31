@@ -3404,6 +3404,9 @@ Built 2026-12-31: a filter on a removed own field or choice finds nothing and sa
 ### Forge 57e: a project's own columns at work
 Built 2026-12-31: `entity.own.useFields`, `own.made` ([Records.md](Records.md)); copies, templates, imports, deleting a project and the chat's tools with own columns ([Tasks.md](Tasks.md)). **Later parts**: a command that makes or copies a task passes on what begins with `own_`; a list whose order means nothing is kept sorted, or `TestEveryOpUndoes` finds a difference. Keep `TestAProjectsOwnFieldsAreCopied` passing.
 
+### Forge 099-153
+Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
+
 ### Forge 98c: an undo scope a feature declares
 Built 2026-12-30: `ops.DeclareScopeKind(targetType)` makes `<targetType>:<id>` an undo scope for `ops.stack`, `ops.undo` and `ops.list` ([Apps.md](Apps.md)), so a feature kept outside this repository gives its editor *Undo* without a change to `ops.ParseScope`. **Later parts**: declare it when the feature is wired, before anything is served; a kind made of several target types (as `game` is) still needs its own case in `Scope.Has`.
 
