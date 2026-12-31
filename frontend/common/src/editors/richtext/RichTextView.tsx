@@ -59,6 +59,7 @@ import { pageBox, type Layout } from './pages.ts'
 import { BlockChrome, blockCss, type BlockCommand } from './BlockChrome.tsx'
 import { slashItems, type SlashItem } from './blockOps.ts'
 import { hrefOfBlock } from './blockNodes.ts'
+import { enteredLink, pressedLink } from './linkPress.ts'
 import { HeaderFooterDialog, PageSetupDialog, Ruler, printDocument, usePageSetup } from './PageView.tsx'
 import { FindHighlight, findKey } from './findHighlight.ts'
 import { PictureDialog } from './PictureDialog.tsx'
@@ -160,6 +161,12 @@ export function RichTextView(p: RichTextViewProps) {
   const locked = p.readOnly || !state.loaded || state.status === 'closed'
   const onLink = useRef(p.onLink)
   onLink.current = p.onLink
+  const follow = (href: string, text = ''): boolean => {
+    void Promise.resolve(onLink.current?.(href, text) ?? false).then((handled) => {
+      if (!handled && /^https?:|^mailto:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
+    })
+    return true
+  }
   const onSelection = useRef(p.onSelection)
   onSelection.current = p.onSelection
   const onPick = useRef(p.onPick)
@@ -218,25 +225,26 @@ export function RichTextView(p: RichTextViewProps) {
       handleClickOn(view, _pos, node, _nodePos, event, direct) {
         const href = direct ? hrefOfBlock(node.type.name, node.attrs) : undefined
         if (!href || (view.editable && event.detail > 1)) return false
-        void Promise.resolve(onLink.current?.(href, String(node.attrs.title ?? node.attrs.name ?? '')) ?? false).then((handled) => {
-          if (!handled && /^https?:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
-        })
-        return true
+        return follow(href, String(node.attrs.title ?? node.attrs.name ?? ''))
       },
       handleClick(view, pos, event) {
-        const link = view.state.schema.marks.link
-        const mark = view.state.doc.resolve(pos).marks().find((m) => m.type === link)
-        if (!mark && !view.editable && onPick.current && event.detail === 1 && view.state.selection.empty) {
+        const href = pressedLink(event.target)
+        if (!href && !view.editable && onPick.current && event.detail === 1 && view.state.selection.empty) {
           const block = view.state.doc.resolve(pos).parent
           if (block.isTextblock && block.textContent.trim()) onPick.current(block.textContent)
           return false
         }
-        if (!mark || !(event.ctrlKey || event.metaKey || !view.editable)) return false
-        const href = String(mark.attrs.href ?? '')
-        void Promise.resolve(onLink.current?.(href, '') ?? false).then((handled) => {
-          if (!handled && /^https?:|^mailto:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
-        })
-        return true
+        if (!href || !(event.ctrlKey || event.metaKey || !view.editable)) return false
+        return follow(href)
+      },
+      // Enter on a link of a page nobody may type in
+      handleDOMEvents: {
+        click(view, event) {
+          const href = view.editable ? undefined : enteredLink(event)
+          if (!href) return false
+          event.preventDefault()
+          return follow(href)
+        },
       },
     },
   }, [session])
