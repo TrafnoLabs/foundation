@@ -63,7 +63,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{where: {execution: run}, limit: 1000}"
+        "expr": "{where: {execution: run}, limit: 20000}"
       }
     },
     {
@@ -76,6 +76,18 @@
       },
       "config": {
         "entity": "wfStep"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "The items it held",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "wfHold"
       }
     },
     {
@@ -97,6 +109,18 @@
       "position": {
         "x": 1360,
         "y": 0
+      }
+    },
+    {
+      "id": "heldIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(held ?? [], string(#._id))"
       }
     },
     {
@@ -124,11 +148,44 @@
       }
     },
     {
-      "id": "runArgs",
+      "id": "eachHeld",
+      "type": "flow.forEach",
+      "title": "Each lot of held items",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "heldArgs",
       "type": "data.expression",
       "position": {
         "x": 0,
         "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"wfHold\"}"
+      }
+    },
+    {
+      "id": "delHeld",
+      "type": "live.sendCommand",
+      "title": "Delete it",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
+      "id": "runArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -140,7 +197,7 @@
       "type": "live.sendCommand",
       "title": "Delete the run",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 200
       },
       "config": {
@@ -151,7 +208,7 @@
       "id": "out",
       "type": "flow.return",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -169,7 +226,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -198,7 +255,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "bool",
@@ -349,16 +406,6 @@
     },
     {
       "from": {
-        "node": "eachStep",
-        "pin": "completed"
-      },
-      "to": {
-        "node": "delRun",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "call",
         "pin": "run"
       },
@@ -405,6 +452,86 @@
       "to": {
         "node": "out",
         "pin": "deleted"
+      }
+    },
+    {
+      "from": {
+        "node": "stepsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "heldIds",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "eachStep",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachHeld",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "heldIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachHeld",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachHeld",
+        "pin": "body"
+      },
+      "to": {
+        "node": "delHeld",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "eachHeld",
+        "pin": "item"
+      },
+      "to": {
+        "node": "delHeld",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "heldArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "delHeld",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "eachHeld",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "delRun",
+        "pin": "then"
       }
     }
   ]

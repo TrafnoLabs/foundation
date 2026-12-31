@@ -87,7 +87,7 @@ export interface FeedbackProposal {
 export interface FeedbackPost {
   message: string
   tenant?: string // the post's, when its page is in another than one's own
-  into?: 'crm' // the CRM's panel; the task one when left out
+  into?: 'crm' | 'ticket' // the CRM's or the support desk's panel; the task one when left out
 }
 
 export interface CrmRef {
@@ -120,6 +120,27 @@ export interface CrmView {
   note: CrmNote | null
 }
 
+// A message as a ticket of one's own support desk (forge 60d-2)
+export interface TicketView {
+  support: boolean
+  mayOpen: boolean
+  member: boolean // of the channel, which a reply needs
+  spaceName: string
+  channel: string
+  title: string
+  excerpt: string
+  poster: { name: string; email: string }
+  teams: { id: string; name: string }[]
+  ticket: FeedbackTicket | null
+}
+
+export interface FeedbackTicket {
+  id: string
+  ref: string
+  title: string
+  status: FeedbackStatus
+}
+
 // The id of the note a post is in the CRM of whoever adds it, as the
 // server makes it (feedback.noteID)
 export const crmNoteId = (post: FeedbackPost, own: string) => `fb${post.tenant || own}-${post.message}`
@@ -138,6 +159,8 @@ export const Feedback = {
   unlink: (post: FeedbackPost, item: string) => ask<{ item: string }>('unlink', post, { item }),
   crmLook: (post: FeedbackPost, signal?: AbortSignal) => ask<CrmView>('crmLook', post, {}, signal),
   addToCrm: (post: FeedbackPost, note: { contact: string; deal: string; note: string; name: string }) => ask<CrmNote>('addToCrm', post, note),
+  ticketLook: (post: FeedbackPost, signal?: AbortSignal) => ask<TicketView>('ticketLook', post, {}, signal),
+  makeTicket: (post: FeedbackPost, ticket: { subject: string; team: string; priority: string; mine: boolean }) => ask<FeedbackTicket>('makeTicket', post, ticket),
   check: (post: FeedbackPost) => ask<FeedbackProposal>('check', post),
   dismiss: (post: FeedbackPost) => ask<{ message: string }>('dismiss', post),
   setTriage: (post: FeedbackPost, t: { on: boolean; tags: string[]; instructions: string }) => ask<FeedbackTriage>('setTriage', post, t),

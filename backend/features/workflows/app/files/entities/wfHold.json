@@ -1,0 +1,47 @@
+{
+  "id": "wfHold",
+  "name": "Workflow run items held",
+  "owner": "app:workflows",
+  "description": "Items a run puts aside until a step needs them: what a branch brings to a merge, a loop's items and what its rounds give. Made only by workflows.execution.stepDone and deleted with the run.",
+  "titleField": "key",
+  "fields": [
+    {
+      "id": "execution",
+      "name": "Run",
+      "type": "relation",
+      "description": "The run it is part of",
+      "relation": {
+        "entity": "wfExecution"
+      },
+      "required": true
+    },
+    {
+      "id": "key",
+      "name": "Held for",
+      "type": "text",
+      "description": "What reads it, with the other records of the same key"
+    },
+    {
+      "id": "order",
+      "name": "Order",
+      "type": "number",
+      "description": "Its place among them"
+    },
+    {
+      "id": "items",
+      "name": "Items",
+      "type": "json",
+      "description": "The items"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_execution",
+      "fields": [
+        "execution",
+        "key",
+        "order"
+      ]
+    }
+  ]
+}

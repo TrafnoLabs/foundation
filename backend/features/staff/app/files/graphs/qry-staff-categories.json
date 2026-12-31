@@ -1,0 +1,292 @@
+{
+  "id": "qry-staff-categories",
+  "name": "categories",
+  "description": "The kinds of expense and the currency claims are in: params {}. {categories: [{id, name, account (its account in Billing), archived}], currency (three letters), currencies (those that may be set), billing (whether Billing is installed, so that receipts are read and claims paid back go there), mayChange}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "categories",
+    "title": "Kinds of expense",
+    "description": "The kinds of expense and the currency claims are in: params {}. {categories: [{id, name, account (its account in Billing), archived}], currency (three letters), currencies (those that may be set), billing (whether Billing is installed, so that receipts are read and claims paid back go there), mayChange}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "The kinds of expense",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "title": "The currency",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffSettings"
+      }
+    },
+    {
+      "id": "currency",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.currency ?? \"\") == \"\" ? \"usd\" : string(s.currency)"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "apps",
+      "type": "apps.installed",
+      "position": {
+        "x": 0,
+        "y": 1000
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{categories: map(cats ?? [], ({id: string(#._id), name: string(#.name), account: string(#.account ?? \"\"), archived: #.archived == true})), currency: currency, currencies: [\"usd\", \"eur\", \"gbp\", \"cad\", \"aud\", \"nzd\", \"chf\", \"sek\", \"nok\", \"dkk\", \"pln\", \"czk\", \"inr\", \"mxn\", \"brl\", \"zar\", \"sgd\", \"hkd\", \"aed\", \"ils\"], billing: \"billing\" in (apps ?? []), mayChange: may}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "currency",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "apps",
+        "pin": "apps"
+      },
+      "to": {
+        "node": "out",
+        "pin": "apps"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

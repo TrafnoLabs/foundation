@@ -80,6 +80,13 @@
       "name": "Sample output",
       "type": "json",
       "description": "The items it gave when last tested, which later steps offer as variables"
+    },
+    {
+      "id": "placed",
+      "name": "Placed",
+      "type": "bool",
+      "description": "Whether somebody put it where it is on the canvas (x, y); a step nobody placed is laid out",
+      "default": false
     }
   ],
   "indexes": [

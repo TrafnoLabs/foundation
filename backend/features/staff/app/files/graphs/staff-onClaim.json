@@ -1,0 +1,693 @@
+{
+  "id": "staff-onClaim",
+  "name": "An expense claim changed",
+  "description": "When a claim is sent, taken back, decided or paid back, tells whoever is concerned, as the app: its approver, its person, and the staff administrators when there is something to pay back.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffClaim",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "now",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "r",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "rec ?? {}"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "title": "The currency",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffSettings"
+      }
+    },
+    {
+      "id": "currency",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.currency ?? \"\") == \"\" ? \"usd\" : string(s.currency)"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(r ?? {}), toPairs(v ?? {})))"
+      }
+    },
+    {
+      "id": "before",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "o == nil ? {} : fromPairs(concat(toPairs(r ?? {}), map(uniq(concat(keys(v ?? {}), keys(o))), [#, o[#]])))"
+      }
+    },
+    {
+      "id": "roles",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"staffAdmin\"]"
+      }
+    },
+    {
+      "id": "admins",
+      "type": "authz.roleHolders",
+      "title": "The staff administrators",
+      "position": {
+        "x": 340,
+        "y": 800
+      }
+    },
+    {
+      "id": "ownRole",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"5\"]"
+      }
+    },
+    {
+      "id": "owners",
+      "type": "authz.roleHolders",
+      "title": "The tenant's owners, when there are none",
+      "position": {
+        "x": 340,
+        "y": 1000
+      }
+    },
+    {
+      "id": "deciders",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(a ?? []) \u003e 0 ? a : (b ?? [])"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let st = string(r.state ?? \"\"); let was = string(old?.state ?? \"\"); let user = string(r.user ?? \"\"); let name = string(find(people ?? [], string(#._id) == string(r.person ?? \"\"))?.name ?? \"Somebody\");\nlet to = string(r.approver ?? \"\") != \"\" ? [string(r.approver)] : (admins ?? []);\nlet what = string(r.title ?? \"\") + \", \" + string(r.total ?? \"0.00\") + \" \" + upper(currency) + \" (\" + string(int(r.count ?? 0)) + (int(r.count ?? 0) == 1 ? \" expense)\" : \" expenses)\"); let with = what + (string(r.reason ?? \"\") == \"\" ? \"\" : \": \" + string(r.reason));\nlet says = st == \"sent\" \u0026\u0026 (was != \"sent\" || string(old?.approver ?? \"\") != string(r.approver ?? \"\")) ? [{to: to, title: name + \" claims expenses\", body: what}]\n  : st == was ? []\n  : st == \"back\" ? [{to: [user], title: \"Your expense claim was sent back\", body: with}]\n  : st == \"approved\" \u0026\u0026 was != \"paid\" ? [{to: [user], title: \"Your expense claim is approved\", body: with}, {to: admins ?? [], title: \"To pay back: \" + name, body: what}]\n  : st == \"paid\" ? [{to: [user], title: \"Your expense claim was paid back\", body: what + (string(r.paidHow ?? \"\") == \"\" ? \"\" : \", \" + string(r.paidHow))}]\n  : st == \"draft\" \u0026\u0026 was == \"sent\" ? [{to: to, title: name + \" took their claim back\", body: what}] : [];\nfilter(map(1..2, let i = #; let s = len(says) \u003c i ? nil : says[i - 1]; {recipients: s == nil ? [] : uniq(filter(s.to, # != \"\" \u0026\u0026 # != string(by ?? \"\") \u0026\u0026 (# != user || s.to == [user]))), title: s?.title ?? \"\", body: s?.body ?? \"\", key: \"staff:\" + string(id) + \":\" + string(seq) + \":\" + string(i)}), len(#.recipients) \u003e 0)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:staffClaim/\" + string(id)"
+      }
+    },
+    {
+      "id": "subject",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"staffClaim\", id: string(id)}"
+      }
+    },
+    {
+      "id": "recipients",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "m?.recipients ?? []"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.title ?? \"\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.body ?? \"\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.key ?? \"\""
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "kind": "claim",
+        "app": "staff"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "now",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "r",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "currency",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "r",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "r",
+        "pin": "value"
+      },
+      "to": {
+        "node": "before",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "before",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "before",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "roles",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admins",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "ownRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "owners",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "admins",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "owners",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "r2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "before",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "deciders",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "admins"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "by"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "by"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "link",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "subject",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "recipients",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "title",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "body",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "key",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "subject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    }
+  ]
+}

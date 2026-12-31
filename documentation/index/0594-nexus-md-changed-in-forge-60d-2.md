@@ -1,0 +1,1 @@
+| [Nexus.md](Nexus.md) › *Changed in forge 60d-2* | A message as a support ticket in the maker's own tenant: replies on the ticket are posted in its thread as the person who wrote them, and what is said in the thread comes to the ticket |

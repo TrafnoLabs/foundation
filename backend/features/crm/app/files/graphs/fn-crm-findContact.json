@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-findContact",
   "name": "Find a contact",
-  "description": "Finds contacts by email (exact, any case) or by name (a part of it), read as the caller: each with its company and the open deals it is part of or its company has. At most 5 contacts.",
+  "description": "Finds contacts by email (exact, any case) or by name (a part of it), read as the caller: each with its company and the open deals it is part of or its company has. At most 5 contacts. What each has in the fields the business added comes with it, by name (own).",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -61,7 +61,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let ids = map(contacts ?? [], #._id);\nlet cos = filter(map(contacts ?? [], string(#.company ?? \"\")), # != \"\");\n{filter: {\"or\": concat(map(ids, ({field: \"contacts\", op: \"contains\", value: #})), len(cos) \u003e 0 ? [{field: \"company\", op: \"in\", value: cos}] : [{field: \"company\", op: \"eq\", value: \"none\"}])},\n limit: 100, expand: [\"stage\"]}",
+        "expr": "let ids = map(contacts ?? [], #._id);\nlet cos = filter(map(contacts ?? [], string(#.company ?? \"\")), # != \"\");\n{filter: {\"or\": concat(map(ids, ({field: \"contacts\", op: \"contains\", value: #})), len(cos) > 0 ? [{field: \"company\", op: \"in\", value: cos}] : [{field: \"company\", op: \"eq\", value: \"none\"}])},\n limit: 100, expand: [\"stage\"]}",
         "type": "json"
       }
     },
@@ -85,7 +85,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let open = filter(deals ?? [], (#._expanded?.stage?.category ?? \"open\") == \"open\");\nmap(contacts ?? [], { let c = #;\n  {id: c._id, name: c.name, email: c.email ?? \"\", phone: c.phone ?? \"\", title: c.title ?? \"\", owner: c.owner ?? \"\", tags: c.tags ?? [], archived: c.archived != nil,\n   company: c._expanded?.company == nil ? nil : {id: c._expanded.company._id, name: c._expanded.company.name, domain: c._expanded.company.domain ?? \"\"},\n   deals: map(filter(open, c._id in (#.contacts ?? []) || (string(c.company ?? \"\") != \"\" \u0026\u0026 string(#.company ?? \"\") == string(c.company))),\n     ({id: #._id, name: #.name, amount: #.amount, stage: #.stage, stageName: #._expanded?.stage?.name ?? \"\", state: #.state ?? \"active\"}))} })",
+        "expr": "let open = filter(deals ?? [], (#._expanded?.stage?.category ?? \"open\") == \"open\");\nmap(contacts ?? [], { let c = #;\n  {id: c._id, name: c.name, email: c.email ?? \"\", phone: c.phone ?? \"\", title: c.title ?? \"\", owner: c.owner ?? \"\", tags: c.tags ?? [], archived: c.archived != nil, own: fromPairs(map(filter(ownC?.fields ?? [], (c ?? {})[#.id] != nil), { let f = #; let v = c[f.id]; [f.name, f.type == \"enum\" ? string(find(f.options ?? [], #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? map(v, { let o = #; string(find(f.options ?? [], #.id == o)?.name ?? o) }) : v] })),\n   company: c._expanded?.company == nil ? nil : {id: c._expanded.company._id, name: c._expanded.company.name, domain: c._expanded.company.domain ?? \"\", own: fromPairs(map(filter(ownO?.fields ?? [], (c._expanded.company ?? {})[#.id] != nil), { let f = #; let v = c._expanded.company[f.id]; [f.name, f.type == \"enum\" ? string(find(f.options ?? [], #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? map(v, { let o = #; string(find(f.options ?? [], #.id == o)?.name ?? o) }) : v] }))},\n   deals: map(filter(open, c._id in (#.contacts ?? []) || (string(c.company ?? \"\") != \"\" && string(#.company ?? \"\") == string(c.company))),\n     { let d = #; {id: d._id, name: d.name, amount: d.amount, stage: d.stage, stageName: d._expanded?.stage?.name ?? \"\", state: d.state ?? \"active\", own: fromPairs(map(filter(ownD?.fields ?? [], (d ?? {})[#.id] != nil), { let f = #; let v = d[f.id]; [f.name, f.type == \"enum\" ? string(find(f.options ?? [], #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? map(v, { let o = #; string(find(f.options ?? [], #.id == o)?.name ?? o) }) : v] }))} })} })",
         "type": "json"
       }
     },
@@ -119,6 +119,78 @@
             "type": "number"
           }
         ]
+      }
+    },
+    {
+      "id": "ownCP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmContact\"}"
+      }
+    },
+    {
+      "id": "ownC",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "ownOP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 760
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\"}"
+      }
+    },
+    {
+      "id": "ownO",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 760
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "ownDP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 920
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmDeal\"}"
+      }
+    },
+    {
+      "id": "ownD",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 920
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
       }
     }
   ],
@@ -231,6 +303,66 @@
       "to": {
         "node": "ret",
         "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "ownCP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownC",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "ownC",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ownC"
+      }
+    },
+    {
+      "from": {
+        "node": "ownOP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownO",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "ownO",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ownO"
+      }
+    },
+    {
+      "from": {
+        "node": "ownDP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownD",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "ownD",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ownD"
       }
     }
   ]

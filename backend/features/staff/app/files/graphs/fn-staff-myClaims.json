@@ -1,0 +1,392 @@
+{
+  "id": "fn-staff-myClaims",
+  "name": "Expense claims",
+  "description": "The caller's expense claims, what waits for them, and one claim with its expenses, for a model.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "claim",
+            "type": "string",
+            "description": "One claim to look into, by id",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "oneP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(c ?? \"\")}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "staff.claims"
+      }
+    },
+    {
+      "id": "wait",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "query": "staff.claimsToDecide"
+      }
+    },
+    {
+      "id": "one",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.claim"
+      }
+    },
+    {
+      "id": "kinds",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "query": "staff.categories"
+      }
+    },
+    {
+      "id": "claims",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.claims ?? [], ({id: #.id, title: #.title, person: #.personName, state: #.state, total: #.total, count: #.count, unfinished: #.gaps, reason: #.reason, paidAt: #.paidAt, link: \"workbench:staffClaim/\" + #.id}))"
+      }
+    },
+    {
+      "id": "approve",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.claims ?? [], ({id: #.id, title: #.title, person: #.personName, state: #.state, total: #.total, count: #.count, unfinished: #.gaps, reason: #.reason, paidAt: #.paidAt, link: \"workbench:staffClaim/\" + #.id}))"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.toPay ?? [], ({id: #.id, title: #.title, person: #.personName, state: #.state, total: #.total, count: #.count, unfinished: #.gaps, reason: #.reason, paidAt: #.paidAt, link: \"workbench:staffClaim/\" + #.id}))"
+      }
+    },
+    {
+      "id": "detail",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "d?.claim == nil ? nil : {claim: d.claim, expenses: map(d.expenses, fromPairs(filter(toPairs(#), #[0] != \"receipt\")))}"
+      }
+    },
+    {
+      "id": "cur",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "upper(string(d?.currency ?? \"usd\"))"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(d?.categories ?? [], !#.archived), ({id: #.id, name: #.name}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "currency",
+            "type": "string",
+            "description": "The currency of every amount"
+          },
+          {
+            "id": "claims",
+            "type": "json",
+            "description": "[{id, title, person, state (draft, sent, back, approved or paid), total, count, unfinished, reason, paidAt, link}], their own"
+          },
+          {
+            "id": "toApprove",
+            "type": "json",
+            "description": "The same, waiting for the caller"
+          },
+          {
+            "id": "toPay",
+            "type": "json",
+            "description": "The same, approved and not paid back yet"
+          },
+          {
+            "id": "claim",
+            "type": "json",
+            "description": "{claim, expenses} of the claim asked for"
+          },
+          {
+            "id": "kinds",
+            "type": "json",
+            "description": "[{id, name}], the kinds of expense"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "claim"
+      },
+      "to": {
+        "node": "oneP",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "oneP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "one",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kinds",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "data"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "data"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "data"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "data"
+      },
+      "to": {
+        "node": "detail",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "data"
+      },
+      "to": {
+        "node": "cur",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "data"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "cur",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "claims"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "toApprove"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "toPay"
+      }
+    },
+    {
+      "from": {
+        "node": "detail",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "kinds"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

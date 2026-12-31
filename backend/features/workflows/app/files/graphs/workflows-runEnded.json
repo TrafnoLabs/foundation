@@ -1,0 +1,853 @@
+{
+  "id": "workflows-runEnded",
+  "name": "See to a run that ended",
+  "description": "The job a run that ended leaves behind, as the app, keyed \u003crun\u003e-ended. When a step of another run waits for it and every run that step started has ended, settles that step with what they gave, or with the failure of the first that did not succeed (Answer a waiting step, workflows.execution.stepDone). When it failed or was cancelled, cancels the runs it was itself waiting for. When it failed and its workflow names another to run then (onFail), starts that one with what went wrong as its trigger data, at the id \u003crun\u003e-fail; a run started this way starts no other when it fails. Each of these is refused when done already, so running it again changes nothing.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:workflows",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "run",
+            "name": "run",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ex",
+      "type": "records.get",
+      "title": "The run",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "early",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(ex?.status ?? \"\") == \"running\""
+      }
+    },
+    {
+      "id": "earlyIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "earlyWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"its end is not there to read yet\""
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again in a moment",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "callerId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "ex?.awaited == true ? string(ex?.caller ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "caller",
+      "type": "records.get",
+      "title": "The run that waits",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "stepId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(ex?.callerStep ?? \"none\")"
+      }
+    },
+    {
+      "id": "runsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {callerStep: stepId}, limit: 200}"
+      }
+    },
+    {
+      "id": "runs",
+      "type": "records.query",
+      "title": "The runs its step started",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "heldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"execution\", op: \"in\", value: concat([\"none\"], map(runs ?? [], string(#._id)))}, {field: \"key\", op: \"eq\", value: \"result\"}]}, limit: 20000}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "What they gave",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfHold"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "workflows.answer",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "answerIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "settle",
+      "type": "live.sendCommand",
+      "title": "Settle the step that waited",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "workflows.execution.stepDone"
+      }
+    },
+    {
+      "id": "waitedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {caller: string(ex?.status ?? \"\") == \"succeeded\" ? \"none\" : run, status: \"running\"}, limit: 1000}"
+      }
+    },
+    {
+      "id": "waited",
+      "type": "records.query",
+      "title": "The runs it waited for itself",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "waitedList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(waited ?? [], #.awaited == true), string(#._id))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each run nothing waits for now",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "cancel",
+      "type": "live.sendCommand",
+      "title": "Cancel it",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "workflows.execution.cancel"
+      }
+    },
+    {
+      "id": "wfId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(ex?.workflow ?? \"none\")"
+      }
+    },
+    {
+      "id": "wf",
+      "type": "records.get",
+      "title": "Its workflow",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(ex?.status ?? \"\") == \"failed\" \u0026\u0026 !(string(ex?.mode ?? \"\") in [\"failure\", \"test\"]) \u0026\u0026 string(wf?.onFail ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "tellIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "failId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "run + \"-fail\""
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{workflow: string(wf?.onFail ?? \"\"), mode: \"failure\", caller: {run: run},\n trigger: {workflow: {id: string(wf?._id ?? \"\"), name: string(wf?.name ?? \"\")}, run: run, step: string(ex?.failedStep ?? \"\"), error: string(ex?.error ?? \"\"), startedAt: string(ex?.startedAt ?? \"\"), data: ex?.trigger ?? {}}}"
+      }
+    },
+    {
+      "id": "start",
+      "type": "live.sendCommand",
+      "title": "Run the one kept for a failure",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "workflows.execution.start"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool",
+            "description": "Whether it was seen to"
+          }
+        ]
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "ex",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "early",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "earlyIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "early",
+        "pin": "value"
+      },
+      "to": {
+        "node": "earlyIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "earlyIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "earlyWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "callerId",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "callerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "caller",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "stepId",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "stepId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runsQ",
+        "pin": "stepId"
+      }
+    },
+    {
+      "from": {
+        "node": "runsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "heldQ",
+        "pin": "runs"
+      }
+    },
+    {
+      "from": {
+        "node": "heldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "caller",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "stepId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "runs"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "earlyIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "answerIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "ready"
+      },
+      "to": {
+        "node": "answerIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "answerIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "callerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "settle"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "waitedQ",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "waitedQ",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "waitedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waited",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "waited",
+        "pin": "records"
+      },
+      "to": {
+        "node": "waitedList",
+        "pin": "waited"
+      }
+    },
+    {
+      "from": {
+        "node": "answerIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitedList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "wfId",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "wfId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wf",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "wf",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "wf"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "start",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "failId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ex",
+        "pin": "record"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "ex"
+      }
+    },
+    {
+      "from": {
+        "node": "wf",
+        "pin": "record"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "wf"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "done"
+      }
+    }
+  ]
+}

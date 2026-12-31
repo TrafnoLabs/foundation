@@ -62,3 +62,60 @@ func TestFieldsPeopleAddInALargeTable(t *testing.T) {
 		t.Errorf("the text 7 is of %s", got)
 	}
 }
+
+// TestAskedForAFieldThatWasRemoved: a saved view may go on asking for a
+// field people added after it was removed, or for a choice it no longer
+// offers. It then finds nothing and says why, rather than failing or
+// showing everybody, also through a group that follows it, and answers
+// again once the field is back (forge 57c).
+func TestAskedForAFieldThatWasRemoved(t *testing.T) {
+	for _, large := range []bool{false, true} {
+		t.Run(map[bool]string{false: "kv", true: "table"}[large], func(t *testing.T) {
+			f := setup(t)
+			f.withTables()
+			storage := ""
+			if large {
+				storage = "sql"
+			}
+			for id, e := range map[string]map[string]any{
+				"contact": {"name": "Contact", "own": map[string]any{}, "storage": map[string]any{"projection": storage}, "fields": []any{map[string]any{"id": "name", "name": "Name", "type": "text"}}},
+				"saved":   {"name": "Saved", "fields": []any{map[string]any{"id": "filter", "name": "Filter", "type": "json"}}},
+			} {
+				res := f.ok("entity.import", id, map[string]any{"entity": e})
+				f.wait("records.entity", "entity."+id, res.Seq)
+				f.publish(id, 1)
+			}
+			own := func(command string, a map[string]any) {
+				t.Helper()
+				res := f.ok("entity.own."+command, "contact", a)
+				f.wait("records.entityPublished", "entity.contact", res.Seq)
+			}
+			own("addField", map[string]any{"name": "Region", "type": "enum", "options": []any{map[string]any{"name": "North"}, map[string]any{"name": "South"}}})
+			f.ok("record.create", "1", map[string]any{"entity": "contact", "values": map[string]any{"name": "Ana", "own_region": "north"}})
+			f.ok("record.create", "2", map[string]any{"entity": "contact", "values": map[string]any{"name": "Bo"}})
+			ask := `{"field":"own_region","op":"in","value":["north"]}`
+			view := f.ok("record.create", "", map[string]any{"entity": "saved", "values": map[string]any{"filter": json.RawMessage(ask)}}).Target
+			f.settle()
+			check := func(what string, n int, problem bool) {
+				t.Helper()
+				for _, filter := range []string{ask, `{"not":{"not":` + ask + `}}`, `{"field":"_id","op":"in","among":{"entity":"contact","saved":{"entity":"saved","id":"` + view + `"}}}`} {
+					res, err := data.Find(args(), *f.deps, data.Query{Entity: "contact", Filter: filterOf(t, filter)})
+					if err != nil || len(res.Records) != n || (res.Plan.Problem != "") != problem {
+						t.Errorf("%s: %s finds %d, %q, %v", what, filter, len(res.Records), res.Plan.Problem, err)
+					}
+				}
+			}
+			check("asked", 1, false)
+			own("updateField", map[string]any{"field": "own_region", "options": []any{map[string]any{"name": "South"}}})
+			check("without the choice", 0, true)
+			own("removeField", map[string]any{"field": "own_region"})
+			check("without the field", 0, true)
+			own("restoreField", map[string]any{"field": "own_region"})
+			own("updateField", map[string]any{"field": "own_region", "options": []any{map[string]any{"id": "north", "name": "North"}, map[string]any{"name": "South"}}})
+			check("put back", 1, false)
+			if _, err := data.Find(args(), *f.deps, data.Query{Entity: "contact", Filter: filterOf(t, `{"field":"own_never","op":"eq","value":1}`)}); err == nil {
+				t.Error("a field that never was is no mistake")
+			}
+		})
+	}
+}
