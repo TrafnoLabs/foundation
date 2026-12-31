@@ -1,0 +1,179 @@
+{
+  "id": "qry-crm-duplicates",
+  "name": "duplicates",
+  "description": "Contacts or companies that are likely the same, live: groups of two or more, each with why, the oldest first in it. Contacts with one address (their other addresses too), or one name where neither their companies nor their addresses differ; companies with one domain, or one name without its legal form. Those archived or merged are left out. params {entity, id?}: with id only the group that record is in. Reads at most 10,000 of them, and says when there are more.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "duplicates",
+    "title": "Likely duplicates",
+    "description": "Contacts or companies that are likely the same: {groups: [{why, records}], more}. params {entity: crmContact or crmCompany, id? (only the group that one is in)}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "crmContact",
+            "crmCompany"
+          ],
+          "description": "Which of the two"
+        },
+        "id": {
+          "type": "string",
+          "description": "Only the group this record is in"
+        }
+      },
+      "required": [
+        "entity"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "entity",
+            "name": "entity",
+            "type": "string"
+          },
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity == \"crmCompany\" ? \"crmCompany\" : \"crmContact\", filter: {field: \"archived\", op: \"eq\", value: nil}, sort: [{field: \"_createdAt\"}], limit: 10000, fields: entity == \"crmCompany\" ? [\"name\", \"domain\", \"otherDomains\", \"website\", \"headquarters\", \"owner\"] : [\"name\", \"email\", \"otherEmails\", \"phone\", \"title\", \"company\", \"owner\"], expand: entity == \"crmCompany\" ? [] : [\"company\"]}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "title": "Everyone there",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let person = entity != \"crmCompany\"; let list = records ?? [];\nlet plain = map(list, { let r = #; let n = lower(trim(string(r.name ?? \"\")));\n  {r: r, name: person ? replace(n, \"  \", \" \") : trim(join(filter(split(replace(replace(replace(n, \",\", \" \"), \".\", \"\"), \"  \", \" \"), \" \"), !(# in [\"\", \"inc\", \"llc\", \"ltd\", \"limited\", \"corp\", \"corporation\", \"co\", \"company\", \"gmbh\", \"plc\", \"sa\", \"bv\"])), \" \")),\n   at: person ? lower(trim(string(r.email ?? \"\"))) : lower(trim(string(r.domain ?? \"\")))} });\nlet byAt = groupBy(filter(flatten(map(plain, { let p = #; map(uniq(concat([p.at], map((person ? p.r.otherEmails : p.r.otherDomains) ?? [], lower(string(#))))), ({at: #, r: p.r})) })), .at != \"\"), .at);\nlet same = map(filter(toPairs(byAt), len(#[1]) \u003e 1), ({key: #[0], why: person ? \"The same email address, \" + #[0] : \"The same domain, \" + #[0], records: map(#[1], .r)}));\nlet byName = groupBy(filter(plain, .name != \"\"), .name);\nlet named = filter(map(filter(toPairs(byName), len(#[1]) \u003e 1), { let g = #[1];\n  let f = g[0];\n  let rows = map(g, { let p = #; {p: p, i: #index} });\n  {key: #[0], why: \"The same name\", records: map(filter(rows, { let p = #.p; #.i == 0 || (f.at == \"\" || p.at == \"\" || f.at == p.at) \u0026\u0026 (!person || string(f.r.company ?? \"\") == \"\" || string(p.r.company ?? \"\") == \"\" || string(f.r.company) == string(p.r.company)) }), .p.r)} }), len(.records) \u003e 1);\nlet found = map(same, join(map(.records, string(#._id)), \" \"));\nlet groups = concat(same, filter(named, !(join(map(.records, string(#._id)), \" \") in found)));\nlet mine = string(id ?? \"\") == \"\" ? groups : filter(groups, any(.records, string(#._id) == string(id)));\n{groups: take(mine, 200), found: len(mine), more: len(list) \u003e= 10000}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "q",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "out",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "out",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "records"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

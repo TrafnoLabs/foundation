@@ -1,0 +1,578 @@
+{
+  "id": "crm-onCompanyMerged",
+  "name": "A company was merged",
+  "description": "When a company was merged into another (its mergedInto was set), moves deals, activities, groups, prospects, people and news to the one that was kept, as the app, with crm.merge.follow, which moves 90 records of a kind at a time, so it is sent as often as the kind with the most needs. Tried again when a record changed at that moment.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "record != nil \u0026\u0026 string(record.mergedInto ?? \"\") != \"\" \u0026\u0026 \"mergedInto\" in (old ?? {})"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Merged just now?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "rounds",
+      "type": "data.expression",
+      "title": "Once for every 90",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let most = max(concat([0], map([n0, n1, n2, n3, n4, n5], int(#?.n ?? 0)))); map(1..(1 + int(most / 90)), #)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\", into: string(record?.mergedInto ?? \"\")}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.merge.follow"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "q0",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"company\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a0",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q1",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"company\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a1",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmActivity",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q2",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"matchedCompany\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a2",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmProspect",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q3",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"mergedInto\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a3",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmCompany",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q4",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"company\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a4",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "crmContact",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q5",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"company\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a5",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "crmCompanyNews",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "go",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "a0",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n0"
+      }
+    },
+    {
+      "from": {
+        "node": "a1",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n1"
+      }
+    },
+    {
+      "from": {
+        "node": "a2",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n2"
+      }
+    },
+    {
+      "from": {
+        "node": "a3",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n3"
+      }
+    },
+    {
+      "from": {
+        "node": "a4",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n4"
+      }
+    },
+    {
+      "from": {
+        "node": "a5",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "n5"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rounds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q0",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a0",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q1",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a1",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q2",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a2",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q3",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a3",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q4",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a4",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q5",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a5",
+        "pin": "request"
+      }
+    }
+  ]
+}

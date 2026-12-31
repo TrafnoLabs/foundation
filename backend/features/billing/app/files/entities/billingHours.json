@@ -121,6 +121,12 @@
         "status",
         "date"
       ]
+    },
+    {
+      "id": "by_customer",
+      "fields": [
+        "customer"
+      ]
     }
   ],
   "access": {
@@ -128,7 +134,8 @@
       "billing.invoice.save",
       "billing.invoice.void",
       "billing.hours.leave",
-      "billing.hours.free"
+      "billing.hours.free",
+      "billing.merge.follow"
     ]
   }
 }

@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-deal-moveStage",
   "name": "crm.deal.moveStage",
-  "description": "Moves the target deal to a stage of its pipeline, placed between the deals after and before name (at the end of the column when neither is given), and logs the move as a note activity on the deal, all in one commit. The probability follows the new stage's default when it was the old stage's default (or empty); one set by hand is kept. Two people moving one deal at once both commit, in turn: the later move wins and both are logged.",
+  "description": "Moves the target deal to a stage of its pipeline, placed between the deals after and before name (at the end of the column when neither is given), and logs the move as a note activity on the deal, all in one commit. The probability follows the new stage's default when it was the old stage's default (or empty); one set by hand is kept. Two people moving one deal at once both commit, in turn: the later move wins and both are logged. A move to a lost stage can say why (reason, note), which the deal and the logged move keep; a deal that goes anywhere else loses them.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "deal.moveStage",
     "title": "Move a deal to a stage",
-    "description": "Moves the target deal to stage (a crmStage id of the deal's pipeline), between the deal after and the deal before (crmDeal ids in that stage; at the end of the column when neither is given), and logs the move as an activity on the deal in the same commit. The probability follows the stage's default unless it was changed by hand.",
+    "description": "Moves the target deal to stage (a crmStage id of the deal's pipeline), between the deal after and the deal before (crmDeal ids in that stage; at the end of the column when neither is given), and logs the move as an activity on the deal in the same commit. The probability follows the stage's default unless it was changed by hand. For a lost stage, reason (price, competitor, budget, timing, silent, fit, other) and note say why; a deal that leaves it loses both.",
     "args": {
       "type": "object",
       "properties": {
@@ -23,6 +23,23 @@
         "before": {
           "type": "string",
           "description": "The id of the deal it goes before; left out, it goes last"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "price",
+            "competitor",
+            "budget",
+            "timing",
+            "silent",
+            "fit",
+            "other"
+          ],
+          "description": "For a lost stage: why it was lost"
+        },
+        "note": {
+          "type": "string",
+          "description": "For a lost stage: more about why"
         }
       },
       "required": [
@@ -146,7 +163,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let lastOther = find(lastDeals ?? [], #._id != target);\nlet before = args.before ?? \"\";\nlet after = (args.after ?? \"\") != \"\" ? args.after : before == \"\" ? (lastOther?._id ?? \"\") : \"\";\nlet followed = deal?.probability == nil || (old != nil \u0026\u0026 deal.probability == old.probability);\nlet set = followed \u0026\u0026 stage?.probability != nil ? {stage: stageId, probability: stage.probability} : {stage: stageId};\n{problem: deal == nil ? \"there is no deal \" + target\n  : stage == nil ? \"there is no stage \" + stageId\n  : string(stage.pipeline) != string(deal.pipeline ?? \"\") ? \"the stage \" + stage.name + \" is not in the deal's pipeline\"\n  : after == target || before == target ? \"a deal cannot go beside itself\" : \"\",\n after: after, before: before, set: set,\n activity: {type: \"note\", subject: \"Moved \" + string(deal?.name ?? \"\") + \" from \" + string(old?.name ?? \"no stage\") + \" to \" + string(stage?.name ?? \"\"),\n   done: true, at: clock, deal: target, company: deal?.company, owner: user == \"\" ? nil : user}}",
+        "expr": "let lastOther = find(lastDeals ?? [], #._id != target);\nlet before = args.before ?? \"\";\nlet after = (args.after ?? \"\") != \"\" ? args.after : before == \"\" ? (lastOther?._id ?? \"\") : \"\";\nlet followed = deal?.probability == nil || (old != nil \u0026\u0026 deal.probability == old.probability);\nlet names = {price: \"Too expensive\", competitor: \"Chose somebody else\", budget: \"No budget\", timing: \"Not now\", silent: \"Stopped answering\", fit: \"Not a fit\", other: \"Another reason\"}; let lost = string(stage?.category ?? \"\") == \"lost\"; let reason = string(args.reason ?? \"\"); let note = trim(string(args.note ?? \"\"));\nlet why = lost ? (reason != \"\" || note != \"\" ? [[\"lostReason\", reason == \"\" ? deal?.lostReason : reason], [\"lostNote\", note == \"\" ? deal?.lostNote : note]] : []) : deal?.lostReason != nil || deal?.lostNote != nil ? [[\"lostReason\", nil], [\"lostNote\", nil]] : [];\nlet set = fromPairs(concat([[\"stage\", stageId]], followed \u0026\u0026 stage?.probability != nil ? [[\"probability\", stage.probability]] : [], why));\nlet said = join(filter([reason == \"\" ? \"\" : string(names[reason] ?? \"\"), note], # != \"\"), \": \");\n{problem: deal == nil ? \"there is no deal \" + target\n  : stage == nil ? \"there is no stage \" + stageId\n  : string(stage.pipeline) != string(deal.pipeline ?? \"\") ? \"the stage \" + stage.name + \" is not in the deal's pipeline\"\n  : !lost \u0026\u0026 (reason != \"\" || note != \"\") ? \"only a lost deal has a reason: \" + stage.name + \" is not a lost stage\"\n   : reason != \"\" \u0026\u0026 !(reason in names) ? \"there is no reason \" + reason + \": use \" + join(keys(names), \", \")\n   : after == target || before == target ? \"a deal cannot go beside itself\" : \"\",\n after: after, before: before, set: set,\n activity: {type: \"note\", subject: \"Moved \" + string(deal?.name ?? \"\") + \" from \" + string(old?.name ?? \"no stage\") + \" to \" + string(stage?.name ?? \"\"),\n   body: said == \"\" ? nil : said, done: true, at: clock, deal: target, company: deal?.company, owner: user == \"\" ? nil : user}}",
         "type": "json"
       }
     },
