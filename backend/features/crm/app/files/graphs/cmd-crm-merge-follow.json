@@ -355,7 +355,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"app\" ? \"only the app itself follows a merge\" : string(args.into) == target ? \"a record is not merged into itself\" : \"\",\n l0: map(r0 ?? [], { let r = #; ({id: r._id, set: {contacts: uniq(map(r.contacts ?? [], # == target ? args.into : #))}}) }),\n l1: map(r1 ?? [], ({id: #._id, set: {contact: args.into}})),\n l2: map(r2 ?? [], ({id: #._id, set: {matchedContact: args.into}})),\n l3: map(r3 ?? [], ({id: #._id, set: {mergedInto: args.into}})),\n l4: map(r4 ?? [], ({id: #._id, delete: true})),\n l5: map(r5 ?? [], ({id: #._id, set: {company: args.into}})),\n l6: map(r6 ?? [], ({id: #._id, set: {company: args.into}})),\n l7: map(r7 ?? [], ({id: #._id, set: {matchedCompany: args.into}})),\n l8: map(r8 ?? [], ({id: #._id, set: {mergedInto: args.into}})),\n l9: map(r9 ?? [], ({id: #._id, set: {company: args.into}})),\n l10: map(r10 ?? [], ({id: #._id, set: {company: args.into}})),\n l11: map(r11 ?? [], ({id: #._id, set: args.entity == \"crmContact\" ? {contact: args.into} : {company: args.into}})),\n places: map(filter(r4 ?? [], { let g = string(#.group); none(here ?? [], string(#.group) == g) }), ({id: string(#.group) + \"-\" + args.into, values: {group: #.group, contact: args.into, addedBy: #.addedBy, at: #.at, ref: #.ref, owner: #.owner, shared: #.shared ?? false}}))}"
+        "expr": "{problem: kind != \"app\" ? \"only the app itself follows a merge\" : string(args.into) == target ? \"a record is not merged into itself\" : \"\",\n l0: map(r0 ?? [], { let r = #; ({id: r._id, set: {contacts: uniq(map(r.contacts ?? [], # == target ? args.into : #))}}) }),\n l1: map(r1 ?? [], ({id: #._id, set: {contact: args.into}})),\n l2: map(r2 ?? [], ({id: #._id, set: {matchedContact: args.into}})),\n l3: map(r3 ?? [], ({id: #._id, set: {mergedInto: args.into}})),\n l4: map(r4 ?? [], ({id: #._id, delete: true})),\n l5: map(r5 ?? [], ({id: #._id, set: {company: args.into}})),\n l6: map(r6 ?? [], ({id: #._id, set: {company: args.into}})),\n l7: map(r7 ?? [], ({id: #._id, set: {matchedCompany: args.into}})),\n l8: map(r8 ?? [], ({id: #._id, set: {mergedInto: args.into}})),\n l9: map(r9 ?? [], ({id: #._id, set: {company: args.into}})),\n l10: map(r10 ?? [], ({id: #._id, set: {company: args.into}})),\n l11: map(r11 ?? [], ({id: #._id, set: args.entity == \"crmContact\" ? {contact: args.into} : {company: args.into}})),\n l12: args.entity == \"crmContact\" ? map(r12 ?? [], ({id: #._id, set: {contact: args.into}})) : [],\n places: map(filter(r4 ?? [], { let g = string(#.group); none(here ?? [], string(#.group) == g) }), ({id: string(#.group) + \"-\" + args.into, values: {group: #.group, contact: args.into, addedBy: #.addedBy, at: #.at, ref: #.ref, owner: #.owner, shared: #.shared ?? false}}))}"
       }
     },
     {
@@ -732,6 +732,54 @@
       },
       "config": {
         "entity": "crmCall"
+      }
+    },
+    {
+      "id": "q12",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: target}, limit: 50}"
+      }
+    },
+    {
+      "id": "r12",
+      "type": "records.query",
+      "title": "Their numbers not to call",
+      "position": {
+        "x": 680,
+        "y": 2600
+      },
+      "config": {
+        "entity": "crmNoCall"
+      }
+    },
+    {
+      "id": "w13list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l12 ?? []"
+      }
+    },
+    {
+      "id": "w13",
+      "type": "records.writeMany",
+      "title": "Their numbers not to call (crmNoCall)",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmNoCall"
       }
     }
   ],
@@ -1723,6 +1771,66 @@
       },
       "to": {
         "node": "w12",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q12",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q12",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r12",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "r12",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r12"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w13list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w12",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w13",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w13list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w13",
         "pin": "writes"
       }
     }

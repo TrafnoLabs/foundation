@@ -267,3 +267,13 @@ The CRM's own records of the calls its people make through `voice.calls@1` ([Voi
 **Deleting.** `crm.call.delete` (the caller's own, any for a manager, never while it goes on) takes the activity too, and `crm-forgetRecording` deletes the recording at the carrier. Deleting a contact deletes the calls with them, since a recording is their voice; deleting a company or deal only lets go of it. A merged contact's or company's calls follow the merge.
 
 Forge's `TestCalls`, `TestCallsLookedAt` and `TestCallBar` test these.
+
+### Whom not to call (forge 63d-1)
+
+`crm.call.start` refuses a call, saying why, in three cases, whichever page asks. There is no way past it.
+
+- **A contact who asked not to be called**: `crmContact.noCalls` (since when) and `noCallsWhy`, set and lifted by `crm.contact.noCalls {on, why?}` (whoever may change the contact). Marking also lists their number, unless it has an extension, which is a switchboard's; lifting takes that number off again. Merging keeps either's mark. The result `noCalls` (*Asked not to be called*) of `crm.call.save` marks the contact, if the caller may change them, and lists the number.
+- **A number on the business's list**: `crmNoCall`, its id the number's digits: `number`, `shown`, `why`, `contact`, `at`. `crm.noCalls.add {numbers, why?}` (every sales rep) reads up to 500 from pasted text; adding one again changes its reason. `crm.noCalls.remove` is a Sales manager's. An entry follows its contact's merge, and stays when the contact is deleted. The national do-not-call register is not read.
+- **Outside the calling hours**: `crmCallSettings.hoursFrom` (08:00), `hoursTo` (21:00; `24:00` is midnight), `callDays` (`every`, `notSunday`, `weekdays`), by the clock where the number is ([Voice.md](Voice.md)). An area in several time zones must be inside the hours in each. A number that does not say goes by the settings' `zone`, else the caller's, which `fn-crm-startCall` passes as `zone`.
+
+A test that starts calls sets the hours to `00:00` and `24:00`, or it depends on the time of day. Forge's `TestWhomNotToCall` tests this.

@@ -185,6 +185,10 @@
         {
           "id": "wrongNumber",
           "name": "Wrong number"
+        },
+        {
+          "id": "noCalls",
+          "name": "Asked not to be called"
         }
       ]
     },
