@@ -1,0 +1,350 @@
+{
+  "id": "qry-support-ticketTasks",
+  "name": "ticketTasks",
+  "description": "The tasks a ticket is linked to, and those of the tickets merged into it: params {ticket}; gives {may, tickets, tasks: [{task, title, done}]}, may saying whether the caller may link one and tickets the ids the tasks may name",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "query": "ticketTasks",
+    "title": "A ticket's tasks",
+    "description": "The tasks a ticket is linked to and those of the tickets merged into it, live: {may, tickets, tasks: [{task, title, done}]}",
+    "params": {
+      "type": "object",
+      "required": [
+        "ticket"
+      ],
+      "properties": {
+        "ticket": {
+          "type": "string",
+          "description": "The ticket's id"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ticket",
+            "name": "ticket",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "root",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(ticket ?? \"\") == \"\" ? \"none\" : string(ticket)"
+      }
+    },
+    {
+      "id": "t",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "supLead"
+      }
+    },
+    {
+      "id": "agent",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "supAgent"
+      }
+    },
+    {
+      "id": "mergedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {mergedInto: root}, limit: 100}"
+      }
+    },
+    {
+      "id": "merged",
+      "type": "records.query",
+      "title": "Merged into it",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "linksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"ticket\", op: \"in\", value: concat([root], map(merged ?? [], string(#._id)))}, limit: 400}"
+      }
+    },
+    {
+      "id": "links",
+      "type": "records.query",
+      "title": "Their tasks",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ls = sortBy(links ?? [], string(#.at ?? \"\"));\n{may: (lead || agent) \u0026\u0026 t != nil \u0026\u0026 t.status != \"closed\", tickets: concat([root], map(merged ?? [], string(#._id))),\n tasks: map(uniq(map(ls, string(#.task))), (let id = #; let l = find(ls, string(#.task) == id); {task: id, title: string(l.title ?? \"\"), done: l.done ?? false}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "ticket"
+      },
+      "to": {
+        "node": "root",
+        "pin": "ticket"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "t",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "agent",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mergedQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "mergedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "merged",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "merged",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "merged"
+      }
+    },
+    {
+      "from": {
+        "node": "linksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "lead",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "lead"
+      }
+    },
+    {
+      "from": {
+        "node": "agent",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "root",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "root"
+      }
+    },
+    {
+      "from": {
+        "node": "merged",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "merged"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

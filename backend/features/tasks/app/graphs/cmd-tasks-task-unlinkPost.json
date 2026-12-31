@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-unlinkPost",
   "name": "tasks.task.unlinkPost",
-  "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
+  "description": "Takes a Nexus post or a support ticket (args.link) off the target task, and the task's source with it when that was its source. A person who may change the task does it for tickets; the Tasks app only for posts, for such a person.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.unlinkPost",
     "title": "Unlink a post from a task",
-    "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
+    "description": "Takes a Nexus post or a support ticket (args.link) off the target task, and the task's source with it when that was its source. A person who may change the task does it for tickets; the Tasks app only for posts, for such a person.",
     "args": {
       "type": "object",
       "properties": {
@@ -60,7 +60,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let next = filter(state?.posts ?? [], string(#.link) != string(args.link));\nlet was = string(state?.sourceLink ?? \"\") == string(args.link);\n{problem: kind != \"app\" ? \"only the Tasks app unlinks posts\" : \"\",\n set: state == nil || (len(next) == len(state.posts ?? []) \u0026\u0026 !was) ? [] : [{id: target, values: was ? {posts: next, reports: len(next), source: nil, sourceLink: nil} : {posts: next, reports: len(next)}}]}"
+        "expr": "let next = filter(state?.posts ?? [], string(#.link) != string(args.link));\nlet was = string(state?.sourceLink ?? \"\") == string(args.link);\n{problem: kind != \"app\" && !(kind == \"user\" && (string(args.link ?? \"\") startsWith \"workbench:supTicket/\")) ? \"only the Tasks app unlinks posts; a person unlinks tickets\" : \"\",\n set: state == nil || (len(next) == len(state.posts ?? []) && !was) ? [] : [{id: target, values: was ? {posts: next, reports: len(next), source: nil, sourceLink: nil} : {posts: next, reports: len(next)}}]}"
       }
     },
     {

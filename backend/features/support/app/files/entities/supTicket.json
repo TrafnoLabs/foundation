@@ -353,7 +353,8 @@
       "support.ticket.unmerge",
       "support.ticket.spam",
       "support.ticket.delete",
-      "support.ticket.forget"
+      "support.ticket.forget",
+      "support.ticket.taskState"
     ],
     "intake": {
       "fields": [
