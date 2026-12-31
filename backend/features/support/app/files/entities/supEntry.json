@@ -118,6 +118,12 @@
       "name": "Asked by",
       "type": "user",
       "description": "The member who asked, on the entries of a ticket from inside: they read its messages and replies, never its notes and history"
+    },
+    {
+      "id": "visit",
+      "name": "Visit",
+      "type": "text",
+      "description": "For what a visitor wrote in a website chat: whose browser it came from, as on the ticket"
     }
   ],
   "indexes": [

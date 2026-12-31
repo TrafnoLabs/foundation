@@ -36,6 +36,10 @@ import (
 // images, never a type a browser would run (HTML, SVG, scripts).
 var Accepted = []string{"application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain", "text/csv", ".docx", ".xlsx", ".pptx"}
 
+// Takes tells whether a file named name whose content is of type t is one of
+// Accepted, for other pages a stranger sends a file to (forge 60j-3).
+func Takes(name, t string) bool { return accepts(forms.Field{}, name, t) }
+
 // accepts tells whether a field takes a file of type t named name.
 func accepts(f forms.Field, name, t string) bool {
 	list := Accepted
