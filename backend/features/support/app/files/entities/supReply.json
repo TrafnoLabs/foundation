@@ -1,0 +1,105 @@
+{
+  "id": "supReply",
+  "name": "Saved reply",
+  "owner": "app:support",
+  "description": "A reply kept to be used again: its text, with fields such as {{firstName}} that are filled from the ticket, and what sending it changes on the ticket. Shared by the whole desk, or one person's own.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called in the list, such as Refund is on its way",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "body",
+      "name": "Text",
+      "type": "longText",
+      "description": "The reply in Markdown, with {{firstName}}, {{name}}, {{subject}} and {{number}} filled in when it is used",
+      "searchable": true
+    },
+    {
+      "id": "status",
+      "name": "The ticket is then",
+      "type": "enum",
+      "description": "What the ticket is once it is sent; empty for what the button says",
+      "options": [
+        {
+          "id": "open",
+          "name": "Open"
+        },
+        {
+          "id": "pending",
+          "name": "Waiting on customer"
+        },
+        {
+          "id": "hold",
+          "name": "On hold"
+        },
+        {
+          "id": "solved",
+          "name": "Solved"
+        }
+      ]
+    },
+    {
+      "id": "priority",
+      "name": "Priority",
+      "type": "enum",
+      "description": "The priority it sets; empty to leave it",
+      "options": [
+        {
+          "id": "low",
+          "name": "Low"
+        },
+        {
+          "id": "normal",
+          "name": "Normal"
+        },
+        {
+          "id": "high",
+          "name": "High"
+        },
+        {
+          "id": "urgent",
+          "name": "Urgent"
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "type": "relation",
+      "description": "The support team the ticket goes to; empty to leave it",
+      "relation": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "tags",
+      "name": "Tags to add",
+      "type": "tags",
+      "description": "Added to those the ticket has"
+    },
+    {
+      "id": "owner",
+      "name": "Only for",
+      "type": "user",
+      "description": "The person whose own it is; empty when the whole desk uses it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOwner",
+      "fields": [
+        "owner",
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "read": "string(record.owner ?? '') in ['', principal.user]"
+  }
+}
