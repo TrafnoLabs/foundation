@@ -88,5 +88,6 @@ Built 2026-12-31. **`supReply`** (*Saved reply*) keeps an answer to use again: `
 
 - **Who reads one**: the type's own rule is *shared, or mine*, which holds for an administrator and a model too.
 - **Who changes one**: a support lead the shared ones; every member those of their own, by the role `supOwnReplies` (`members: true`). It is a role of its own because a role's row rule counts for all its actions, and an agent only reads the shared ones.
+- **When a person deletes their account**, their own replies go with them; the desk's stay.
 - An app that offers one fills the fields with *Fill fields* (`text.fillFields`), shows the text to who sends it, and then sends what they made of it with `support.ticket.reply` and the rest with `support.ticket.update`.
 - Test: Forge's `starter/crm` `TestSupportSavedReplies`.
