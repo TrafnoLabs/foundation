@@ -1,0 +1,479 @@
+{
+  "id": "fn-crm-toVoicemail",
+  "name": "To the voicemail",
+  "description": "Sends somebody who is calling and waits to the voicemail now, where they may leave a message. For a call to the person's own number, or to the shared one. Only for a person's own page.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The call's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getCall",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "c == nil || string(c.direction ?? \"\") != \"in\" ? \"there is no such call\" : string(c.state) != \"ringing\" ? \"nobody is waiting on that call any more\" : not (string(c.rang ?? \"\") in [\"\", me]) ? \"this call is for somebody else's number\" : \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "title": "Why not",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "cc",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.carrierCall ?? \"\")"
+      }
+    },
+    {
+      "id": "words",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.greeting ?? \"\")"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "Send a call to the voicemail",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "call.voicemail",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id, as call.start gave it"
+          },
+          {
+            "id": "greeting",
+            "name": "Greeting",
+            "type": "string",
+            "optional": true,
+            "description": "What they hear first; a plain one when left out"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "state",
+            "name": "State",
+            "type": "string",
+            "description": "ringing, answered, voicemail or ended"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "call": "c-2",
+          "incoming": true,
+          "state": "voicemail",
+          "from": "+15125550123",
+          "to": "+15125550100",
+          "startedAt": "2026-12-31T15:00:00Z",
+          "seconds": 0,
+          "held": false,
+          "recorded": false
+        }
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Sent",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ok",
+            "type": "bool",
+            "description": "Whether it was sent there"
+          }
+        ]
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The phone carrier refused it: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "The carrier refused",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "getCall",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cc",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "words",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "cc",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "words",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "greeting"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "error"
+      }
+    }
+  ]
+}

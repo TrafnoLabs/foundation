@@ -76,7 +76,9 @@ func TestMetadata(t *testing.T) {
 
 func TestContractSuite(t *testing.T) {
 	files := recordsfiles.New(natsd.StartTest(t).JS())
-	sess := open(t, voicetest.New(), files, `{}`)
+	s, later := voicetest.New(), time.Duration(0)
+	s.Now = func() time.Time { return time.Now().Add(later) }
+	sess := open(t, s, files, `{}`)
 	control := caller(sess, voicetest.ControlRef)
 	far := func(op string) func(string) error {
 		return func(id string) error { _, err := control(op, map[string]any{"call": id}); return err }
@@ -97,6 +99,14 @@ func TestContractSuite(t *testing.T) {
 			}
 			return "", nil
 		},
+		Calls: func(from string) (string, error) {
+			if _, err := control("incoming", map[string]any{"from": from, "withheld": from == ""}); err != nil {
+				return "", err
+			}
+			return read(t, control).Calls[0].Call.ID, nil
+		},
+		WaitOver: func(string) error { later += voice.DefaultRing * time.Second; return nil },
+		Message:  far("message"),
 	})
 }
 

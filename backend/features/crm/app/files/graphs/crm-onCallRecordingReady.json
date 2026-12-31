@@ -52,6 +52,12 @@
             "name": "Seconds",
             "type": "number",
             "description": "How long it plays"
+          },
+          {
+            "id": "voicemail",
+            "name": "Voicemail",
+            "type": "bool",
+            "description": "Whether it is a message somebody left"
           }
         ]
       }
@@ -65,7 +71,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : \"none\""
+        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : string(key ?? \"\") matches \"^in-[A-Za-z0-9_-]+$\" ? string(key) : \"none\""
       }
     },
     {
@@ -110,7 +116,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{event: \"recordingReady\", call: call, at: at, recording: recording, seconds: int(seconds ?? 0)}"
+        "expr": "{event: \"recordingReady\", call: call, at: at, recording: recording, seconds: int(seconds ?? 0), voicemail: v ?? false}"
       }
     },
     {
@@ -529,6 +535,16 @@
       "to": {
         "node": "fetch",
         "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "voicemail"
+      },
+      "to": {
+        "node": "args",
+        "pin": "v"
       }
     }
   ]

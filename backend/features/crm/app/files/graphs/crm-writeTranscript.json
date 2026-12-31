@@ -112,7 +112,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = string(r?.who ?? \"\"); [{id: \"caller\", about: \"the business's own person, who made the call\"}, {id: \"contact\", about: \"whom they called\" + (n == \"\" ? \"\" : \": \" + n[:min(len(n), 200)])}, {id: \"other\", about: \"anybody else, an automatic announcement or a voicemail greeting\"}]"
+        "expr": "let n = string(r?.who ?? \"\"); [{id: \"caller\", about: \"the business's own person, who made or answered the call\"}, {id: \"contact\", about: \"whom they talked with, or who left the message\" + (n == \"\" ? \"\" : \": \" + n[:min(len(n), 200)])}, {id: \"other\", about: \"anybody else, an automatic announcement or a voicemail greeting\"}]"
       }
     },
     {

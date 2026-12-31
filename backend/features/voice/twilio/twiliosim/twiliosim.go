@@ -26,7 +26,7 @@ const (
 )
 
 type twiml struct {
-	Say  string `xml:"Say"`
+	Says []string `xml:"Say"`
 	Play *struct {
 		Digits string `xml:"digits,attr"`
 	} `xml:"Play"`
@@ -36,7 +36,20 @@ type twiml struct {
 		End        string `xml:"endConferenceOnExit,attr"`
 		Record     string `xml:"record,attr"`
 		Recordings string `xml:"recordingStatusCallback,attr"`
+		Status     string `xml:"statusCallback,attr"`
+		On         string `xml:"statusCallbackEvent,attr"`
 	} `xml:"Dial>Conference"`
+	Record *struct {
+		Action string `xml:"action,attr"`
+		Ready  string `xml:"recordingStatusCallback,attr"`
+	} `xml:"Record"`
+}
+
+func (d twiml) say() string {
+	if len(d.Says) == 0 {
+		return ""
+	}
+	return d.Says[0]
 }
 
 // Leg is one call of the account.
@@ -49,6 +62,14 @@ type Leg struct {
 	events                []string
 	do                    twiml
 	joined, held          bool
+	message               bool // it is recording one
+}
+
+// number is a number of the account, with what answers it.
+type number struct {
+	sid, number, name                      string
+	voice                                  bool
+	VoiceURL, Status, Application, TrunkID string
 }
 
 type room struct {
@@ -74,10 +95,14 @@ type Server struct {
 	rooms      []*room
 	keys       map[string]string // sid → name
 	recordings map[string]int    // sid → seconds
+	numbers    []*number
 	queue      []Post
 	// Hook gets each callback, in order, outside the server's lock; tests
 	// set it before calling.
 	Hook func(Post)
+	// Ask gets each callback whose answer Twilio acts on, and gives that
+	// answer: somebody calls, or has left a message.
+	Ask func(Post) string
 	// NoBrowser has a person's browser not pick up.
 	NoBrowser bool
 	// LoseReply drops the answer to the next call made, which is made all
@@ -88,7 +113,12 @@ type Server struct {
 }
 
 // New is an empty account.
-func New() *Server { return &Server{keys: map[string]string{}, recordings: map[string]int{}} }
+func New() *Server {
+	return &Server{keys: map[string]string{}, recordings: map[string]int{}, numbers: []*number{
+		{sid: "PN1", number: Number, name: "Austin office", voice: true, VoiceURL: "https://demo.twilio.com/welcome/voice/"},
+		{sid: "PN2", number: Fax, name: "Texts only"},
+	}}
+}
 
 func (s *Server) now() time.Time {
 	if s.Now != nil {
@@ -161,11 +191,15 @@ func (s *Server) room(name string) *room {
 
 // run does a call's TwiML: it hears, then joins.
 func (s *Server) run(l *Leg) {
-	if l.do.Say != "" && l.Heard == "" {
-		l.Heard = l.do.Say
+	if say := l.do.say(); say != "" {
+		l.Heard = say
 	}
 	if l.do.Play != nil {
 		l.Digits += l.do.Play.Digits
+	}
+	if l.do.Room.Name == "" {
+		l.joined, l.message = false, l.do.Record != nil
+		return
 	}
 	r := s.room(l.do.Room.Name)
 	if r == nil {
@@ -193,10 +227,19 @@ func (s *Server) end(l *Leg, status string) {
 		return
 	}
 	s.set(l, status)
+	s.leave(l)
+}
+
+// leave has a call leave its conference, which ends when nobody is left.
+func (s *Server) leave(l *Leg) {
 	r := s.room(l.do.Room.Name)
 	if r == nil || !l.joined {
 		return
 	}
+	if l.do.Room.On == "leave" {
+		s.tell(l.do.Room.Status, url.Values{"CallSid": {l.SID}, "ConferenceSid": {r.sid}, "StatusCallbackEvent": {"participant-leave"}})
+	}
+	l.joined = false
 	left := 0
 	for _, o := range s.legs {
 		if o != l && o.joined && !o.over() && o.do.Room.Name == r.name {
@@ -353,10 +396,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(200, map[string]any{"sid": Account, "status": "active"})
 		return
 	case "IncomingPhoneNumbers":
-		reply(200, map[string]any{"incoming_phone_numbers": []any{
-			map[string]any{"phone_number": Number, "friendly_name": "Austin office", "capabilities": map[string]bool{"voice": true}},
-			map[string]any{"phone_number": Fax, "friendly_name": "Texts only", "capabilities": map[string]bool{"voice": false}},
-		}})
+		list := []any{}
+		for _, n := range s.numbers {
+			if len(parts) == 2 && n.sid == parts[1] && r.Method == http.MethodPost {
+				for k, at := range map[string]*string{"VoiceUrl": &n.VoiceURL, "StatusCallback": &n.Status, "VoiceApplicationSid": &n.Application, "TrunkSid": &n.TrunkID} {
+					if v, given := r.Form[k]; given {
+						*at = v[0]
+					}
+				}
+				reply(200, map[string]any{"sid": n.sid})
+				return
+			}
+			list = append(list, map[string]any{"sid": n.sid, "phone_number": n.number, "friendly_name": n.name, "voice_url": n.VoiceURL, "voice_application_sid": n.Application, "trunk_sid": n.TrunkID, "capabilities": map[string]bool{"voice": n.voice}})
+		}
+		reply(200, map[string]any{"incoming_phone_numbers": list})
 		return
 	case "Keys":
 		s.serveKeys(r, parts, reply, refuse)
@@ -462,13 +515,13 @@ func (s *Server) serveRooms(r *http.Request, parts []string, reply func(int, any
 func (s *Server) serveCalls(w http.ResponseWriter, r *http.Request, parts []string, reply func(int, any), refuse func(int, int, string)) {
 	read := func(l *Leg) bool {
 		l.do = twiml{}
-		return xml.Unmarshal([]byte(r.Form.Get("Twiml")), &l.do) == nil && l.do.Room.Name != ""
+		return xml.Unmarshal([]byte(r.Form.Get("Twiml")), &l.do) == nil && (l.do.Room.Name != "" || l.do.Record != nil)
 	}
 	if len(parts) == 1 {
 		if r.Method == http.MethodGet {
 			list := []any{}
 			for i := len(s.legs) - 1; i >= 0; i-- {
-				if l := s.legs[i]; l.To == r.Form.Get("To") && l.From == r.Form.Get("From") {
+				if l := s.legs[i]; (r.Form.Get("To") == "" || l.To == r.Form.Get("To")) && l.From == r.Form.Get("From") {
 					list = append(list, l.json())
 				}
 			}
@@ -476,7 +529,7 @@ func (s *Server) serveCalls(w http.ResponseWriter, r *http.Request, parts []stri
 			return
 		}
 		l := &Leg{SID: s.id("CA"), From: r.Form.Get("From"), To: r.Form.Get("To"), Status: "queued", created: s.now(), callback: r.Form.Get("StatusCallback"), events: r.Form["StatusCallbackEvent"]}
-		if l.From != Number {
+		if l.From != Number && (!strings.HasPrefix(l.From, "client:") || !strings.HasPrefix(l.To, "client:")) {
 			refuse(400, 21210, "The source phone number provided, "+l.From+", is not yet verified for your account.")
 			return
 		}
@@ -523,7 +576,13 @@ func (s *Server) serveCalls(w http.ResponseWriter, r *http.Request, parts []stri
 		case st == "completed":
 			s.end(l, "completed")
 		case r.Form.Get("Twiml") != "":
-			if l.Status != "in-progress" || !read(l) {
+			if l.Status != "in-progress" {
+				refuse(400, 21220, "Call is not in-progress. Cannot redirect.")
+				return
+			}
+			s.leave(l)
+			l.joined = false
+			if !read(l) {
 				refuse(400, 21220, "Call is not in-progress. Cannot redirect.")
 				return
 			}
@@ -532,3 +591,76 @@ func (s *Server) serveCalls(w http.ResponseWriter, r *http.Request, parts []stri
 	}
 	reply(200, l.json())
 }
+
+// Calls has somebody call the account's number, "" for one who withholds
+// theirs, and gives the call's sid. What the number's address answers is
+// done as Twilio would: they hear the welcome and wait.
+func (s *Server) Calls(from string) (string, error) {
+	s.mu.Lock()
+	n := s.numbers[0]
+	if n.VoiceURL == "" || strings.HasPrefix(n.VoiceURL, "https://demo.") {
+		s.mu.Unlock()
+		return "", fmt.Errorf("nothing answers %s", n.number)
+	}
+	if from == "" {
+		from = "+266696687"
+	}
+	l := &Leg{SID: s.id("CA"), From: from, To: n.number, Status: "ringing", created: s.now(), callback: n.Status, events: []string{"completed"}}
+	s.legs = append(s.legs, l)
+	form := url.Values{"CallSid": {l.SID}, "CallStatus": {"ringing"}, "Direction": {"inbound"}, "From": {l.From}, "To": {l.To}}
+	p, ask := Post{URL: n.VoiceURL, Form: form, Signature: twilio.Sign(Token, n.VoiceURL, form)}, s.Ask
+	s.mu.Unlock()
+	body := ask(p)
+	defer s.flush()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := xml.Unmarshal([]byte(body), &l.do); err != nil {
+		return "", fmt.Errorf("the number answered %q: %w", body, err)
+	}
+	s.set(l, "in-progress")
+	s.run(l)
+	return l.SID, nil
+}
+
+// WaitOver has the time to wait of a call that came in run out: the caller
+// goes on to the voicemail.
+func (s *Server) WaitOver(sid string) {
+	defer s.flush()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.leg(sid); l != nil && l.joined {
+		s.leave(l)
+		l.joined, l.message, l.Heard = false, l.do.Record != nil, l.do.Says[len(l.do.Says)-1]
+	}
+}
+
+// Message has the caller at the voicemail leave one of some seconds, which
+// ends the call.
+func (s *Server) Message(sid string, seconds int) error {
+	s.mu.Lock()
+	l := s.leg(sid)
+	if l == nil || l.over() || !l.message {
+		s.mu.Unlock()
+		return fmt.Errorf("no call %s at the voicemail", sid)
+	}
+	rec := s.id("RE")
+	s.recordings[rec] = seconds
+	s.tell(l.do.Record.Ready, url.Values{"CallSid": {l.SID}, "RecordingSid": {rec}, "RecordingStatus": {"completed"}, "RecordingDuration": {fmt.Sprint(seconds)}})
+	form := url.Values{"CallSid": {l.SID}, "CallStatus": {"in-progress"}, "RecordingSid": {rec}}
+	p, ask := Post{URL: l.do.Record.Action, Form: form, Signature: twilio.Sign(Token, l.do.Record.Action, form)}, s.Ask
+	s.mu.Unlock()
+	defer s.flush()
+	if body := ask(p); body != "<Response><Hangup/></Response>" {
+		return fmt.Errorf("after the message: %q", body)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.end(l, "completed")
+	return nil
+}
+
+// Answered sets what answers the account's number now, as if set up by
+// hand, and Answers tells it.
+func (s *Server) Answered(addr string) { s.mu.Lock(); s.numbers[0].VoiceURL = addr; s.mu.Unlock() }
+
+func (s *Server) Answers() string { s.mu.Lock(); defer s.mu.Unlock(); return s.numbers[0].VoiceURL }

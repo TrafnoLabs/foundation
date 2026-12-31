@@ -61,10 +61,30 @@ The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/w
 - **Tokens** last an hour and let a browser take calls, never make one.
 - **The browser's half** (`twilioPhone.ts`) loads `@twilio/voice-sdk` when a window joins, signs in, picks up the one call and gives Twilio a copy of the microphone. `tones.ts` plays the ringing, since the line is silent until somebody answers.
 
+### Calls that come in (forge 63c-6a)
+
+A number takes calls only once `number.receive` says so, since it changes the business's own account.
+
+| Operation | What it does |
+|---|---|
+| `number.receive {number, on, replace?, welcome?, greeting?, ring?}` | Has this connection answer the number's calls, or stop. One answered elsewhere is a `conflict` without `replace`. Said again, it changes the words and the seconds to wait (`ring`, 10 to 60, 25 when left out) |
+| `call.answer {call, client, record?, announcement?}` | Joins a person's browser to whoever is waiting (`Person`). The first has the call; for another it is a `conflict` |
+| `call.voicemail {call, greeting?}` | Sends whoever is waiting to the voicemail now |
+
+`numbers.list` tells who answers each number: `takes` is `here`, `elsewhere` or left out.
+
+Whoever calls hears the welcome and waits: the event `incoming {call, key, from, to}`, with `from` empty for a withheld number. The call is `ringing` until a person answers (`answered`) or the time is up (`voicemail`), and a message comes as `recordingReady` with `voicemail` true. Unanswered, it ends as `noAnswer`. Its `key` begins `in-` and is the carrier type's own. **Waiting and the voicemail need nothing from Axiom**: the carrier was told all of it beforehand, so they work while Axiom restarts.
+
+**On Twilio**: the number's address is the hook with the words in it. Twilio is answered with TwiML ([Connectors.md](Connectors.md), *Answering a callback*): the welcome, a conference `wait-<call SID>` with Twilio's own music for `ring` seconds, then the greeting and the recording. `call.answer` calls the browser from `client:<key>`, by which that call is found again and tells how long they talked, and moves the caller to the conference `<key>`, after the announcement. A browser that never picks up sends the caller to the voicemail. Deleting the connection lets go of its numbers; a new hook address takes them along. Not checked on a real account: that Twilio ends the wait after `timeLimit` when the `Dial` holds a conference.
+
+**The sound**: the primitive `voice.ring {call}` rings for as long as it has a call, in one window of a browser. A browser plays nothing on a page where nobody has pressed anything yet, so show who calls beside it.
+
+**The test server**: `voicetest.control@1` has `incoming {from?, withheld?, to?}` and `message {call?}`, and `hangup` gives up waiting.
+
 ### Tests
 
 `go test ./features/voice/...`. Every type passes `voice/contracttest.Run`, a carrier's against a simulator, never the carrier. `src/voice/line.test.ts` tests the window's line.
 
 ### Not built yet
 
-Transcripts, incoming calls and voicemail. The CRM keeps its calls: [CRM.md](CRM.md#built-in-forge-63c-2-phone-calls).
+Transfer, and buying numbers. The CRM keeps its calls: [CRM.md](CRM.md#built-in-forge-63c-2-phone-calls).
