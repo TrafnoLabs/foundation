@@ -84,6 +84,15 @@ var sections = map[string]map[string]string{
 	"bp.setInfo":            {"spec": "spec"},
 }
 
+// DeclareSections says which arguments of a command of a feature's own
+// replace a value of its part's definition whole, argument → its path in
+// the definition, so a change done again merges that value with what is
+// there now instead of writing over it. Called from the feature's wiring,
+// before anything is done again.
+func DeclareSections(command string, args map[string]string) {
+	sections[command] = args
+}
+
 // places are the values an operation's arguments replace whole, as def, the
 // part's definition, has them now. Two versions of such a value are merged,
 // so what one side added to it stays.

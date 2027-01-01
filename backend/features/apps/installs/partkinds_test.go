@@ -1,7 +1,9 @@
 package installs_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,8 +11,11 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
+	"github.com/SgtFlame/foundation/backend/features/apps/branches"
+	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appservice"
+	"github.com/SgtFlame/foundation/backend/features/apps/updates"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -31,9 +36,10 @@ const jingles = "test.jingles"
 // contributeJingles registers the stand-in kind with its command and
 // projector.
 func contributeJingles(reg *extensions.Registry) {
+	diff.Declare("jingle", diff.Kind{Kept: []string{"pins"}})
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: jingles, Source: "test"}, Title: "Jingles", Description: "Each jingle, keyed jingle.<id>",
-		Area: live.AreaDefinitions, Types: []string{"jingle"},
+		Area: live.AreaDefinitions, Types: []string{"jingle"}, Branchable: true,
 		Fold: func(f live.Fold) (json.RawMessage, error) {
 			var j jingle
 			_ = json.Unmarshal(f.State, &j)
@@ -178,5 +184,137 @@ func TestPartsOfARegisteredKind(t *testing.T) {
 	_ = json.Unmarshal(f.waitIn(4, jingles, "jingle.tasks", 0).Value, &j)
 	if j.Text != "Tasks, tasks" {
 		t.Errorf("overwritten as %+v", j)
+	}
+}
+
+// A part of a feature's own kind is changed on a branch of its app and
+// merged as the app's other parts are: main keeps its own until the merge
+// lands, and what is only kept about the part stays as main has it.
+func TestPartOfARegisteredKindOnABranch(t *testing.T) {
+	f := setup(t)
+	f.exportable()
+	f.ok("jingle.set", "other", map[string]any{"text": "do", "owner": "app:other"})
+	res := f.ok("jingle.set", "tasks", map[string]any{"text": "la", "owner": "app:tasks"})
+	f.wait(jingles, "jingle.tasks", res.Seq)
+	res = f.ok("app.publish", "tasks", map[string]any{"rev": f.draft("tasks", 0).Rev}) // pins the jingle
+	f.wait(manifests.VersionProjector, "appVersion.tasks-v2", res.Seq)
+	settle := func() {
+		t.Helper()
+		for _, pr := range live.Projectors.All(f.reg) {
+			if err := f.p.Settle(context.Background(), 1, pr.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	read := func(store live.Store) jingle {
+		t.Helper()
+		settle()
+		var j jingle
+		v, _, err := store.Get(context.Background(), 1, jingles, "jingle.tasks")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = json.Unmarshal(v.Value, &j)
+		return j
+	}
+	if j := read(f.p); j.Pins != 1 {
+		t.Fatalf("published: %+v", j)
+	}
+
+	f.ok("app.branch.create", "", map[string]any{"app": "tasks", "name": "tune"})
+	f.okOn("tasks:tune", "jingle.set", "tasks", map[string]any{"text": "la la", "owner": "app:tasks"})
+	// Another app's is not changed on this app's branch
+	if res := f.doOn("tasks:tune", "jingle.set", "other", map[string]any{"text": "re", "owner": "app:other"}); res.Common.Code < 300 {
+		t.Error("another app's jingle was changed on the branch")
+	}
+	branch := live.OnBranch(f.p, f.reg, live.Branch{App: "tasks", Name: "tune"})
+	if j := read(branch); j.Text != "la la" {
+		t.Errorf("on the branch: %+v", j)
+	}
+	if j := read(f.p); j.Text != "la" {
+		t.Errorf("main before the merge: %+v", j)
+	}
+
+	// Main publishes again meanwhile: what it keeps about the part moves on
+	settle()
+	main, _ := branches.GetRecord(context.Background(), f.p, 1, "tasks", "main")
+	f.ok("app.publish", "tasks", map[string]any{"rev": f.draft("tasks", 0).Rev, "commit": main.Head})
+	if j := read(f.p); j.Pins != 2 {
+		t.Fatalf("published again: %+v", j)
+	}
+	f.ok("app.commit", "", map[string]any{"app": "tasks", "branch": "tune", "message": "A longer tune"})
+	settle()
+	res = f.ok("app.merge.request", "", map[string]any{"app": "tasks", "source": "tune"})
+	settle()
+	m, ok := branches.GetMerge(context.Background(), f.p, 1, res.Target)
+	if !ok || len(m.Parts) != 1 || m.Parts[0].Type != "jingle" {
+		t.Fatalf("the merge: %+v", m)
+	}
+	f.ok("app.merge.approve", "", map[string]any{"merge": m.ID})
+	f.ok("app.merge.complete", "", map[string]any{"merge": m.ID})
+	if j := read(f.p); j.Text != "la la" || j.Pins != 2 || j.Owner != "app:tasks" {
+		t.Errorf("main after the merge: %+v", j)
+	}
+}
+
+// An update of a packaged app brings a part of a feature's own kind as it
+// brings the app's other parts: what the tenant did not change is taken,
+// and where both changed it nothing is written until a person chooses.
+func TestUpdateBringsAPartOfARegisteredKind(t *testing.T) {
+	f := setup(t)
+	f.served = true
+	f.ok("jingle.set", "chime", map[string]any{"text": "ding", "owner": "app:tasks"})
+	f.served = false
+	// The server put the jingle there, so it is what the tenant took
+	f.ship()
+	text := func() string {
+		t.Helper()
+		for _, pr := range live.Projectors.All(f.reg) {
+			_ = f.p.Settle(context.Background(), 1, pr.ID)
+		}
+		var j jingle
+		v, _, _ := f.p.Get(context.Background(), 1, jingles, "jingle.chime")
+		_ = json.Unmarshal(v.Value, &j)
+		return j.Text
+	}
+	packed := func(digest, says string) updates.Package {
+		return f.packaged(digest, func(k string, s map[string]any) {
+			if k == "jingle.chime" {
+				s["text"] = says
+			}
+		})
+	}
+	two := packed("two", "ding dong")
+	if !slices.ContainsFunc(two.Parts, func(p branches.ShippedPart) bool { return p.Type == "jingle" && p.ID == "chime" }) {
+		t.Fatalf("the package has no jingle: %d parts", len(two.Parts))
+	}
+	f.say("note", "Ours")
+	if r := f.review(two); len(r.Clashes) != 0 || len(r.New) != 1 || r.New[0].Type != "jingle" {
+		t.Fatalf("review: %+v", r)
+	}
+	if err := f.take(two, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := text(); got != "ding dong" || f.texts()["note"] != "Ours" {
+		t.Fatalf("after the update: the jingle %q, the page %v", got, f.texts())
+	}
+
+	// Both change it: asked, and the tenant's stays when chosen
+	three := packed("three", "ding dong ding")
+	f.ok("jingle.set", "chime", map[string]any{"text": "dong", "owner": "app:tasks"})
+	r := f.review(three)
+	if len(r.Clashes) != 1 || r.Clashes[0].Type != "jingle" || r.Clashes[0].Yours != "“dong”" || r.Clashes[0].Theirs != "“ding dong ding”" {
+		t.Fatalf("clashes: %+v", r.Clashes)
+	}
+	if err := f.take(three, false); !errors.Is(err, updates.ErrClashes) {
+		t.Fatalf("an open clash: %v", err)
+	}
+	c := r.Clashes[0]
+	pick := updates.Pick{App: c.App, Type: c.Type, ID: c.ID, Path: c.Path, Yours: true}
+	if err := f.take(three, false, pick); err != nil {
+		t.Fatalf("%v: %+v", err, f.review(three, pick).Clashes)
+	}
+	if got := text(); got != "dong" {
+		t.Fatalf("after choosing ours: %q", got)
 	}
 }
