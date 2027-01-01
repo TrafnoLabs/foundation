@@ -22,6 +22,9 @@ export class Weld {
   private readonly tint: number[] = []
   private readonly uv: number[] = []
   private readonly made: number[] = []
+  // the first corners of the faces that cast a shadow, and of those that do not
+  private readonly casting: number[] = []
+  private readonly flush: number[] = []
   // the shapes that let light by, as [from, to) in numbers of at
   readonly loose: [number, number][] = []
 
@@ -72,6 +75,7 @@ export class Weld {
       else u.crossVectors(UP, n)
       u.addScaledVector(n, -u.dot(n)).normalize()
       v.crossVectors(n, u) // up, or as near to it as the face goes
+      ;(mesh.castShadow ? this.casting : this.flush).push(this.at.length / 3)
       for (let k = 0; k < 3; k++) {
         this.at.push(p[k].x, p[k].y, p[k].z)
         if (made.up) this.normal.push(0, 1, 0)
@@ -86,6 +90,10 @@ export class Weld {
     if (leafy || sway) this.loose.push([start, this.at.length])
   }
 
+  get casts(): number {
+    return this.casting.length * 3
+  }
+
   geometry(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3))
@@ -93,6 +101,8 @@ export class Weld {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.tint, 3))
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2))
     g.setAttribute('made', new THREE.Float32BufferAttribute(this.made, 3))
+    // those that cast a shadow are first, so that the others are left out of it
+    g.setIndex([...this.casting.flatMap((i) => [i, i + 1, i + 2]), ...this.flush.flatMap((i) => [i, i + 1, i + 2])])
     return g
   }
 }

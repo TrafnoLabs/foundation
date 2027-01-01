@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prepares Vault for the server, and is safe to run again:
 #   - the KV v2 mount (FOUNDATION_VAULT_MOUNT, default foundation);
-#   - the foundation-server policy: read the bootstrap bundle (server/*),
+#   - the policy <role>-server (FOUNDATION_VAULT_POLICY, default
+#     foundation-server): read the bootstrap bundle (server/*),
 #     and read and write secret settings (config/*) and the other server
 #     secrets, which the Secrets editor maintains, and the deployment's
 #     NATS keys (nats/*, serve --nats-keys vault:nats; forge 23e-3a);
@@ -12,6 +13,9 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need_vault
+# Each role has a policy of its own: two servers on one Vault, each with its
+# mount and role, would otherwise overwrite each other's.
+policy_name="${FOUNDATION_VAULT_POLICY:-$role-server}"
 
 if ! vault_api GET sys/mounts | jq -e --arg m "$mount/" '.data[$m]' >/dev/null; then
   vault_api POST "sys/mounts/$mount" '{"type": "kv", "options": {"version": "2"}}' >/dev/null
@@ -32,11 +36,11 @@ path "$mount/data/nats/*"       { capabilities = ["create", "read", "update"] }
 path "$mount/metadata/nats/*"   { capabilities = ["read", "list"] }
 HCL
 )
-vault_api PUT sys/policies/acl/foundation-server "$(jq -n --arg p "$policy" '{policy: $p}')" >/dev/null
-log "wrote the foundation-server policy"
+vault_api PUT "sys/policies/acl/$policy_name" "$(jq -n --arg p "$policy" '{policy: $p}')" >/dev/null
+log "wrote the $policy_name policy"
 
 vault_api POST "auth/approle/role/$role" '{
-  "token_policies": ["foundation-server"],
+  "token_policies": ["'"$policy_name"'"],
   "secret_id_ttl": "10m",
   "secret_id_num_uses": 1,
   "token_period": "1h",

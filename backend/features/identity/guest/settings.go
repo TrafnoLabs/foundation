@@ -2,6 +2,7 @@ package guest
 
 import (
 	"encoding/json"
+	"os"
 
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -37,6 +38,17 @@ type Hosts struct {
 	Brand Brand    `json:"brand"`
 }
 
+// guestDefaults is the identity.guest section until somebody sets it. host,
+// from $FOUNDATION_GUEST_HOST, is a deployment's own guest host, so that a
+// second deployment beside the first never sends its guests to the first one's.
+func guestDefaults(host string) json.RawMessage {
+	if host == "" {
+		host = "chat.trafnoai.com"
+	}
+	out, _ := json.Marshal(Hosts{Hosts: []string{host}, Brand: Brand{Name: "Axiom"}})
+	return out
+}
+
 // Contribute registers the sections on config.Sections.
 func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
@@ -56,7 +68,7 @@ func Contribute(reg *extensions.Registry) {
 		Category:    []string{"System", "Guests"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(hostsSchema),
-		Defaults:    json.RawMessage(`{"hosts": ["chat.trafnoai.com"], "brand": {"name": "Axiom", "logo": ""}}`),
+		Defaults:    guestDefaults(os.Getenv("FOUNDATION_GUEST_HOST")),
 		Version:     1,
 	})
 }

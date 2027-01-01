@@ -1,0 +1,1 @@
+**Another kind of part of an app** (forge 98m-1, `documentation/Apps.md` › *Parts of other kinds*): never add a fourth kind to `apps.Version`, `apps.Parts`, the exporter or the importer for one feature. The feature registers an `apps.PartKind` from its own wiring, and publish, export, the check and import ask it. A part's owner is `OtherPart.Owner`, not a field of its definition.

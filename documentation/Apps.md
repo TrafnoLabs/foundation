@@ -1125,3 +1125,22 @@ A manifest may say who is offered the app: **`reach`**, a list of entity actions
 - It is set by `app.setInfo {reach}`, undone as any other change, and checked like a panel's (`manifest.reach[n]`: an action of an entity type the app has or requires).
 - An older server ignores it and offers the app by the usual rule.
 - Code: `apps.ReachOf`, `installs.reachOf`. Tests: `installs` `TestReachOf`, `ops` `TestEveryOpUndoes`.
+
+## Parts of other kinds (forge 98m-1)
+
+An app's parts were prefabs, graphs and entity types. A feature can now register another kind of part, and an app that owns one publishes, exports and imports it with the rest. The three built-in kinds are as they were and are not registered.
+
+- **The point** is `apps.PartKinds` (`features/apps/PartKinds.go`). A feature registers an `apps.PartKind` from its own wiring: its id (none of `prefab`, `graph`, `entity`), the name people read, and five functions.
+- **Pin** is asked by `app.publish` (`manifests.pinKinds`) with the manifest and the graphs the version copies. It answers with the version of each part the app version holds, events for the publish's batch (each with its own target, so a part is published or kept in the same commit as the app) and problems that stop the publish, at `parts.<kind>.<path>`. What it pins is `apps.Version.Parts`, by kind and id. The graphs it is given are the version's own copies, so it may write a pinned version into a node's configuration there.
+- **Read** gives a part at its pinned version as an `apps.OtherPart` (`id`, `version`, `name`, `owner`, `publishedAt`, `definition`, which is the kind's own JSON). The exporter puts it in the document's `parts`, `tenantParts` or `appParts` by its owner, under `other.<kind>`.
+- **Check** is what is wrong with a document's part. The document check also names a part of a kind this server does not have, and one that is in the wrong group for its owner.
+- **Have** says whether the tenant has a part of that id and whether it is the same, so an import's plan lists it as new, the same or a duplicate to overwrite or keep (`<kind>:<id>` in `overwrite` and `keep`).
+- **Write** brings a part into the tenant by commands, before the document's graphs, which may name it. The app published at the end of the import pins what was written.
+- A part takes its owner from `OtherPart.Owner`, never from its definition: an app imported under another id owns the parts of the document's app.
+- `PartReader` is how a kind reads the tenant: the principal and a projected value by projector and key. At publish it reads what the publish itself is about to publish.
+
+Not done here: the draft's part list (`app.describe`) names only the three built-in kinds, so a feature shows its own parts in its own place; deleting an app hides nothing of a registered kind, which its feature decides.
+
+A server that does not know `Version.Parts` or a document's `other` ignores them, and a version or document without them is as before.
+
+Tests: `go test ./features/apps/installs -run TestPartsOfARegisteredKind`, with a stand-in kind registered by the test.

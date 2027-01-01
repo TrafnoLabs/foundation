@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, color, float, int, max, mix, normalLocal, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, time, transformNormalToView, uniform, vec2, vec3, vec4, vertexColor } from 'three/tsl'
+import { attribute, bool, cameraPosition, color, float, int, max, mix, normalLocal, normalWorld, positionLocal, positionWorld, screenCoordinate, sin, smoothstep, texture, time, transformNormalToView, uniform, vec2, vec3, vec4, vertexColor } from 'three/tsl'
 import { layerOf, surfaces, surfaceTexture, type SurfaceName } from '../render/Surfaces.ts'
 import type { GroundMap } from './GroundMap.ts'
 
@@ -18,6 +18,7 @@ export const weather = {
   sky: uniform(new THREE.Color(0x9fb6cf)), // what water shows
   glint: uniform(new THREE.Color(0xffffff)), // the sun's or the moon's light on it
   sun: uniform(new THREE.Vector3(0.4, 0.8, 0.3)),
+  seen: uniform(new THREE.Vector4()), // who may not be hidden, and how far about them one sees
 }
 
 const layer = (at: any, which: any): any => texture(surfaceTexture(), at).depth(int(which.add(0.5)))
@@ -70,7 +71,23 @@ export function solidMaterial(): THREE.MeshLambertNodeMaterial {
   m.colorNode = snowed(mix(dimmed(lit), lit, glow.clamp(0, 1)), t.a, normalWorld.y.sub(glow.min(1)))
   m.emissiveNode = own.mul(glow)
   m.positionNode = swaying(made.z)
+  m.maskNode = clearOf()
+  m.maskShadowNode = bool(true) as any // what is seen through still casts its shadow
   return (solid = m)
+}
+
+// Whether a place is not in the way between the eye and whoever is played. The
+// edge of the hole is a raster, which needs no sorting of what is behind it.
+export function clearOf(): any {
+  const who: any = weather.seen
+  const p: any = positionWorld
+  const way = who.xyz.sub(cameraPosition)
+  const from = p.sub(cameraPosition)
+  const t = from.dot(way).div(max(way.dot(way), 0.001))
+  const off = from.sub(way.mul(t)).length().div(max(t.mul(who.w), 0.001))
+  const grain = screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract()
+  const hides = t.lessThan(0.985).and(p.y.greaterThan(who.y.sub(0.3))).and(off.lessThan(grain.mul(0.45).add(0.75)))
+  return who.w.lessThan(0.01).or(hides.not())
 }
 
 // The wind comes in gusts that go over the land, and each thing trembles too
@@ -97,15 +114,22 @@ export function groundMaterial(map: GroundMap, steep: boolean): THREE.MeshLamber
   const ragged = earth.a.sub(0.45)
   const at = p.add(vec2(ragged, broad.mul(1.4)).mul(1.5)).sub(vec2(map.x0, map.z0)).div(vec2(map.width, map.depth))
   const laid = texture(picture, at).toVar()
-  const bare = smoothstep(0.34, 0.66, laid.a.add(earth.a.sub(grown.a).mul(0.55))).toVar()
+  const bare = smoothstep(0.17, 0.33, laid.a.add(earth.a.sub(grown.a).mul(0.27))).toVar()
   const tint = laid.rgb.mul(mix(vec3(1), vec3(1.16, 1.04, 0.8), broad.mul(1.3).add(0.25).clamp(0, 1)).mul(broad.mul(0.4).add(1)))
-  const soil = mix(tint.mul(grown.rgb), laid.rgb.mul(earth.rgb), bare)
+  let soil = mix(tint.mul(grown.rgb), laid.rgb.mul(earth.rgb), bare)
+  let lumps = mix(grown.a, earth.a, bare)
+  if (map.paved) {
+    const stones = flatTile('cobbles', p).toVar()
+    const paved = smoothstep(0.7, 0.8, laid.a.add(stones.a.sub(0.5).mul(0.12)))
+    soil = mix(soil, laid.rgb.mul(stones.rgb).mul(broad.mul(0.5).add(1)), paved)
+    lumps = mix(lumps, stones.a, paved)
+  }
   let c = soil
   if (steep) {
     const stony = flatTile('rock', p.add(vec2(positionWorld.y, positionWorld.y.mul(0.7))))
     c = mix(soil, color(0x77726a).mul(stony.rgb), smoothstep(0.3, 0.7, (attribute('rock', 'float') as any).add(stony.a.sub(0.5).mul(0.3))))
   }
-  m.colorNode = snowed(dimmed(c), mix(grown.a, earth.a, bare), normalWorld.y.mul(float(1).sub(bare.mul(0.4))), broad.add(0.5))
+  m.colorNode = snowed(dimmed(c), lumps, normalWorld.y.mul(float(1).sub(bare.mul(0.4))), broad.add(0.5))
   m.addEventListener('dispose', () => picture.dispose())
   return m
 }
