@@ -108,6 +108,20 @@ export function putOnLand(piece: THREE.Group, g: LandGround): Laid[] {
       }
       m.geometry.dispose()
       m.geometry = geo
+    } else if (as?.how === 'afloat') {
+      // on the water where there is some, as deep in it as it was made
+      m.position.y += g.water === undefined ? high(m) : g.water / 10
+    } else if (as?.how === 'gangway') {
+      // a board from the shore, where the land is, up to a deck that floats
+      const [sx, sz] = as.shore
+      const [dx, dy] = as.deck
+      v.set(sx, 0, sz).applyMatrix4(model.matrixWorld)
+      const shore = g.at(v.x, v.z)
+      v.set(dx, 0, sz).applyMatrix4(model.matrixWorld)
+      const deck = dy + (g.water === undefined ? g.at(v.x, v.z) : g.water / 10)
+      m.position.set((sx + dx) / 2, (shore + deck) / 2, sz)
+      m.rotation.z = Math.atan2(deck - shore, dx - sx)
+      m.scale.x = Math.hypot(dx - sx, deck - shore) / Math.abs(dx - sx)
     } else {
       m.position.y += high(as?.how === 'foot' ? model : m)
     }
@@ -136,6 +150,8 @@ export type Lies =
   | { how: 'flat'; color: number; outline: [number, number][] } // a road, in the model's metres
   | { how: 'long'; w: number; h: number; d: number } // a rail, a row of barley
   | { how: 'foot' } // stands with the rest of the model on its middle
+  | { how: 'afloat' } // a ship: it lies on the water, not on the land under it
+  | { how: 'gangway'; shore: [number, number]; deck: [number, number] } // a board along x from the shore (x, z) to a deck (x, and how high over the water)
 
 // What a part that lies flat lays, where its piece stands
 export function laidBy(o: THREE.Mesh, lies: Extract<Lies, { color: number }>): Laid {
