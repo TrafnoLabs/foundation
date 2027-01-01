@@ -32,7 +32,7 @@ Decided while building:
   - `live.call` and `live.extension`.
 
   Subjects are `evt.<tenant>.<area>.<type>.<id>.<event>`, and a target's projection key is `<type>.<id>`. The `live.Store` interface (`Get`, `Watch`) is what queries read.
-- **`live/natsd`** starts the embedded server: JetStream in `<data-dir>/nats`, no listener (or `Listen` for other processes), and an in-process connection. `--nats-url` (or `$FOUNDATION_NATS_URL`) uses an external server instead. `natsd.StartTest(t)` gives a test its own server in a temporary directory. `serve` starts NATS after the databases, and drains it after the HTTP server has shut down.
+- **`live/natsd`** starts the embedded server: JetStream in `<data-dir>/nats`, no listener (or `Listen` for other processes), and an in-process connection. `--nats-url` (or `$FOUNDATION_NATS_URL`) uses an external server instead. `natsd.StartTest(t)` gives a test its own server in a temporary directory. `serve` starts NATS after the databases, and drains it after the HTTP server has shut down. Starting it may take up to `natsd.StartLimit` (5 minutes), since NATS builds its indexes again after an unclean stop; when NATS gives up, `Start` fails at once with NATS's own reason.
 - **`live/project`** (`project.Projections`) does the following:
   - makes streams (`Duplicates` 10 minutes, `AllowDirect`, no age limit) and buckets (`PRJ_<tenant>_<projector>`);
   - runs the projectors;

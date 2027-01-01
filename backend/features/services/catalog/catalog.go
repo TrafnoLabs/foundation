@@ -289,6 +289,7 @@ var Services = []services.Spec{
 			{Name: "OpenFile"},
 			{Name: "RenameFile"},
 			{Name: "DeleteFile"},
+			{Name: "SaveText"},
 			{Name: "OpenDoc"},
 			{Name: "Collaborate", Local: true},
 			{Name: "EditFile"},
