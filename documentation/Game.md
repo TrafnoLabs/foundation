@@ -176,7 +176,7 @@ Besides its pieces and people an area has **things**: models of its game (`model
 - **It stands on the land** at the height of the ground under its middle. What may be walked on over water lies at most 1.2 m above it. One whose model was taken out of the game since is a box that says so with its name.
 - **What is in the way is worked out from the shapes** (`area/Things.ts`), never asked of whoever made the model: a shape between 0.6 m and 1.9 m above the ground blocks what is under its own outline. What is lower and at least 1.5 m² is a floor one steps onto, such as a quay, and people stand on it. What is over the head blocks nothing, so a gate is walked through.
 - **Going in**: a player who clicks a thing with a door that leads somewhere walks to its front and goes through.
-- **Many are cheap**: a model's plain shapes are joined into one mesh for each kind of surface, made once and shared by all that show it. At most 24 of the lights in them burn, those of the things that came first. 200 inns of a dozen shapes stood in 5 ms and made 888 draws; the walking grid among them took 9 ms.
+- **Many are cheap**: a model's plain shapes are joined into one mesh for each kind of surface, made once and shared by all that show it. What a file fills in is kept beside them and drawn when the file is here, also when the model is nothing but a file (forge 099-168). At most 24 of the lights in them burn, those of the things that came first. 200 inns of a dozen shapes stood in 5 ms and made 888 draws; the walking grid among them took 9 ms.
 - `game.describeArea` lists them with their models and doors.
 
 **Tests**: `game/area_things_test.go`, `area/Things.test.ts`.
