@@ -12,7 +12,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view'
-import type { SyntaxNodeRef } from '@lezer/common'
+import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common'
 import { loweredRanges } from '../../../components/markdown/headingCase.ts'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { pictureSource, type PictureOf, PictureWidget, refreshPictures } from './pictures.ts'
@@ -309,21 +309,34 @@ export function livePreview({ revealSelection = true, onLink, picture }: {
         mousedown(event, view) {
           const link = (event.target as HTMLElement).closest<HTMLElement>('.cm-lp-link')
           const modified = event.ctrlKey || event.metaKey
-          if (!link || (!modified && !onLink && reveals(view.state))) return false
-          const href = link.dataset.href ?? linkAt(view, link)
+          if (!modified && (!link || (!onLink && reveals(view.state)))) return false
+          const href = link ? link.dataset.href ?? linkAt(view, link) : addressAt(view, event)
           if (!href) return false
           if (onLink?.(href, modified)) {
             event.preventDefault()
             return true
           }
           if (!modified && reveals(view.state)) return false
-          openOutside(href)
+          if (openOutside(href)) event.preventDefault()
           return true
         },
       },
     },
   )
   return [plugin, tables({ reveals, picture })]
+}
+
+// The address under the pointer where the text shows its Markdown, or an
+// address written out (forge 099-174)
+function addressAt(view: EditorView, event: MouseEvent): string | undefined {
+  const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
+  if (pos === null) return undefined
+  for (let node: SyntaxNode | null = syntaxTree(view.state).resolveInner(pos, 1); node; node = node.parent) {
+    if (node.name !== 'Link' && node.name !== 'URL') continue
+    const url = node.name === 'URL' ? node : node.getChild('URL')
+    return url ? view.state.sliceDoc(url.from, url.to) : undefined
+  }
+  return undefined
 }
 
 // The address of a link the text shows

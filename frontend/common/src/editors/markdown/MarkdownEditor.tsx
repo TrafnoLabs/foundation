@@ -74,7 +74,7 @@ function MarkdownView({ session, component, onLink, picture, hidden }: ViewProps
     case 'wysiwyg':
       return (
         <Suspense fallback={loading}>
-          <WysiwygView session={session} picture={picture} />
+          <WysiwygView session={session} onLink={onLink} picture={picture} />
         </Suspense>
       )
     default:

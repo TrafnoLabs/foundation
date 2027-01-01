@@ -10,6 +10,8 @@ import { Milkdown, MilkdownProvider, useEditor, useInstance } from '@milkdown/re
 import { pictureSource, type PictureOf } from '../live/pictures.ts'
 import type { CollabSession } from '../collab/CollabSession.ts'
 import { useCollabState } from '../collab/useCollabSession.ts'
+import { followLink } from '../../richtext/followLink.ts'
+import { pressedLink } from '../../richtext/linkPress.ts'
 import WysiwygToolbar from './WysiwygToolbar.tsx'
 import { YTextBridge } from './yTextBridge.ts'
 
@@ -25,7 +27,7 @@ const pictureView = (picture?: PictureOf) =>
     return { dom: img }
   })
 
-function WysiwygEditor({ session, readOnly, picture }: { session: CollabSession; readOnly: boolean; picture?: PictureOf }) {
+function WysiwygEditor({ session, readOnly, onLink, picture }: { session: CollabSession; readOnly: boolean; onLink: (href: string) => boolean; picture?: PictureOf }) {
   const bridge = useRef<YTextBridge>(undefined)
 
   useEditor(
@@ -58,14 +60,24 @@ function WysiwygEditor({ session, readOnly, picture }: { session: CollabSession;
 
   useEffect(() => {
     if (loading) return
-    getEditor()?.action((ctx) => ctx.get(editorViewCtx).setProps({ editable: () => !readOnly }))
-  }, [loading, getEditor, readOnly])
+    getEditor()?.action((ctx) => ctx.get(editorViewCtx).setProps({
+      editable: () => !readOnly,
+      // Ctrl/Cmd-click follows a link, and a plain click where nothing is edited (forge 099-174)
+      handleClick(view, _pos, event) {
+        const href = pressedLink(event.target)
+        if (!href || !(event.ctrlKey || event.metaKey || readOnly)) return false
+        void followLink(view, href, '', { onLink })
+        return true
+      },
+      handleDOMEvents: { click: (_view, event) => (pressedLink(event.target) && event.preventDefault(), false) },
+    }))
+  }, [loading, getEditor, readOnly, onLink])
 
   return <Milkdown />
 }
 
 // A WYSIWYG view in Milkdown, synced with the session's shared text through markdown
-function WysiwygView({ session, picture }: { session: CollabSession; picture?: PictureOf }) {
+function WysiwygView({ session, onLink, picture }: { session: CollabSession; onLink: (href: string) => boolean; picture?: PictureOf }) {
   const state = useCollabState(session)
   const readOnly = state.status === 'closed' || state.readOnly
 
@@ -127,7 +139,7 @@ function WysiwygView({ session, picture }: { session: CollabSession; picture?: P
             },
           })}
         >
-          <WysiwygEditor session={session} readOnly={readOnly} picture={picture} />
+          <WysiwygEditor session={session} readOnly={readOnly} onLink={onLink} picture={picture} />
         </Box>
       </Stack>
     </MilkdownProvider>
