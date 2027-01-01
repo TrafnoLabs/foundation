@@ -6,9 +6,9 @@
 {{if .Cover}}<img src="{{.Base}}/cover" alt="">{{end}}
 <h1>{{.Title}}</h1>
 {{with .Author}}<p>{{.}}</p>{{end}}
-<p>{{with .To}}For {{.}}{{else}}For you{{end}}{{with .From}}, from {{.}}{{end}}</p>
+{{if .Many}}{{with .From}}<p>From {{.}}</p>{{end}}{{else}}<p>{{with .To}}For {{.}}{{else}}For you{{end}}{{with .From}}, from {{.}}{{end}}</p>{{end}}
 <p><a class="big" href="{{.Base}}/p/0">Start reading</a></p>
-<p class="small">This link opens the book where you stopped, on any phone or computer.{{with .Told}} {{.}}{{end}}</p>
+<p class="small">{{if .Many}}Next time, this link opens the book where you stopped.{{else}}This link opens the book where you stopped, on any phone or computer.{{end}}{{with .Told}} {{.}}{{end}}</p>
 {{with .Home}}<p class="small">{{.}}</p>{{end}}
 </main>
 </body>

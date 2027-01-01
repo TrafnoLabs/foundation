@@ -1,10 +1,12 @@
 // Package share serves reading links at /b/<token> (forge 81n-4): a book, or
-// some of its chapters, that its author sent to one person, who reads it in
-// a browser with no account, app or file to open. Whoever has the link may
+// some of its chapters, that its author sent to one person, or to anybody
+// (forge 81n-5), to read in a browser with no account, app or file to open. Whoever has the link may
 // read, and the link gives nothing but its own copy of the book: nobody
 // comes into the author's tenant by it. The pages are the EPUB reader's
-// (features/reader), whose settings and place are kept for the link, so a
-// phone that forgets its cookies loses nothing.
+// (features/reader), whose settings and place are kept for the link of one
+// person, so a phone that forgets its cookies loses nothing, and in the
+// browser's own cookies for a link for anybody, so that its readers do not
+// move each other.
 package share
 
 import (
@@ -92,6 +94,8 @@ type link struct {
 	Ended    bool            `json:"ended"`
 	OpenedAt time.Time       `json:"openedAt"`
 	Percent  int             `json:"percent"`
+	Many     bool            `json:"many"`
+	Chapters []string        `json:"chapters"`
 }
 
 // read finds the link a token names, as the app's service.
@@ -147,10 +151,18 @@ func find(c *gin.Context, d Deps) (reader.Visit, reader.Welcome, error) {
 		},
 		Moved: func(ctx context.Context, percent int) { moved(ctx, d, tenant, l, percent) },
 	}
+	if len(l.Chapters) > 0 {
+		v.Last = "This is as far as it goes for now. When more is added, this same link has it."
+	}
+	if l.Many {
+		v.Reader, v.Browser = "", reader.InBrowser(c, story.LinkPath+token, story.LinkPath)
+		v.Note = "Your place is kept in this browser, in a cookie, and nobody sees how far you are."
+		v.Moved = func(ctx context.Context, _ int) { opened(ctx, d, tenant, l) }
+	}
 	if l.Download {
 		v.Download = story.LinkPath + token + "/file"
 	}
-	return v, reader.Welcome{From: l.From, To: l.To}, nil
+	return v, reader.Welcome{Many: l.Many, From: l.From, To: l.To}, nil
 }
 
 // moved keeps how far the reader is for the author to see, when that
@@ -160,8 +172,20 @@ func moved(ctx context.Context, d Deps, tenant uint64, l link, percent int) {
 	if percent == l.Percent && now.Sub(l.OpenedAt) < time.Hour || d.Records.Bus == nil {
 		return
 	}
+	tell(ctx, d, tenant, l, percent, now, fmt.Sprintf("reading-%d", features.NewTSID()))
+}
+
+// opened keeps when a link for anybody was last read, once an hour however
+// many read it at once: the hour is the command's id.
+func opened(ctx context.Context, d Deps, tenant uint64, l link) {
+	if now := d.now(); now.Sub(l.OpenedAt) >= time.Hour && d.Records.Bus != nil {
+		tell(ctx, d, tenant, l, l.Percent, now, fmt.Sprintf("reading-%s-%d", l.ID, now.Unix()/3600))
+	}
+}
+
+func tell(ctx context.Context, d Deps, tenant uint64, l link, percent int, now time.Time, id string) {
 	args, _ := json.Marshal(map[string]any{"percent": percent, "at": now.Format(time.RFC3339)})
-	res := d.Records.Bus.Execute(bus.Request{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, manuscript.AppID)}, ID: fmt.Sprintf("reading-%d", features.NewTSID()), Type: readCommand, Target: l.ID, Args: args})
+	res := d.Records.Bus.Execute(bus.Request{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, manuscript.AppID)}, ID: id, Type: readCommand, Target: l.ID, Args: args})
 	if res.Common.Code >= 300 {
 		log.Warn(ctx, "how far a reader is was not kept: %s", res.Common.Message)
 	}
