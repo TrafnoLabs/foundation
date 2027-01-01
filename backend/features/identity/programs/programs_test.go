@@ -63,7 +63,8 @@ func TestConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := identity.User{Model: db.Model{ID: 7}, Username: "claude", PasswordHash: "x"}
-	for _, row := range []any{&u, &identity.Tenant{ID: 5, Name: "Lab"}, &identity.Membership{TenantID: 5, UserID: 7}} {
+	for _, row := range []any{&u, &identity.Tenant{ID: 5, Name: "Lab"}, &identity.Membership{TenantID: 5, UserID: 7},
+		&identity.Tenant{ID: 8, Name: "Home"}, &identity.Membership{TenantID: 8, UserID: 7}} {
 		if err := gdb.Create(row).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -73,10 +74,10 @@ func TestConnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	on, search := true, false
+	on, search, home := true, false, false
 	deps := func() Deps {
 		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on },
-			Knowledge: func(_ context.Context, tenant uint64) bool { return search && tenant == 5 }}
+			Knowledge: func(_ context.Context, tenant uint64) bool { return search && tenant == 5 || home && tenant == 8 }}
 	}
 	Offer(Resource{Path: "/mcp", Name: "Axiom"})
 	t.Cleanup(func() { offered.Store(nil) })
@@ -205,7 +206,7 @@ func TestConnect(t *testing.T) {
 		t.Fatalf("%v", list)
 	}
 	id := rows[0].(map[string]any)["id"]
-	if row := rows[0].(map[string]any); row["knowledge"] != false || row["knowledgeOff"] != true || row["withinTenant"] != true {
+	if row := rows[0].(map[string]any); row["knowledge"] != false || row["withinTenant"] != true {
 		t.Errorf("%v", row)
 	}
 
@@ -239,6 +240,42 @@ func TestConnect(t *testing.T) {
 	if status, _ := post("/api/v1/identity/programs/update", map[string]any{"id": "99", "knowledge": true}, true); status != 404 {
 		t.Errorf("another's: %d", status)
 	}
+
+	// A connection reaches every tenant of its person: one that allows it is
+	// searched, though the one it starts in does not (forge 099-165)
+	in := func(tenant uint64) error {
+		t.Helper()
+		p, _, err := deps().Programs.Verify(t.Context(), access, srv.URL+"/mcp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return deps().MaySearch(t.Context(), p, tenant)
+	}
+	search, home = false, true
+	said := map[string]any{}
+	_, list = post("/api/v1/identity/programs/list", map[string]any{}, true)
+	for _, v := range list["tenants"].([]any) {
+		said[v.(map[string]any)["name"].(string)] = v.(map[string]any)["knowledge"]
+	}
+	if len(said) != 2 || said["Lab"] != false || said["Home"] != true {
+		t.Errorf("where it may search: %v", said)
+	}
+	if status, _ := allow(true); status != 200 || in(8) != nil || !errors.Is(in(5), ErrSearchOff) {
+		t.Errorf("allowed for the other tenant: %d, %v there, %v where it starts", status, in(8), in(5))
+	}
+	for _, c := range []struct{ home, want bool }{{true, true}, {false, false}} {
+		home = c.home
+		if status, out := post("/api/v1/identity/programs/approve", with(map[string]any{"allow": true, "tenantId": "5", "knowledge": true}), true); status != 200 {
+			t.Fatalf("%d %v", status, out)
+		}
+		var made identity.ConnectedProgram
+		if err := gdb.Order("id DESC").First(&made).Error; err != nil || made.TenantID != 5 || made.Knowledge != c.want {
+			t.Errorf("connected with Home %v: %+v %v", c.home, made, err)
+		}
+	}
+	allow(false)
+	search, home = true, false
+
 	// How it searches (forge 77g-5) is this connection's alone
 	set := func(id any, v any) int {
 		t.Helper()
