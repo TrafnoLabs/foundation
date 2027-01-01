@@ -5,6 +5,7 @@ import { useSession } from '../../session/session.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
 import { searchesIn } from './searchesIn.ts'
 import { ProgramSearchSettings } from './ProgramSearchSettings.tsx'
+import { ProgramWorkBoard } from './ProgramWorkBoard.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
 // The programs, such as Claude, the user let work in Axiom as them (forge
@@ -14,7 +15,7 @@ function ConnectedPrograms() {
   const { account } = useSession()
   const [state, setState] = useState<ListProgramsResponse>()
   const [error, setError] = useState<string>()
-  const { run, dialog } = useConfirmIdentity('let it search your Libraries and Chronicles')
+  const { run, dialog } = useConfirmIdentity('let it do more')
 
   useEffect(() => {
     let gone = false
@@ -98,6 +99,7 @@ function ConnectedPrograms() {
               {p.knowledge && where.any && (
                 <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />
               )}
+              <ProgramWorkBoard program={p} keep={(work) => void change(() => Programs.work({ id: p.id, work }))} />
             </ListItem>
           )
         })}
