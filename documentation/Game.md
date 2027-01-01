@@ -99,6 +99,22 @@ The farmland set can be a town too: `street`, `townhouse`, `tallhouse`, `shop`, 
 
 **Tests**: `area/Look.test.ts`: every piece of a town keeps to its ground and is the same each time, alleys are open, people keep clear of what stands.
 
+### A walled city, a harbour and more rooms (forge 395f)
+
+The farmland set can be a walled city by the water too, and the rooms' set furnishes more than a farmhouse. All of it is in `area/City.ts` and `area/Rooms.ts`, made of the same parts as the town.
+
+- **Walls**: `wall` (a stretch from west to east with a walk and teeth on its north, which follows the land it crosses), `walltower`, `wallcorner` (from the north on to the east) and `citygate` (the way goes through from north to south). `ruin` is an old watchtower half fallen, with a lean-to against it.
+- **Great buildings**: `keep` (a castle of 3 by 3 cells: four corner towers, a hall, a great tower, its gate on the south), `temple` (2 by 2, with a bell tower and a spire), `mansion` (a great house with a walk behind pillars), `warehouse`, `hall` (dark stone: a barracks, a gaol), `stable`. Each but the stable has a door, and so has a `shop` now, so a game can lead them to rooms.
+- **In a square**: `well`, `statue`, `lamp`. **Trades**: `dyeworks`, `tannery`.
+- **Canals** are drawn on their piece, not cut in the land: `canal` (north to south between two quays that are walked), `canalbend` (from the north to the east) and `canalbridge`. `bridge` carries a street over a river that *is* cut in the land: it is `level`, so the land under it is made a causeway.
+- **A harbour**: `quay` (stone to the water on its north, with posts, and by chance barrels, a crane or a kettle of pitch over its fire), `slipway` (a hull hauled out), and ships tied up with the bow to the north and the shore on the west: `warship` (three masts, black, sails furled dark), `carrack` (three masts, high castles), `brig` (two masts), `cog` (one) and `fishingboat` (open, her brown sail set). One function, `hull`, lofts every hull from a few measures.
+- **A ship floats**: a part that lies `afloat` stands on the area's water, not on the land under it, and a `gangway` is a board from the shore, where the land is, up to her deck (`putOnLand` in `area/LandMesh.ts`). So a harbour is land that drops steeply from a quay to deep water, and a ship laid beside it needs nothing more. Her door is at the foot of the board, on the shore. Where an area has no land she sits as deep in her own cell's water as she was made.
+- **Rooms**: the set `kitchen` has, beside a farmhouse's things, `counter`, `candles` (with bells), `cards` (a card table), `herbs`, `chest`, `cask`, `bunk`, `charts` (a chart table and its lamp), `desk`, `books`, `crates` and `stair`.
+
+A city of 630 pieces is about 660 000 triangles as it is laid, before what is far is left out; it has not been measured on a graphics card.
+
+**Tests**: `area/Look.test.ts`: every piece of a city keeps to its ground and is the same each time, a gate and a bridge are walked through, a ship lies on the water and her board reaches from the quay to her deck, what stands in a room keeps to its cells.
+
 ### Through the player's eyes (forge 395e)
 
 In play an area is seen from above or in first person, and V changes between them (`seeThroughEyes`). It is one area, one camera and one way of playing: walking, talking, going through a door and fighting are the same code whichever way it is seen.
