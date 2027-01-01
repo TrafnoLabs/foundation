@@ -18,6 +18,7 @@ export interface Air {
   sight?: number // metres
   falls?: 'rain' | 'snow'
   much?: number // 0 to 1, 0.5 without it
+  lies?: number // how much snow lies, 0 to 1
   wind?: number // m/s
   windFrom?: WindFrom // west without it
 }
@@ -44,6 +45,7 @@ export interface Look {
   haze: number // one over how far one sees; 0 for no fog but the usual
   rain: number // 0 to 1
   snow: number
+  lies: number // snow on what looks up
   wind: THREE.Vector2 // m/s, east and south
 }
 
@@ -63,15 +65,16 @@ const blows: Record<WindFrom, [number, number]> = {
 // The usual light of an area by day or by night
 export function usual(night: boolean): Look {
   return {
-    light: new THREE.Color(0xfff1dc),
+    light: new THREE.Color(0xffe2b8),
     bright: 1,
-    above: new THREE.Color(night ? 0x26324d : 0xbcd2ff),
-    below: new THREE.Color(night ? 0x0b0c10 : 0x3a3020),
+    above: new THREE.Color(night ? 0x3a5186 : 0xa9c4ee),
+    below: new THREE.Color(night ? 0x0d1018 : 0x54482f),
     sky: new THREE.Color(night ? 0x070a14 : 0x9fb6cf),
     fog: new THREE.Color(night ? 0x0a0e1a : 0x9fb6cf),
     haze: 0,
     rain: 0,
     snow: 0,
+    lies: 0,
     wind: new THREE.Vector2(),
   }
 }
@@ -94,6 +97,7 @@ export function lookOf(a: Air | undefined, night: boolean): Look {
   l.bright = a.bright ?? 1
   l.haze = a.sight ? 1 / a.sight : 0
   if (a.falls) l[a.falls] = a.much ?? 0.5
+  l.lies = a.lies ?? 0
   const [x, z] = blows[a.windFrom ?? 'west']
   l.wind.set(x, z).setLength(a.wind ?? 0)
   return l
@@ -112,6 +116,7 @@ export function between(a: Look, b: Look, t: number): Look {
     haze: num(a.haze, b.haze),
     rain: num(a.rain, b.rain),
     snow: num(a.snow, b.snow),
+    lies: num(a.lies, b.lies),
     wind: a.wind.clone().lerp(b.wind, t),
   }
 }

@@ -15,12 +15,18 @@ export interface ProgramAsk {
   resource: string
 }
 
+// One of the person's tenants: a connection works in any of them
+export interface ProgramTenant {
+  id: string
+  name: string
+  knowledge: boolean // it lets programs search
+}
+
 export interface LookResponse extends ResponseStatus {
   name: string
   where: string // which of its maker's products it is
   sendsTo: string // the host the approval goes back to
-  // Those it may work in, and whether programs may search there
-  tenants: { id: string; name: string; knowledge: boolean }[]
+  tenants: ProgramTenant[]
   wideRoles: string[] // the person's roles over the whole deployment
 }
 
@@ -28,7 +34,7 @@ export interface ApproveRequest extends ProgramAsk {
   allow: boolean
   tenantId: string
   changes: boolean // it may change things, not only look
-  knowledge: boolean // it may search the person's Volumes and Chronicles
+  knowledge: boolean // it may search the person's Volumes and Chronicles, where a tenant lets programs
   wideRoles: boolean // it may use their roles over the whole deployment
 }
 
@@ -47,7 +53,6 @@ export interface ConnectedProgram {
   tenantId: string
   changes: boolean
   knowledge: boolean
-  knowledgeOff: boolean // its tenant lets no program search
   search: ProgramSearch | null // null is as the person's chat
   withinTenant: boolean // without the person's roles over the whole deployment
   connectedAt: string // RFC 3339
@@ -56,6 +61,7 @@ export interface ConnectedProgram {
 
 export interface ListProgramsResponse extends ResponseStatus {
   programs: ConnectedProgram[]
+  tenants: ProgramTenant[]
   enabled: boolean // the deployment lets people connect programs
   address?: string // where a program connects, while it does
 }

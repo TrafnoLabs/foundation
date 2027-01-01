@@ -31,6 +31,7 @@ package wiring
 import (
 	"context"
 	"net"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -532,10 +533,24 @@ func GrantChanges(nc *nats.Conn) func(ctx context.Context) (<-chan struct{}, err
 // None of them answers for a deleted tenant (notClosed), and those of a trial
 // say so (onTrial).
 func RoutesAll(router gin.IRouter, env *Env) {
-	router = router.Group("", notClosed, onTrial)
+	router = public(router)
 	for _, f := range Features() {
 		if f.Routes != nil {
 			f.Routes(router, env)
 		}
 	}
+}
+
+// public is router with what every public route goes through. It is still the
+// whole server to a feature that asks for it as an http.Handler, as /mcp does
+// to work within the process: a gin group alone is not (forge 099-166).
+func public(router gin.IRouter) gin.IRouter {
+	group := router.Group("", notClosed, onTrial)
+	if h, ok := router.(http.Handler); ok {
+		return struct {
+			gin.IRouter
+			http.Handler
+		}{group, h}
+	}
+	return group
 }

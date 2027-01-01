@@ -3,6 +3,7 @@ import { OrbitCamera } from '../camera/OrbitCamera.ts'
 import { Loop } from '../core/Loop.ts'
 import { StatsOverlay } from '../debug/StatsOverlay.ts'
 import { Input } from '../input/Input.ts'
+import { Pace } from '../render/Pace.ts'
 import { Renderer } from '../render/Renderer.ts'
 import { WalkGrid, type Point } from '../nav/WalkGrid.ts'
 import { moonLight, moons, type MoonPhase } from '../sky/Moons.ts'
@@ -39,7 +40,11 @@ import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCook
 import { levelled } from './Ground.ts'
 import { entryOf } from './Entry.ts'
 import { fitted, LandGround, MOST_DABS, shape, type Brush, type Land, type Stroke } from './Land.ts'
+import type { Laid } from './GroundMap.ts'
 import { drawLand, putOnLand, type LandLook } from './LandMesh.ts'
+import type { Lamp } from './LightMap.ts'
+import { weather } from './Look.ts'
+import { Scenery, type Standing } from './Scenery.ts'
 import { airAt, between, Falling, fogReach, lookOf, usual, type Look } from './Air.ts'
 import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
 import { Things } from './Things.ts'
@@ -146,6 +151,7 @@ export interface AreaStats {
   backend: string
   fps: number
   frameMs: number
+  share: number // of the full resolution it is drawn with, each way
   worstMs: number
   drawCalls: number
   triangles: number
@@ -174,6 +180,14 @@ const GOOD = 0x4caf50
 const BAD = 0xe53935
 const SELECT = 0xffd54f
 const EDGE_COLORS: Record<string, number> = { road: 0xff9800, grass: 0x8bc34a }
+// Where the lights of the sky stand
+const DIRECTIONS = {
+  sun: new THREE.Vector3(0.7, 0.66, 0.42).normalize(),
+  greater: new THREE.Vector3(-0.6, 0.8, -0.2).normalize(),
+  lesser: new THREE.Vector3(0.3, 0.9, -0.7).normalize(),
+}
+const ROOM = new THREE.Color(0x8a6244)
+const BREEZE = new THREE.Vector2(0.35, 0.12) // where nothing is said of the wind
 const AIR_TURNS = 4 // seconds one light takes to become the next in play
 
 // A viewport onto a story game area: the renderer, the
@@ -195,10 +209,13 @@ export class AreaViewport {
   private readonly opts: AreaViewportOptions
   private set: PieceSet
   private area: AreaDef
-  private readonly pieces = new Map<string, { key: string; group: THREE.Group; slab?: number }>()
-  private readonly piecesGroup = new THREE.Group()
+  private readonly pieces = new Map<string, { key: string; group: THREE.Group; laid: Laid[] }>()
+  // What stands still as it is drawn: the pieces are not in the scene themselves
+  private readonly scenery = new Scenery()
+  private readonly pace = new Pace()
+  private lamps: Lamp[] = []
   private readonly grid = new THREE.Group()
-  private readonly ground: THREE.Mesh
+  private readonly ground: THREE.Mesh // about a room or a piece of land
   private readonly preview = new THREE.Group()
   private readonly selection: THREE.LineSegments
   private readonly remotes = new Map<string, { group: THREE.Group; label: HTMLDivElement; key: string }>()
@@ -225,9 +242,7 @@ export class AreaViewport {
   private cursorTick = 0
   private lastCursor = ''
   private lighting: Lighting
-  private readonly lightsGroup = new THREE.Group()
   private readonly sun = new THREE.DirectionalLight(0xfff1dc, 2.4)
-  private readonly hemi = new THREE.HemisphereLight(0xbcd2ff, 0x3a3020, 0.7)
   private readonly greaterMoon = new THREE.DirectionalLight(0xe8e2d4, 0.0)
   private readonly lesserMoon = new THREE.DirectionalLight(0xb8c8ff, 0.0)
   // The light and weather as they are drawn, what they are changing from and
@@ -237,6 +252,7 @@ export class AreaViewport {
   private lookWas: Look | null = null
   private turned = 1
   private airNow = ''
+  private readonly shadowAt = new THREE.Vector3()
   private airTick = 0
   private airShown: number | null = null
   private readonly fog = new THREE.Fog(0x9fb6cf, 100, 1000)
@@ -348,6 +364,8 @@ export class AreaViewport {
     canvas.tabIndex = 0
     renderer.three.shadowMap.enabled = true
     renderer.three.shadowMap.type = THREE.PCFShadowMap
+    // as film takes light: what is bright pales slowly instead of being cut off
+    renderer.three.toneMapping = THREE.ACESFilmicToneMapping
     this.input = new Input(canvas)
     renderer.track(this.orbit.camera)
 
@@ -355,14 +373,14 @@ export class AreaViewport {
     this.ground.rotation.x = -Math.PI / 2
     this.ground.position.y = -0.32
     this.ground.receiveShadow = true
-    this.scene.add(this.ground, this.grid, this.piecesGroup, this.preview, this.lightsGroup, this.shell, this.landGroup, this.stood.group)
+    this.scene.add(this.ground, this.grid, this.scenery.group, this.preview, this.landGroup, this.stood.group)
     for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) {
-      l.castShadow = true
       l.shadow.mapSize.set(2048, 2048)
-      l.shadow.bias = -0.0005
+      l.shadow.bias = -0.0004
+      l.shadow.normalBias = 0.04
       this.scene.add(l, l.target)
     }
-    this.scene.add(this.hemi, this.ghost, this.falling.group)
+    this.scene.add(this.ghost, this.falling.group)
 
     this.selection = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicNodeMaterial({ color: SELECT }))
     this.selection.visible = false
@@ -410,7 +428,7 @@ export class AreaViewport {
     this.applyLighting()
     this.updateHint()
 
-    this.loop = new Loop({ step: (dt) => this.step(dt), render: () => this.render() })
+    this.loop = new Loop({ step: (dt) => this.step(dt), render: (_, dt) => this.frame(dt) })
     this.loop.start()
   }
 
@@ -461,7 +479,6 @@ export class AreaViewport {
     this.set = set
     this.groundNow()
     if (relayout) this.layout(true)
-    for (const p of this.pieces.values()) this.piecesGroup.remove(p.group)
     this.pieces.clear()
     this.syncPieces()
   }
@@ -653,27 +670,36 @@ export class AreaViewport {
     if (this.story) this.redrawThings()
   }
 
-  // Draws the land in the colours of what lies on it
+  // What stands still, for its drawing and its light
+  private standing(): Standing {
+    const c = this.set.cell
+    const smoke: THREE.Vector3[] = []
+    for (const { group } of this.pieces.values()) {
+      group.updateMatrixWorld(true)
+      for (const at of (group.children[0].userData.smoke ?? []) as [number, number, number][]) {
+        const v = group.children[0].localToWorld(new THREE.Vector3(...at))
+        smoke.push(v.setY(v.y + this.up(v.x, v.z)))
+      }
+    }
+    const pieces: THREE.Object3D[] = [...this.pieces.values()].map((p) => p.group)
+    if (this.set.interior) pieces.push(this.shell)
+    return { width: this.area.width * c, depth: this.area.depth * c, inside: !!this.set.interior, land: this.land, pieces, things: this.stood.group, lamps: this.lamps, smoke }
+  }
+
+  // Draws the pieces and the ground with what lies on it
   private drawGround(): void {
     for (const m of [this.look?.land, this.look?.water]) m?.geometry.dispose()
     this.landGroup.clear()
     this.look = null
-    if (!this.land) {
-      this.ground.position.y = -0.32
-      return
+    this.scenery.slabs = [...this.pieces.values()].flatMap((p) => p.laid)
+    this.scenery.draw(this.standing())
+    if (this.land) {
+      this.look = drawLand(this.land, this.scenery.groundMaterial!)
+      this.landGroup.add(this.look.land)
+      if (this.look.water) this.landGroup.add(this.look.water)
     }
-    const slabs = new Map<number, number>()
-    for (const [id, { slab }] of this.pieces) {
-      const pl = this.area.pieces[id]
-      const p = pl && pieceOf(this.set, pl.piece)
-      if (!p || slab === undefined) continue
-      const t = turned(p, pl.rot)
-      for (let z = pl.z; z < pl.z + t.d; z++) for (let x = pl.x; x < pl.x + t.w; x++) slabs.set(z * this.area.width + x, slab)
-    }
-    this.look = drawLand(this.land, (x, z) => slabs.get(z * this.area.width + x))
-    this.landGroup.add(this.look.land)
-    if (this.look.water) this.landGroup.add(this.look.water)
-    this.ground.position.y = this.look.floor
+    this.ground.visible = !!this.land || !!this.set.interior
+    this.ground.position.y = this.look?.floor ?? -0.32
   }
 
   // A rectangle's outline over the ground
@@ -880,7 +906,6 @@ export class AreaViewport {
     this.talk.end()
     this.area = this.withNight(area)
     this.set = set
-    for (const p of this.pieces.values()) this.piecesGroup.remove(p.group)
     this.pieces.clear()
     this.groundNow()
     this.layout(true)
@@ -998,7 +1023,6 @@ export class AreaViewport {
         this.home = null
         this.area = area
         this.set = set
-        for (const p of this.pieces.values()) this.piecesGroup.remove(p.group)
         this.pieces.clear()
         this.groundNow()
         this.layout(false)
@@ -1132,6 +1156,7 @@ export class AreaViewport {
       ;[this.fog.near, this.fog.far] = fogReach(this.lit.haze, 0, ...this.fogUsual)
     }
     eye.updateProjectionMatrix()
+    this.fitShadow(true)
     this.renderer.render(this.scene, eye)
     ;[this.grid.visible, this.selection.visible, this.scene.fog] = had
     return this.renderer.canvas
@@ -1145,6 +1170,7 @@ export class AreaViewport {
       backend: this.renderer.backend,
       fps: l.fps,
       frameMs: l.frameMs,
+      share: this.pace.share,
       worstMs: l.worstMs,
       drawCalls: info.drawCalls,
       triangles: info.triangles,
@@ -1206,6 +1232,7 @@ export class AreaViewport {
     this.hud.dispose()
     this.nightHud.dispose()
     this.falling.dispose()
+    this.scenery.dispose()
     this.storyPanel.dispose()
     this.caption.remove()
     this.hint.remove()
@@ -1250,19 +1277,6 @@ export class AreaViewport {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
     this.grid.add(new THREE.LineSegments(g, new THREE.LineBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })))
     this.scene.add(this.grid)
-    // Shadows cover the area
-    const r = Math.max(W, D) * 0.75
-    for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) {
-      const cam = l.shadow.camera as THREE.OrthographicCamera
-      cam.left = -r
-      cam.right = r
-      cam.top = r
-      cam.bottom = -r
-      cam.near = 1
-      cam.far = r * 6
-      cam.updateProjectionMatrix()
-      l.target.position.set(W / 2, 0, D / 2)
-    }
     this.applyLighting()
     if (first) {
       this.orbit.target.set(W / 2, this.up(W / 2, D / 2), D / 2)
@@ -1274,21 +1288,23 @@ export class AreaViewport {
 
   private applyLighting(): void {
     const c = this.set.cell
-    const cx = (this.area.width * c) / 2
-    const cz = (this.area.depth * c) / 2
     const far = Math.max(this.area.width, this.area.depth) * c * 2
     const night = this.lighting === 'night'
-    this.sun.intensity = night ? 0 : 2.4
-    this.sun.castShadow = !night
-    this.sun.position.set(cx + far * 0.5, far, cz + far * 0.3)
-    // The greater moon: wide, soft, slightly warm; the lesser: small, cool, hard
+    const inside = !!this.set.interior
+    // The sun stands low enough for what it lights to have a side in shade.
+    // The greater moon: wide, soft; the lesser: small, cool, hard.
     const m = moons(this.night, this.story ? this.rules.moons : undefined)
-    this.greaterMoon.intensity = night ? 0.55 * moonLight(m.greater) : 0
-    this.greaterMoon.castShadow = night
-    this.greaterMoon.position.set(cx - far * 0.6, far * 0.8, cz - far * 0.2)
-    this.lesserMoon.intensity = night ? 0.4 * moonLight(m.lesser) : 0
-    this.lesserMoon.castShadow = night
-    this.lesserMoon.position.set(cx + far * 0.3, far * 0.9, cz - far * 0.7)
+    this.sun.intensity = night ? 0 : 3.4
+    this.greaterMoon.intensity = night ? 1.5 * moonLight(m.greater) : 0
+    this.lesserMoon.intensity = night ? 1.1 * moonLight(m.lesser) : 0
+    // a room has a roof, though one looks in over its walls
+    for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) if (inside) l.intensity *= 0.3
+    // One of them casts shadows, and one that gives no light is not worked out
+    const key = !night ? this.sun : this.greaterMoon.intensity >= this.lesserMoon.intensity ? this.greaterMoon : this.lesserMoon
+    for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) {
+      l.castShadow = l === key
+      l.visible = l.intensity > 0
+    }
     // What the area's own light and weather make of it
     const now = this.airOf()
     const [area, was] = [this.area.id, this.airNow.split(' ')[0]]
@@ -1300,16 +1316,57 @@ export class AreaViewport {
     const to = lookOf(this.area.air?.[now.at], night)
     const look = (this.lit = this.lookWas ? between(this.lookWas, to, this.turned) : to)
     this.sun.color.copy(look.light)
-    this.hemi.color.copy(look.above)
-    this.hemi.groundColor.copy(look.below)
-    this.hemi.intensity = (night ? 0.35 : 1.1) * look.bright
+    const { sky } = this.scenery
+    sky.color.copy(look.above)
+    sky.ground.copy(look.below)
+    if (inside) {
+      // what comes back from its boards and walls
+      sky.color.lerp(ROOM, 0.6)
+      sky.ground.lerp(ROOM, 0.5)
+    }
+    sky.intensity = (inside ? 1 : night ? 1.15 : 1.5) * look.bright
+    this.renderer.three.toneMappingExposure = night ? 1.15 : 0.95
+    weather.snow.value = look.lies
+    weather.night.value = night && !inside ? 0.45 : 0
+    weather.wind.value.copy(look.wind).multiplyScalar(0.09).add(BREEZE)
+    weather.sky.value.copy(look.sky)
+    weather.glint.value.copy(key.color).multiplyScalar(key.intensity * look.bright * 0.5)
+    weather.sun.value.copy(DIRECTIONS[key === this.sun ? 'sun' : key === this.greaterMoon ? 'greater' : 'lesser'])
     for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) l.intensity *= look.bright
     this.scene.background = look.sky
     this.fog.color.copy(look.fog)
     this.fogUsual = night ? [far * 0.35, far * 1.4] : [far * 0.6, far * 2.5]
     this.scene.fog = this.fog
-    this.lightsGroup.visible = night || !!this.set.interior // a room's hearth burns by day too
+    this.fitShadow()
     this.drawMoonHud(night ? m : null)
+  }
+
+  // The shadow is drawn about what the camera looks at, no wider than is seen,
+  // so that the same few pixels of it are sharp. It moves by whole pixels, or
+  // its edges would crawl as the camera goes.
+  private fitShadow(all = false): void {
+    const c = this.set.cell
+    const [W, D] = [this.area.width * c, this.area.depth * c]
+    const whole = Math.hypot(W, D) / 2 + 4
+    const r = all ? whole : Math.min(whole, Math.max(14, this.orbit.distance * 1.15))
+    for (const [l, way] of [[this.sun, DIRECTIONS.sun], [this.greaterMoon, DIRECTIONS.greater], [this.lesserMoon, DIRECTIONS.lesser]] as const) {
+      const at = this.shadowAt
+      if (all || r === whole) at.set(W / 2, 0, D / 2)
+      else at.copy(this.orbit.target)
+      const texel = (2 * r) / l.shadow.mapSize.x
+      const right = new THREE.Vector3(0, 1, 0).cross(way).normalize()
+      const up = new THREE.Vector3().crossVectors(way, right)
+      for (const axis of [right, up]) at.addScaledVector(axis, Math.round(at.dot(axis) / texel) * texel - at.dot(axis))
+      l.target.position.copy(at)
+      l.position.copy(at).addScaledVector(way, r * 2 + 40)
+      const cam = l.shadow.camera as THREE.OrthographicCamera
+      if (cam.right === r) continue
+      cam.left = cam.bottom = -r
+      cam.right = cam.top = r
+      cam.near = 1
+      cam.far = r * 4 + 80
+      cam.updateProjectionMatrix()
+    }
   }
 
   // Which entry of the area's air is seen now. Whoever edits an area sees it
@@ -1383,6 +1440,8 @@ export class AreaViewport {
     }
   }
 
+  private shellDrawn: THREE.Object3D | undefined
+
   // Adds, replaces and removes piece groups to match the area
   private syncPieces(): void {
     const c = this.set.cell
@@ -1392,29 +1451,29 @@ export class AreaViewport {
       const key = JSON.stringify(pl) + (this.land && p ? this.land.under({ x: pl.x, z: pl.z, ...size(turned(p, pl.rot)) }) : '')
       const have = this.pieces.get(id)
       if (have?.key === key) continue
-      if (have) this.piecesGroup.remove(have.group)
       const group = this.placedModel(pl, c)
       if (!group) continue
       group.userData.placement = id
-      const slab = this.land ? putOnLand(group, this.land) : undefined
-      this.piecesGroup.add(group)
-      this.pieces.set(id, { key, group, slab })
+      this.pieces.set(id, { key, group, laid: this.land ? putOnLand(group, this.land) : [] })
       changed = true
     }
-    for (const [id, have] of this.pieces) {
+    for (const id of this.pieces.keys()) {
       if (this.area.pieces?.[id]) continue
-      this.piecesGroup.remove(have.group)
       this.pieces.delete(id)
       changed = true
     }
-    if (changed) {
-      this.landDrawn = this.landKey
-      this.drawGround()
-    }
     const water = this.land?.water
     const other = this.stood.sync(this.area.things, (x, z) => this.up(x, z), water === undefined ? undefined : water / 10)
+    if (this.set.interior && this.shellDrawn !== this.shell.children[0]) {
+      this.shellDrawn = this.shell.children[0]
+      changed = true
+    }
     if (changed || other) {
       this.rebuildLights()
+      if (changed) {
+        this.landDrawn = this.landKey
+        this.drawGround()
+      } else this.scenery.light(this.standing())
       this.drawSelection()
       if (this.playing) this.buildWalk()
     }
@@ -1434,30 +1493,25 @@ export class AreaViewport {
     return g
   }
 
-  // Night lights from the pieces that name them (hearths, windows, a well's lamp)
+  // The lamps of the pieces that name them (hearths, windows, a well's lamp)
+  // and of the things; their light is worked out once, for all of the area
   private rebuildLights(): void {
-    this.lightsGroup.clear()
-    this.pointLights = 0
+    this.lamps = []
     const v = new THREE.Vector3()
+    const lamp = (at: THREE.Vector3, c: THREE.Color, strength: number, reach: number) => this.lamps.push({ x: at.x, y: at.y, z: at.z, color: [c.r * strength, c.g * strength, c.b * strength], reach })
+    const fire = new THREE.Color(0xff9a45)
     for (const { group } of this.pieces.values()) {
       const pts = group.userData.lights as [number, number, number][] | undefined
       if (!pts) continue
       group.updateMatrixWorld(true)
-      const model = group.children[0]
-      for (const [x, y, z] of pts) {
-        v.set(x, y, z)
-        model.localToWorld(v)
-        const l = new THREE.PointLight(0xffa64d, 30, 18, 2)
-        l.position.copy(v)
-        l.position.y += this.up(v.x, v.z)
-        this.lightsGroup.add(l)
-        this.pointLights++
+      for (const at of pts) {
+        group.children[0].localToWorld(v.set(...at))
+        v.y += this.up(v.x, v.z)
+        lamp(v, fire, this.set.interior ? 60 : 34, this.set.interior ? 20 : 18)
       }
     }
-    for (const l of this.stood.lights()) {
-      this.lightsGroup.add(l)
-      this.pointLights++
-    }
+    for (const l of this.stood.lights()) lamp(l.position, l.color, l.intensity, l.distance || 20)
+    this.pointLights = this.lamps.length
   }
 
   // Adds, moves and removes the people to match the area
@@ -3280,14 +3334,23 @@ export class AreaViewport {
     return all.filter(Boolean).join(' · ')
   }
 
+  // A frame of the loop: a slow machine is given fewer pixels
+  private frame(dt: number): void {
+    if (this.pace.frame(dt * 1000)) this.renderer.setShare(this.pace.share)
+    this.render()
+  }
+
   private render(): void {
+    this.fitShadow()
+    const night = this.lighting === 'night'
+    this.scenery.step(performance.now() / 1000, night || !!this.set.interior, (night ? 0.16 : 1) * this.lit.bright) // a room's hearth burns by day too
     this.renderer.render(this.scene, this.orbit.camera)
     this.lastInfo = this.renderer.info()
     this.placeLabels()
     if (this.overlay) {
       const s = this.stats()
       this.overlay.set('backend', s.backend)
-      this.overlay.set('frame', `${s.frameMs.toFixed(1)} ms (${s.fps.toFixed(0)} fps)`)
+      this.overlay.set('frame', `${s.frameMs.toFixed(1)} ms (${s.fps.toFixed(0)} fps)${s.share < 1 ? ` · ${Math.round(s.share * 100)}% of the pixels each way` : ''}`)
       this.overlay.set('draws', `${s.drawCalls} · ${s.triangles.toLocaleString()} tris`)
       this.overlay.set('pieces', `${s.pieces}${this.lighting === 'night' ? ` · ${s.lights} lights` : ''}`)
     }

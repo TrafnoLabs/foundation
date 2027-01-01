@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu'
 import type { Lies } from './LandMesh.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
+import type { SurfaceName } from '../render/Surfaces.ts'
+import type { Made } from './Weld.ts'
 
 // Placeholder piece models made in code (models as code: forge plan
 // 300 › 11): low poly, flat shaded, one colour per part, in the art style's
@@ -9,20 +11,21 @@ import { mulberry32 } from '../voxel/Noise.ts'
 // z south and y up; the viewport turns and places it.
 
 const palette = {
-  grass: 0x5f7d3c,
-  grassDark: 0x4e6a31,
-  dirt: 0x8a6a45,
+  grass: 0x66783c,
+  grassDark: 0x566833,
+  dirt: 0x8a7150,
   earth: 0x9a8160,
   stone: 0x9a958c,
   stoneDark: 0x77726a,
-  thatch: 0x7a5a32,
+  thatch: 0x94784a,
   roofSlate: 0x4b4f58,
-  timber: 0x6e3b26,
+  timber: 0x74503a,
   wood: 0x7b5a3a,
   bark: 0x5a4030,
-  leaf: 0x3f6b35,
-  leafDark: 0x2f5530,
+  leaf: 0x5f7a38,
+  leafDark: 0x486a3a,
   barley: 0xc7a54a,
+  ripe: 0xa98638,
   furrow: 0x6d5236,
   window: 0xffb347,
   water: 0x3b5d7a,
@@ -35,6 +38,58 @@ const palette = {
   crock: 0xa86a4a,
   dusk: 0x6d86b0,
   milk: 0xf2efe6,
+}
+
+// The ground where no piece lays another
+export const MEADOW = 0x60713a
+
+// What each color of the palette is made of; one that is not here is plain
+const made: Partial<Record<keyof typeof palette, SurfaceName>> = {
+  grass: 'grass',
+  grassDark: 'grass',
+  dirt: 'earth',
+  earth: 'earth',
+  furrow: 'earth',
+  stone: 'stone',
+  stoneDark: 'stone',
+  thatch: 'thatch',
+  roofSlate: 'slate',
+  timber: 'boards',
+  wood: 'wood',
+  plank: 'boards',
+  plankDark: 'wood',
+  bark: 'bark',
+  leaf: 'leaves',
+  leafDark: 'leaves',
+  barley: 'straw',
+  plaster: 'plaster',
+  cloth: 'cloth',
+  wool: 'cloth',
+}
+const surfaceOf = new Map<number, SurfaceName>(Object.entries(made).map(([name, s]) => [palette[name as keyof typeof palette], s]))
+
+const bare = new Set<number>([palette.dirt, palette.earth, palette.furrow])
+export const isBare = (color: number): boolean => bare.has(color)
+
+const color = new THREE.Color()
+const size = new THREE.Vector3()
+
+// What a mesh of a piece is made of: as it says itself, or by its color. A
+// beam is one piece of wood, where a wall of the same is boards.
+export function madeOf(m: THREE.Mesh): Made {
+  if (m.userData.made) return m.userData.made as Made
+  const surface = surfaceOf.get(color.copy((m.material as THREE.MeshStandardNodeMaterial).color).getHex()) ?? 'plain'
+  if (surface !== 'boards' && surface !== 'stone') return { surface }
+  m.geometry.computeBoundingBox()
+  m.geometry.boundingBox!.getSize(size)
+  const sides = [size.x, size.y, size.z].sort((a, b) => b - a)
+  if (surface === 'stone') return { surface: sides[1] < 0.5 ? 'plain' : 'stone' }
+  return { surface: sides[1] < 0.5 ? 'wood' : 'boards' }
+}
+
+function makes<T extends THREE.Object3D>(m: T, as: Made): T {
+  m.userData.made = as
+  return m
 }
 
 const materials = new Map<string, THREE.MeshStandardNodeMaterial>()
@@ -79,10 +134,11 @@ function gable(w: number, h: number, d: number, color: number, x: number, y: num
   const hd = d / 2
   // prettier-ignore
   const v = new Float32Array([
-    -hw, 0, -hd,  hw, 0, -hd,  hw, h, 0,   -hw, 0, -hd,  hw, h, 0,  -hw, h, 0, // north slope
-    -hw, 0, hd,  -hw, h, 0,   hw, h, 0,    -hw, 0, hd,   hw, h, 0,   hw, 0, hd, // south slope
-    -hw, 0, -hd, -hw, h, 0,  -hw, 0, hd, // west gable
-    hw, 0, -hd,   hw, 0, hd,  hw, h, 0, // east gable
+    -hw, 0, -hd,  hw, h, 0,  hw, 0, -hd,   -hw, 0, -hd,  -hw, h, 0,  hw, h, 0, // north slope
+    -hw, 0, hd,   hw, h, 0,  -hw, h, 0,    -hw, 0, hd,   hw, 0, hd,  hw, h, 0, // south slope
+    -hw, 0, -hd, -hw, 0, hd, -hw, h, 0, // west gable
+    hw, 0, -hd,   hw, h, 0,  hw, 0, hd, // east gable
+    -hw, 0, -hd,  hw, 0, -hd, hw, 0, hd,   -hw, 0, -hd,  hw, 0, hd,  -hw, 0, hd, // under it
   ])
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(v, 3))
@@ -112,29 +168,109 @@ function strip(x1: number, z1: number, x2: number, z2: number, width: number, co
   return lies(m, { how: 'flat', color, outline: [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]] })
 }
 
-function tree(g: THREE.Group, x: number, z: number, scale: number, rand: () => number): void {
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * scale, 0.35 * scale, 2.4 * scale, 6), material(palette.bark))
-  trunk.position.set(x, 1.2 * scale, z)
+// A stream of chance of its own for how something looks: it takes so many
+// numbers from where the piece's come from, whatever it needs, so that a new
+// look leaves the trees of every area already laid out where they stand
+function apart(rand: () => number, takes: number): () => number {
+  let seed = 0
+  for (let i = 0; i < takes; i++) seed = (seed * 31 + Math.floor(rand() * 2 ** 31)) >>> 0
+  return mulberry32(seed)
+}
+
+function tree(g: THREE.Group, x: number, z: number, scale: number, from: () => number): void {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.42 * scale, 2.9 * scale, 6), material(palette.bark))
+  trunk.position.set(x, 1.45 * scale, z)
   trunk.castShadow = true
   g.add(trunk)
   const r = 0.6 * scale
   blockers(g, [[x - r, z - r, x + r, z + r]])
+  const rand = apart(from, 7)
   const leaf = rand() < 0.5 ? palette.leaf : palette.leafDark
-  for (let i = 0; i < 2; i++) {
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry((2.1 - i * 0.6) * scale, 0), material(leaf))
-    crown.position.set(x + (rand() - 0.5) * 0.4, (3.2 + i * 1.5) * scale, z + (rand() - 0.5) * 0.4)
-    crown.rotation.y = rand() * Math.PI
+  const turn = rand() * 6.28
+  // a crown over the trunk and smaller ones about it, none of them round
+  for (let i = 0; i < 4; i++) {
+    const a = turn + i * 2.1
+    const out = i === 0 ? 0 : 1.15 * scale
+    const big = (i === 0 ? 1.75 : 1.15 + rand() * 0.3) * scale
+    const crown = new THREE.Mesh(crownShape(rand), material(leaf))
+    crown.scale.set(big, big * 0.85, big)
+    crown.position.set(x + Math.cos(a) * out, (i === 0 ? 4.5 : 3.1 + rand() * 0.7) * scale, z + Math.sin(a) * out)
     crown.castShadow = true
     crown.receiveShadow = true
-    g.add(crown)
+    g.add(makes(crown, { surface: 'leaves', sway: 0.22 * scale }))
   }
 }
 
-function tufts(g: THREE.Group, W: number, D: number, n: number, rand: () => number): void {
-  for (let i = 0; i < n; i++) {
-    const t = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), material(palette.grassDark))
-    t.position.set((rand() - 0.5) * (W - 1), 0.25, (rand() - 0.5) * (D - 1))
-    g.add(t)
+// A ball of eighty faces, its corners pushed in and out
+function crownShape(rand: () => number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1)
+  const at = g.getAttribute('position')
+  const by = new Map<string, number>()
+  for (let i = 0; i < at.count; i++) {
+    const k = [at.getX(i), at.getY(i), at.getZ(i)].map((v) => v.toFixed(3)).join()
+    let f = by.get(k)
+    if (f === undefined) by.set(k, (f = 0.84 + rand() * 0.3))
+    at.setXYZ(i, at.getX(i) * f, at.getY(i) * f, at.getZ(i) * f)
+  }
+  return g
+}
+
+// A few blades that lean apart
+function blades(n: number, high: number, rand: () => number): number[] {
+  const at: number[] = []
+  for (let b = 0; b < n; b++) {
+    const a = rand() * 6.28
+    const [dx, dz] = [Math.cos(a), Math.sin(a)]
+    const [up, lean] = [high * (0.6 + rand() * 0.6), 0.1 + rand() * 0.25]
+    const tip = [dx * (0.08 + lean), up, dz * (0.08 + lean)]
+    const [l, r] = [[dx * 0.08 - dz * 0.06, 0, dz * 0.08 + dx * 0.06], [dx * 0.08 + dz * 0.06, 0, dz * 0.08 - dx * 0.06]]
+    at.push(...l, ...tip, ...r)
+  }
+  return at
+}
+
+// The same triangles looking the other way too
+function both(at: number[]): number[] {
+  const back: number[] = []
+  for (let i = 0; i < at.length; i += 9) back.push(...at.slice(i + 6, i + 9), ...at.slice(i + 3, i + 6), ...at.slice(i, i + 3))
+  return [...at, ...back]
+}
+
+// What grows of itself: grass of four kinds, flowers of three, and a stone
+const wild = new Map<number, THREE.Mesh>()
+export function wildGrowth(kind: number): THREE.Mesh {
+  let m = wild.get(kind)
+  if (m) return m
+  const rand = mulberry32(kind + 40)
+  let g = new THREE.BufferGeometry()
+  if (kind === 7) g = new THREE.DodecahedronGeometry(0.24).scale(1, 0.55, 0.8)
+  else if (kind < 4) g.setAttribute('position', new THREE.Float32BufferAttribute(blades(5, 0.5, rand), 3))
+  else {
+    // heads alone: their stalks are not seen from where one looks
+    const at: number[] = []
+    for (let i = 0; i < 4; i++) {
+      const [x, z, y, r] = [(rand() - 0.5) * 0.7, (rand() - 0.5) * 0.7, 0.24 + rand() * 0.16, 0.06]
+      at.push(x - r, y, z - r, x - r, y, z + r, x + r, y, z + r, x - r, y, z - r, x + r, y, z + r, x + r, y, z - r)
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  }
+  const colors = [0x7c8a42, 0x6a7a38, 0x8c8f4a, 0x5e7036, 0xe9e4d2, 0xe0b84e, 0xa78fc4, palette.stone]
+  m = new THREE.Mesh(g, material(colors[kind]))
+  makes(m, { surface: 'plain', sway: kind === 7 ? 0 : 0.16 })
+  wild.set(kind, m)
+  return m
+}
+
+// Tussocks, higher than what grows everywhere, each blade seen from both sides
+function tufts(g: THREE.Group, W: number, D: number, n: number, from: () => number): void {
+  const rand = apart(from, n * 2)
+  for (let i = 0; i < n * 3; i++) {
+    const [x, z] = [(rand() - 0.5) * (W - 1), (rand() - 0.5) * (D - 1)]
+    const shape = new THREE.BufferGeometry()
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(both(blades(6, 0.7, rand)), 3))
+    const t = new THREE.Mesh(shape, material(rand() < 0.5 ? palette.grassDark : palette.grass))
+    t.position.set(x, 0, z)
+    g.add(makes(t, { surface: 'plain', sway: 0.25, up: true }))
   }
 }
 
@@ -166,12 +302,6 @@ export function interiorShell(W: number, D: number): THREE.Group {
   const floor = box(W, 0.3, D, palette.plank, W / 2, -0.3, D / 2)
   floor.castShadow = false
   g.add(floor)
-  // board seams along x
-  for (let z = 0.5; z < D; z += 0.5) {
-    const seam = box(W, 0.01, 0.03, palette.plankDark, W / 2, 0, z)
-    seam.castShadow = false
-    g.add(seam)
-  }
   const t = 0.3
   const h = 2.8
   g.add(
@@ -250,7 +380,15 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       const rows = 7
       for (let i = 0; i < rows; i++) {
         const x = -W / 2 + 1 + (i * (W - 2)) / (rows - 1)
-        g.add(long(0.7, 0.55, D - 1.6, palette.barley, x, 0, 0))
+        g.add(makes(long(0.5, 0.3, D - 1.6, palette.barley, x, 0, 0), { surface: 'straw' }))
+        for (let z = -D / 2 + 1; z < D / 2 - 0.9; z += 0.42) {
+          const shape = new THREE.BufferGeometry()
+          shape.setAttribute('position', new THREE.Float32BufferAttribute(both(blades(6, 1.05, rand)), 3))
+          const ears = new THREE.Mesh(shape, material(rand() < 0.5 ? palette.barley : palette.ripe))
+          ears.scale.set(1.7, 1, 1.7)
+          ears.position.set(x + (rand() - 0.5) * 0.3, 0, z)
+          g.add(makes(ears, { surface: 'plain', sway: 0.35, up: true }))
+        }
       }
       g.add(long(W, 0.15, 0.3, palette.grassDark, 0, 0, -D / 2 + 0.15), long(W, 0.15, 0.3, palette.grassDark, 0, 0, D / 2 - 0.15))
       break
@@ -268,10 +406,8 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       g.add(box(1.4, 2.2, 0.2, palette.timber, W / 4, 0, 2.05)) // the door, facing the path
       door(g, W / 4, 3.4)
       for (const x of [-5, -1.5, 2]) g.add(box(1.2, 1, 0.15, palette.window, x, 2, 2.05, 1.6)) // windows
-      lights(g, [
-        [-1.5, 2.2, 3.2],
-        [-5.2, 9, -3.2],
-      ])
+      lights(g, [-5, -1.5, 2].map((x) => [x, 2.3, 3.2]))
+      g.userData.smoke = [[-5.2, 8.6, -3.2]]
       break
     }
     case 'barn': {

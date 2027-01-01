@@ -42,9 +42,10 @@ test('wind blows away from where it comes from', () => {
 })
 
 test('half way between two looks', () => {
-  const l = between(usual(false), lookOf({ bright: 0, falls: 'snow', much: 1, sight: 50 }, false), 0.5)
+  const l = between(usual(false), lookOf({ bright: 0, falls: 'snow', much: 1, lies: 1, sight: 50 }, false), 0.5)
   assert.equal(l.bright, 0.5)
   assert.equal(l.snow, 0.5)
+  assert.equal(l.lies, 0.5)
   assert.equal(l.haze, 0.01)
 })
 

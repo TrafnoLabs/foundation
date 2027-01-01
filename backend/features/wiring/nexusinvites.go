@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmjoin "github.com/SgtFlame/foundation/backend/features/gtm/join"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -16,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	tenantimpl "github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice/impl"
 	tenantproxy "github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice/proxy"
+	"github.com/SgtFlame/foundation/backend/features/mailservice"
 	"github.com/SgtFlame/foundation/backend/features/nexus/invites"
 	nexuspublic "github.com/SgtFlame/foundation/backend/features/nexus/public"
 	"github.com/gin-gonic/gin"
@@ -101,13 +104,60 @@ func sendTenantMail(ctx context.Context, env *Env, tenant uint64, connection str
 	if d == nil {
 		return errors.New("no connector dispatcher")
 	}
-	raw, _ := json.Marshal(map[string]any{"message": map[string]any{"to": []map[string]any{{"address": m.To}}, "subject": m.Subject, "format": "text", "body": m.Body}})
 	args := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}
+	conns := env.Connections()
+	if conns.Projections == nil {
+		return errors.New("the tenant's connections cannot be read")
+	}
+	c, ok, err := connections.Get(ctx, conns.Projections, tenant, connection)
+	if err != nil {
+		return errors.Join(errors.New("the tenant's invite sender cannot be read now"), err)
+	}
+	from, err := inviteFrom(c, ok, func(id string) (string, error) {
+		_, box, found, err := mailservice.Find(args, env.MailService(), tenant, id)
+		if err != nil || !found {
+			return "", err
+		}
+		return box.Address, nil
+	})
+	if err != nil {
+		return err
+	}
+	raw, _ := json.Marshal(map[string]any{"message": map[string]any{"from": map[string]any{"address": from}, "to": []map[string]any{{"address": m.To}}, "subject": m.Subject, "format": "text", "body": m.Body}})
 	args.Meta = args.Meta.WithFeature("nexus-invite-mail")
 	if _, e := d.Call(args, connectors.Call{Contract: "mail.transport@1", Operation: "send", Connection: connection, Args: raw}); e != nil {
 		return errors.Join(errors.New("the tenant's invite sender failed"), e)
 	}
 	return nil
+}
+
+// errInviteSender says what to do about a setting that names no mail
+// connection of the tenant's.
+var errInviteSender = errors.New("the invite sender in the Nexus app's settings is not one of the tenant's own mail connections: pick one there, or leave it empty")
+
+// inviteFrom is the address a tenant's connection sends invites as, which
+// mail.transport@1 asks for (forge 099-164): the first of its Send as
+// addresses, or its mailbox's on Axiom's servers. A person's own
+// connection is theirs, so it never sends for the tenant.
+func inviteFrom(c connections.Connection, found bool, mailbox func(id string) (string, error)) (string, error) {
+	if !found || c.Owner != connections.OwnerTenant {
+		return "", errInviteSender
+	}
+	if list, _ := c.Settings["from"].([]any); len(list) > 0 {
+		if a, _ := list[0].(string); strings.TrimSpace(a) != "" {
+			return strings.TrimSpace(a), nil
+		}
+	}
+	if id, _ := c.Settings["mailbox"].(string); id != "" {
+		a, err := mailbox(id)
+		if err != nil {
+			return "", errors.Join(errors.New("the invite sender's mailbox cannot be looked up now"), err)
+		}
+		if a != "" {
+			return a, nil
+		}
+	}
+	return "", errors.New("the invite sender " + c.Name + " has no address to send from: add one to the connection's Send as addresses")
 }
 
 // tenants is the tenant service the locator gives; nil without one.
