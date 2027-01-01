@@ -46,7 +46,8 @@ import type { Lamp } from './LightMap.ts'
 import { weather } from './Look.ts'
 import { Scenery, type Standing } from './Scenery.ts'
 import { airAt, between, Falling, fogReach, lookOf, usual, type Look } from './Air.ts'
-import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
+import { ashPile, buildModel, CharacterModel, interiorShell } from './Models.ts'
+import { material } from './Parts.ts'
 import { Things } from './Things.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
 
@@ -674,8 +675,10 @@ export class AreaViewport {
   private standing(): Standing {
     const c = this.set.cell
     const smoke: THREE.Vector3[] = []
+    const streets: { x: number; z: number; size: number }[] = []
     for (const { group } of this.pieces.values()) {
       group.updateMatrixWorld(true)
+      if (group.children[0].userData.street) streets.push({ x: group.position.x, z: group.position.z, size: c })
       for (const at of (group.children[0].userData.smoke ?? []) as [number, number, number][]) {
         const v = group.children[0].localToWorld(new THREE.Vector3(...at))
         smoke.push(v.setY(v.y + this.up(v.x, v.z)))
@@ -683,7 +686,7 @@ export class AreaViewport {
     }
     const pieces: THREE.Object3D[] = [...this.pieces.values()].map((p) => p.group)
     if (this.set.interior) pieces.push(this.shell)
-    return { width: this.area.width * c, depth: this.area.depth * c, inside: !!this.set.interior, land: this.land, pieces, things: this.stood.group, lamps: this.lamps, smoke }
+    return { width: this.area.width * c, depth: this.area.depth * c, inside: !!this.set.interior, land: this.land, pieces, things: this.stood.group, lamps: this.lamps, smoke, streets }
   }
 
   // Draws the pieces and the ground with what lies on it
@@ -3344,6 +3347,9 @@ export class AreaViewport {
     this.fitShadow()
     const night = this.lighting === 'night'
     this.scenery.step(performance.now() / 1000, night || !!this.set.interior, (night ? 0.16 : 1) * this.lit.bright) // a room's hearth burns by day too
+    // what would hide the player is seen through
+    const me = this.playing && !this.set.interior ? this.character?.group.position : undefined
+    weather.seen.value.set(me?.x ?? 0, (me?.y ?? 0) + 1, me?.z ?? 0, me ? 4.5 : 0)
     this.renderer.render(this.scene, this.orbit.camera)
     this.lastInfo = this.renderer.info()
     this.placeLabels()

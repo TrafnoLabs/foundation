@@ -76,13 +76,27 @@ A story game is laid out as areas, edited together and walked at night or by day
 An area is made of few, simple shapes, and is to look well and run on a computer without a graphics card of its own. So what can be worked out once is, when an area is laid out or changed, and a pixel's work is a few looks into small textures. `area/Scenery.ts` holds it together.
 
 - **Pieces are welded**: everything that stands still in a stretch of 40 m is one mesh of one material (`area/Weld.ts`). A corner keeps its color, its surface, how it glows and how far it sways. A mesh of a model says what it is made of in `userData.made`; without it its color in the palette decides (`madeOf`).
-- **Surfaces** are made in code (`render/Surfaces.ts`), 15 small tiles from grass to snow in one texture. A tile makes a color lighter and darker, so any color can be stone. It is laid on by the way a face looks, and wood runs along its longest side: no shape needs unwrapping.
-- **The ground** is one small picture of what each piece lays (`area/GroundMap.ts`), whose borders the shader makes ragged. Where nothing is laid is meadow. Grass, flowers and stones grow on what is not bare, at most 4000, in the same places each time.
+- **Surfaces** are made in code (`render/Surfaces.ts`), 16 small tiles from grass to snow in one texture. A tile makes a color lighter and darker, so any color can be stone. It is laid on by the way a face looks, and wood runs along its longest side: no shape needs unwrapping.
+- **The ground** is one small picture of what each piece lays (`area/GroundMap.ts`), whose borders the shader makes ragged. Where nothing is laid is meadow. Grass, flowers and stones grow on what is neither earth nor paved, at most 4000, in the same places each time.
 - **Lamps** are worked out once into a picture of how much light comes to each place and from where (`area/LightMap.ts`), walls in their way counted, so any number of them costs the same. The same picture darkens corners. `render/SkyLight.ts` is the light that reads it. In a room part of a lamp's light comes round what stands in its way.
 - **One light casts shadows**, the sun or the brighter moon, about what the camera looks at.
 - **What moves by itself** is moved by the shader: leaves, grass and barley with the wind of the area's air, flames, halos, smoke from the chimneys a model names (`userData.smoke`), and water.
 - **The picture gives way, not the game** (`render/Pace.ts`): when frames come late it is drawn with fewer pixels, down to half each way, and with more again when there is time. The readout of a frame (`stats`) tells the share.
-- **How a piece looks takes nothing from its stream of chance**: what stands in a walker's way is placed by the same numbers whatever the look (`apart` in `area/Models.ts`), so a new look moves no tree in an area already laid out.
+- **How a piece looks takes nothing from its stream of chance**: what stands in a walker's way is placed by the same numbers whatever the look (`apart` in `area/Parts.ts`), so a new look moves no tree in an area already laid out.
+- **Moving one piece makes only its own stretch again**: a stretch whose meshes are the same, and where they were, keeps its mesh.
+
+### Houses and a town (forge 395d)
+
+The farmland set can be a town too: `street`, `townhouse`, `tallhouse`, `shop`, `row` (two houses wall to wall), `archway` (a house over a way through), `alley`, `tavern` (with a door), `market`, `fountain` and `towngate`. A new kind of edge, `paved`, is what they have in common; it meets a road, and grass.
+
+- **Half-timbered**: plaster between dark beams, posts at the corners, a beam at each floor and crossed beams in the panels, on a foot of stone, each floor standing out a little over the one below. Two and three stories; roofs of straw, tile or slate. What a model is made of is in `area/Parts.ts` (`timbers`, `casement`, `roof`, `door`, the palette), the town's pieces in `area/Town.ts`; `house()` there draws them all from a few measures and the piece's seed, so no two are alike and each is the same every time. The farmhouse and the barn are made of the same parts.
+- **Ways stay open**: a house blocks its own ground only, and an alley and an archway are walked through from end to end. In an area with its own land the houses stand level.
+- **Ground** is `grown`, `earth` or `cobbles` (`coverOf` a color), and nothing grows on the last two.
+- **Seeing in among houses**: in play, what stands between the camera and the player opens up round them (`clearOf` in `area/Look.ts`), while its shadow stays. In the editor nothing does.
+- **Townspeople** (`area/Folk.ts`) stroll on cells whose model says `userData.street`, at most 90 by day and a sixth of them at night, in a few draws. They are only seen: nobody is stopped by them or talks to them, no story hangs on them, and each player sees their own.
+- **Small things cast no shadow**: what lies flush on a wall, such as a beam or a window (`flush`), is left out of the shadow's drawing. A town of 120 pieces is about 180 000 triangles, of which 40 000 cast a shadow.
+
+**Tests**: `area/Look.test.ts`: every piece of a town keeps to its ground and is the same each time, alleys are open, people keep clear of what stands.
 
 ### Light and weather of an area (forge 394g-5)
 

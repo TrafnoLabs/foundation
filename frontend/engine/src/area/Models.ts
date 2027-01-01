@@ -1,182 +1,9 @@
 import * as THREE from 'three/webgpu'
-import type { Lies } from './LandMesh.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
-import type { SurfaceName } from '../render/Surfaces.ts'
-import type { Made } from './Weld.ts'
+import { palette, makes, material, box, lies, long, gable, roof, timbers, facing, casement, ground, strip, apart, blockers, lights, door } from './Parts.ts'
+import { townModel } from './Town.ts'
 
-// Placeholder piece models made in code (models as code: forge plan
-// 300 › 11): low poly, flat shaded, one colour per part, in the art style's
-// palette. Each model fills its unturned
-// footprint, w × d cells of `cell` metres, centred on the origin with x east,
-// z south and y up; the viewport turns and places it.
-
-const palette = {
-  grass: 0x66783c,
-  grassDark: 0x566833,
-  dirt: 0x8a7150,
-  earth: 0x9a8160,
-  stone: 0x9a958c,
-  stoneDark: 0x77726a,
-  thatch: 0x94784a,
-  roofSlate: 0x4b4f58,
-  timber: 0x74503a,
-  wood: 0x7b5a3a,
-  bark: 0x5a4030,
-  leaf: 0x5f7a38,
-  leafDark: 0x486a3a,
-  barley: 0xc7a54a,
-  ripe: 0xa98638,
-  furrow: 0x6d5236,
-  window: 0xffb347,
-  water: 0x3b5d7a,
-  plank: 0x8c6a48,
-  plankDark: 0x6f523a,
-  plaster: 0xcdbfa6,
-  fire: 0xff7a1a,
-  cloth: 0x7d3b32,
-  wool: 0xb9ad94,
-  crock: 0xa86a4a,
-  dusk: 0x6d86b0,
-  milk: 0xf2efe6,
-}
-
-// The ground where no piece lays another
-export const MEADOW = 0x60713a
-
-// What each color of the palette is made of; one that is not here is plain
-const made: Partial<Record<keyof typeof palette, SurfaceName>> = {
-  grass: 'grass',
-  grassDark: 'grass',
-  dirt: 'earth',
-  earth: 'earth',
-  furrow: 'earth',
-  stone: 'stone',
-  stoneDark: 'stone',
-  thatch: 'thatch',
-  roofSlate: 'slate',
-  timber: 'boards',
-  wood: 'wood',
-  plank: 'boards',
-  plankDark: 'wood',
-  bark: 'bark',
-  leaf: 'leaves',
-  leafDark: 'leaves',
-  barley: 'straw',
-  plaster: 'plaster',
-  cloth: 'cloth',
-  wool: 'cloth',
-}
-const surfaceOf = new Map<number, SurfaceName>(Object.entries(made).map(([name, s]) => [palette[name as keyof typeof palette], s]))
-
-const bare = new Set<number>([palette.dirt, palette.earth, palette.furrow])
-export const isBare = (color: number): boolean => bare.has(color)
-
-const color = new THREE.Color()
-const size = new THREE.Vector3()
-
-// What a mesh of a piece is made of: as it says itself, or by its color. A
-// beam is one piece of wood, where a wall of the same is boards.
-export function madeOf(m: THREE.Mesh): Made {
-  if (m.userData.made) return m.userData.made as Made
-  const surface = surfaceOf.get(color.copy((m.material as THREE.MeshStandardNodeMaterial).color).getHex()) ?? 'plain'
-  if (surface !== 'boards' && surface !== 'stone') return { surface }
-  m.geometry.computeBoundingBox()
-  m.geometry.boundingBox!.getSize(size)
-  const sides = [size.x, size.y, size.z].sort((a, b) => b - a)
-  if (surface === 'stone') return { surface: sides[1] < 0.5 ? 'plain' : 'stone' }
-  return { surface: sides[1] < 0.5 ? 'wood' : 'boards' }
-}
-
-function makes<T extends THREE.Object3D>(m: T, as: Made): T {
-  m.userData.made = as
-  return m
-}
-
-const materials = new Map<string, THREE.MeshStandardNodeMaterial>()
-
-// One shared material per colour (and glow), so pieces batch well
-export function material(color: number, emissive = 0): THREE.MeshStandardNodeMaterial {
-  const k = `${color}:${emissive}`
-  let m = materials.get(k)
-  if (!m) {
-    m = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.9, metalness: 0, flatShading: true })
-    if (emissive) {
-      m.emissive = new THREE.Color(color)
-      m.emissiveIntensity = emissive
-    }
-    materials.set(k, m)
-  }
-  return m
-}
-
-function box(w: number, h: number, d: number, color: number, x: number, y: number, z: number, emissive = 0): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material(color, emissive))
-  m.position.set(x, y + h / 2, z)
-  m.castShadow = h > 0.2
-  m.receiveShadow = true
-  return m
-}
-
-// Says how a part lies on land that is not flat
-function lies<T extends THREE.Object3D>(m: T, how: Lies): T {
-  m.userData.lies = how
-  return m
-}
-
-// A long part, which follows the slopes it goes over
-function long(w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
-  return lies(box(w, h, d, color, x, y, z), { how: 'long', w, h, d })
-}
-
-// A gable roof: a triangular prism along x, its ridge h above its base
-function gable(w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
-  const hw = w / 2
-  const hd = d / 2
-  // prettier-ignore
-  const v = new Float32Array([
-    -hw, 0, -hd,  hw, h, 0,  hw, 0, -hd,   -hw, 0, -hd,  -hw, h, 0,  hw, h, 0, // north slope
-    -hw, 0, hd,   hw, h, 0,  -hw, h, 0,    -hw, 0, hd,   hw, 0, hd,  hw, h, 0, // south slope
-    -hw, 0, -hd, -hw, 0, hd, -hw, h, 0, // west gable
-    hw, 0, -hd,   hw, h, 0,  hw, 0, hd, // east gable
-    -hw, 0, -hd,  hw, 0, -hd, hw, 0, hd,   -hw, 0, -hd,  hw, 0, hd,  -hw, 0, hd, // under it
-  ])
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(v, 3))
-  g.computeVertexNormals()
-  const m = new THREE.Mesh(g, material(color))
-  m.position.set(x, y, z)
-  m.castShadow = true
-  m.receiveShadow = true
-  return m
-}
-
-function ground(W: number, D: number, color = palette.grass): THREE.Mesh {
-  const m = box(W, 0.3, D, color, 0, -0.3, 0)
-  m.castShadow = false
-  return lies(m, { how: 'slab', color })
-}
-
-// A road strip from (x1, z1) to (x2, z2), axis-aligned
-function strip(x1: number, z1: number, x2: number, z2: number, width: number, color = palette.dirt): THREE.Mesh {
-  const w = Math.abs(x2 - x1) + width
-  const d = Math.abs(z2 - z1) + width
-  const x = (x1 + x2) / 2
-  const z = (z1 + z2) / 2
-  const m = box(w, 0.06, d, color, x, 0, z)
-  m.castShadow = false
-  // prettier-ignore
-  return lies(m, { how: 'flat', color, outline: [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]] })
-}
-
-// A stream of chance of its own for how something looks: it takes so many
-// numbers from where the piece's come from, whatever it needs, so that a new
-// look leaves the trees of every area already laid out where they stand
-function apart(rand: () => number, takes: number): () => number {
-  let seed = 0
-  for (let i = 0; i < takes; i++) seed = (seed * 31 + Math.floor(rand() * 2 ** 31)) >>> 0
-  return mulberry32(seed)
-}
-
+// The pieces' models, made in code (area/Parts.ts holds what they are made of)
 function tree(g: THREE.Group, x: number, z: number, scale: number, from: () => number): void {
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.42 * scale, 2.9 * scale, 6), material(palette.bark))
   trunk.position.set(x, 1.45 * scale, z)
@@ -272,26 +99,6 @@ function tufts(g: THREE.Group, W: number, D: number, n: number, from: () => numb
     t.position.set(x, 0, z)
     g.add(makes(t, { surface: 'plain', sway: 0.25, up: true }))
   }
-}
-
-// What a character cannot walk through, as rectangles [minX, minZ, maxX,
-// maxZ] in the model's own (unturned) metres (userData.blockers)
-function blockers(g: THREE.Group, rects: [number, number, number, number][]): void {
-  g.userData.blockers = [...((g.userData.blockers as [number, number, number, number][] | undefined) ?? []), ...rects]
-}
-
-// Windows and doors are lit from inside: emissive, and the viewport adds a
-// point light where a model names one (userData.lights)
-function lights(g: THREE.Group, points: [number, number, number][]): void {
-  g.userData.lights = points
-}
-
-// Where a character stands to go through a model's door, in the
-// model's own metres (userData.door): the viewport walks there, then
-// travels to the area the door leads to; arriving from that area, the
-// character starts there
-function door(g: THREE.Group, x: number, z: number): void {
-  g.userData.door = [x, z]
 }
 
 // An interior's floor and the walls round its edge, W × D metres with
@@ -398,16 +205,48 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       tufts(g, W, D, 5, rand)
       // Its path leaves the south-east cell's south edge
       g.add(strip(W / 4, 2, W / 4, D / 2 - road / 2, road * 0.7))
-      g.add(box(12, 4.5, 8, palette.stone, -1, 0, -2))
-      blockers(g, [[-7, -6, 5, 2]])
-      g.add(box(12.2, 0.4, 8.2, palette.stoneDark, -1, 0, -2))
-      g.add(gable(13, 3.5, 9.4, palette.thatch, -1, 4.5, -2))
-      g.add(box(1.2, 3.5, 1.2, palette.stoneDark, -5.2, 5, -3.2)) // the hearth's chimney
-      g.add(box(1.4, 2.2, 0.2, palette.timber, W / 4, 0, 2.05)) // the door, facing the path
+      // from 7 m west of the middle to 7 m east, so that the door at the end
+      // of the path is well inside its wall
+      g.add(box(14, 4.2, 8, palette.plaster, 0, 0, -2))
+      blockers(g, [[-7, -6, 7, 2]])
+      // half-timbered over a foot of stone
+      g.add(box(14.3, 0.9, 8.3, palette.stone, 0, 0, -2))
+      g.add(roof(14, 3.9, 8, palette.thatch, palette.plaster, 0, 4.2, -2))
+      const [foot, high] = [0.9, 3.3]
+      g.add(facing(timbers(14, high, [-6.86, -3.35, 0, 3.3, 3.95, 6.05, 6.86], []), 0, foot, 2.04))
+      g.add(facing(timbers(14, high, [-6.86, -4.6, -1.5, 1.5, 4.6, 6.86], [0, 2, 4]), 0, foot, -6.04, Math.PI))
+      for (const side of [-1, 1]) {
+        g.add(facing(timbers(8, high, [-3.86, -1.4, 1.4, 3.86], [0, 2]), side * 7.04, foot, -2, (side * Math.PI) / 2))
+        // the gable: a post to the ridge, and a beam leaning to it from either side
+        const top = new THREE.Group()
+        top.add(box(0.28, 3.6, 0.16, palette.beam, 0, 0, 0), box(4, 0.22, 0.16, palette.beam, 0, 1.75, 0))
+        for (const way of [-1, 1]) {
+          const m = box(0.2, 2.2, 0.14, palette.beam, 0, 0, 0)
+          m.position.set(way * 1.15, 0.95, 0)
+          m.rotation.z = way * 0.85
+          top.add(m)
+        }
+        g.add(facing(top, side * 7.04, 4.2, -2, (side * Math.PI) / 2))
+      }
+      g.add(box(1.5, 5.6, 1.5, palette.stoneDark, -4.8, 4, -3.2), box(1.8, 0.3, 1.8, palette.stone, -4.8, 9.3, -3.2)) // the hearth's chimney
+      // the door, facing the path: boards in a frame, a step, and a roof over it
+      g.add(box(1.4, 2.4, 0.14, palette.timber, W / 4, 0.15, 2.04), box(0.1, 0.3, 0.12, palette.stoneDark, W / 4 + 0.48, 1.2, 2.14))
+      for (const side of [-1, 1]) g.add(box(0.22, 2.6, 0.32, palette.beam, W / 4 + side * 0.8, 0, 2.08))
+      g.add(box(2, 0.26, 0.36, palette.beam, W / 4, 2.55, 2.08), box(2, 0.15, 0.9, palette.stoneDark, W / 4, 0, 2.5))
+      const porch = box(2.6, 0.18, 1.3, palette.thatch, W / 4, 2.95, 2.6)
+      porch.rotation.x = 0.45
+      g.add(porch)
+      for (const side of [-1, 1]) {
+        const strut = box(0.12, 1.1, 0.12, palette.beam, W / 4 + side * 1, 2.1, 2.45)
+        strut.rotation.x = 0.8
+        g.add(strut)
+      }
       door(g, W / 4, 3.4)
-      for (const x of [-5, -1.5, 2]) g.add(box(1.2, 1, 0.15, palette.window, x, 2, 2.05, 1.6)) // windows
-      lights(g, [-5, -1.5, 2].map((x) => [x, 2.3, 3.2]))
-      g.userData.smoke = [[-5.2, 8.6, -3.2]]
+      for (const x of [-5.1, -1.7, 1.65]) g.add(casement(x, 1.7, 2.04))
+      for (const x of [-3.05, 3.05]) g.add(casement(x, 1.7, -6.04, Math.PI))
+      g.add(casement(7.04, 1.7, -2, Math.PI / 2), casement(-7.04, 1.7, -2, -Math.PI / 2))
+      lights(g, [-5.1, -1.7, 1.65].map((x) => [x, 2.3, 2.8]))
+      g.userData.smoke = [[-4.8, 9.7, -3.2]]
       break
     }
     case 'barn': {
@@ -417,8 +256,17 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       g.add(strip(-W / 4, 6, -W / 4, D / 2 - road / 2, road))
       g.add(box(14, 6, 20, palette.timber, -1, 0, -3))
       blockers(g, [[-8, -13, 6, 7]])
-      g.add(gable(21.5, 4.5, 15, palette.roofSlate, -1, 6, -3).rotateY(Math.PI / 2))
-      g.add(box(5, 4.2, 0.2, palette.wood, -W / 4, 0, 7.05))
+      g.add(roof(20, 4.5, 14, palette.roofSlate, palette.timber, -1, 6, -3, 0.25).rotateY(Math.PI / 2))
+      for (const x of [-8, 6]) for (const z of [-13, 7]) g.add(box(0.5, 6, 0.5, palette.beam, x, 0, z)) // its corners
+      // two doors of boards, each braced from corner to corner
+      g.add(box(5, 4.2, 0.16, palette.plankDark, -W / 4, 0, 7.05), box(5.5, 0.3, 0.3, palette.beam, -W / 4, 4.2, 7.1))
+      for (const side of [-1, 1]) {
+        for (const y of [0.15, 3.8]) g.add(box(2.3, 0.25, 0.12, palette.beam, -W / 4 + side * 1.25, y, 7.18))
+        for (const x of [0.16, 2.34]) g.add(box(0.22, 4.1, 0.12, palette.beam, -W / 4 + side * x, 0.05, 7.18))
+        const brace = box(0.22, 4.2, 0.1, palette.beam, -W / 4 + side * 1.25, 0, 7.17)
+        brace.rotation.z = side * 0.52
+        g.add(brace)
+      }
       door(g, -W / 4, 8.6)
       g.add(box(1, 0.8, 0.15, palette.window, 3, 3.5, 7.05, 0.8))
       lights(g, [[3, 3.5, 8]])
@@ -525,7 +373,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       break
     }
     default:
-      g.add(ground(W, D, 0xaa44aa))
+      if (!townModel(g, model, W, D, rand)) g.add(ground(W, D, 0xaa44aa))
   }
   return g
 }
