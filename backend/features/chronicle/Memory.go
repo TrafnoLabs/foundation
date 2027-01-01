@@ -50,10 +50,14 @@ type SummaryUpdate struct {
 	Fields                    json.RawMessage `json:",omitempty"`
 }
 
-// MemoryIn is the Memory over a tenant database.
-func MemoryIn(gdb *gorm.DB) Memory { return dbMemory{gdb} }
+// MemoryIn is the Memory over a tenant database; changes, which may be nil,
+// is told of what it writes.
+func MemoryIn(gdb *gorm.DB, changes *Changes) Memory { return dbMemory{gdb, changes} }
 
-type dbMemory struct{ db *gorm.DB }
+type dbMemory struct {
+	db      *gorm.DB
+	changes *Changes
+}
 
 func (m dbMemory) Entries(args features.ServiceArgs, visible bool, statuses []string) ([]Entry, error) {
 	q := Owned(m.db.WithContext(args.Context()), args.Principal)
@@ -146,13 +150,20 @@ func (m dbMemory) Apply(args features.ServiceArgs, u MemoryUpdate) (updated, pro
 	if err != nil {
 		return nil, nil, err
 	}
+	if len(updated)+len(proposed) > 0 {
+		m.changes.Publish(Changed{TenantID: args.Principal.TenantID})
+	}
 	return updated, proposed, nil
 }
 
 func (m dbMemory) Flag(args features.ServiceArgs, round uint64) error {
 	gdb := m.db.WithContext(args.Context())
 	ids := gdb.Model(&EntryRound{}).Select("entry_id").Where("tenant_id = ? AND round_id = ?", args.Principal.TenantID, round)
-	return Owned(m.db.WithContext(args.Context()), args.Principal).Model(&Entry{}).Where("id IN (?)", ids).UpdateColumn("review", true).Error
+	err := Owned(m.db.WithContext(args.Context()), args.Principal).Model(&Entry{}).Where("id IN (?)", ids).UpdateColumn("review", true).Error
+	if err == nil {
+		m.changes.Publish(Changed{TenantID: args.Principal.TenantID})
+	}
+	return err
 }
 
 func (m dbMemory) Types(args features.ServiceArgs) ([]EntryType, error) {
