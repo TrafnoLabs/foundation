@@ -45,7 +45,7 @@ func Run(ctx context.Context, deps func() Deps, process string, every time.Durat
 			kv, err := open(ctx, js)
 			var moves []Move
 			if err == nil {
-				moves, err = all(ctx, kv, "")
+				moves, err = all(ctx, js, kv, "")
 			}
 			if err != nil && ctx.Err() == nil {
 				log.Warn(ctx, "the games being moved cannot be read now: %v", err)
@@ -214,7 +214,7 @@ func (w *work) step(p Phase) (Phase, error) {
 			return p, err
 		}
 		return PhaseDone, w.change(func(m *Move) {
-			m.Outcome, m.Ended = OutcomeStopped, now()
+			m.Phase, m.Outcome, m.Ended = PhaseDone, OutcomeStopped, now() // at once: they may be moved again
 			if m.Problem != "" {
 				m.Outcome = OutcomeFailed
 			}

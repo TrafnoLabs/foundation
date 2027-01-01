@@ -427,6 +427,24 @@
       "description": "What it went out in, such as 0.5.3"
     },
     {
+      "id": "shownBy",
+      "name": "Shown by",
+      "type": "text",
+      "description": "The connected program whose own work this task shows, such as Claude; empty for everybody else's tasks"
+    },
+    {
+      "id": "shownState",
+      "name": "Shown as",
+      "type": "text",
+      "description": "How that work is going, as the program said last: planned, working, waiting, review or done"
+    },
+    {
+      "id": "shownAt",
+      "name": "Shown at",
+      "type": "dateTime",
+      "description": "When the program last showed it"
+    },
+    {
       "id": "createdAt",
       "name": "Created",
       "type": "createdAt",
@@ -472,6 +490,12 @@
       "id": "byBlocker",
       "fields": [
         "blockedBy"
+      ]
+    },
+    {
+      "id": "byShown",
+      "fields": [
+        "shownAt"
       ]
     }
   ],

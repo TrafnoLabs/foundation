@@ -3,7 +3,7 @@
 // primitive draws it for server-driven pages; React code uses it directly.
 
 import { Tooltip, Typography, type TypographyProps } from '@mui/material'
-import { dayLabel, nearness, stampText, stampTitle, type StampFormat } from './format.ts'
+import { dayLabel, nearness, quietText, stampText, stampTitle, type StampFormat } from './format.ts'
 import { useMinute, useViewerZone } from './zone.ts'
 
 export interface TimeStampProps {
@@ -17,6 +17,10 @@ export interface TimeStampProps {
   // once it has passed, for a time something is due
   soonColor?: string
   pastColor?: string
+  // quietAfter is how many minutes after the instant, when something last
+  // moved, it says how long that has been quiet, in quietColor
+  quietAfter?: number
+  quietColor?: string
   // hover shows the stamp only while its row is hovered or has focus
   reveal?: 'always' | 'hover'
   // more is added to the tooltip on a line of its own
@@ -29,13 +33,14 @@ export interface TimeStampProps {
   label?: string
 }
 
-export function TimeStamp({ value, format = 'auto', zone, variant = 'caption', color: plain = 'text.secondary', soonColor, pastColor, reveal = 'always', more, prefix, suffix, label }: TimeStampProps) {
+export function TimeStamp({ value, format = 'auto', zone, variant = 'caption', color: plain = 'text.secondary', soonColor, pastColor, quietAfter, quietColor = 'warning.main', reveal = 'always', more, prefix, suffix, label }: TimeStampProps) {
   const viewer = useViewerZone()
   const z = zone || viewer
   const minute = useMinute()
   const now = new Date(minute)
   const text = stampText(value, format, { now, zone: z })
-  const color = { past: pastColor, soon: soonColor, later: undefined }[nearness(value, now)] ?? plain
+  const quiet = quietText(value, quietAfter, now)
+  const color = quiet ? quietColor : { past: pastColor, soon: soonColor, later: undefined }[nearness(value, now)] ?? plain
   if (!text && label) return <Typography component="span" variant={variant} color={color}>{label}</Typography>
   if (!text) return null
   const title = stampTitle(value, { zone: z })
@@ -46,7 +51,7 @@ export function TimeStamp({ value, format = 'auto', zone, variant = 'caption', c
     <Tooltip title={<span style={{ whiteSpace: 'pre-line' }}>{more ? `${title}\n${more}` : title}</span>} enterDelay={400}>
       <Typography component="time" dateTime={typeof value === 'string' ? value : undefined} variant={variant} color={color} tabIndex={0}
         sx={{ whiteSpace: 'nowrap', cursor: 'default', ...hover }}>
-        {label ?? <>{prefix}{text}{suffix}</>}
+        {label ?? (quiet || <>{prefix}{text}{suffix}</>)}
       </Typography>
     </Tooltip>
   )

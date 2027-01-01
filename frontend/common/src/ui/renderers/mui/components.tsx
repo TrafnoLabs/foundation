@@ -327,7 +327,7 @@ export function MuiImage(p: P) {
   const height = typeof p.props.height === 'number' ? p.props.height : undefined
   if (!src) return null
   if (p.props.cover === true) return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width: '100%', height: height ?? 140, objectFit: 'cover', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
-  return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width, height, maxWidth: '100%', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
+  return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width, height, maxWidth: '100%', objectFit: 'contain', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
 }
 
 // A recording's player (forge 73b-1): the browser's own controls. It plays

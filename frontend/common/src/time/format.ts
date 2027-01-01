@@ -50,6 +50,15 @@ export function nearness(value: unknown, now: Date): 'past' | 'soon' | 'later' {
   return left <= 0 ? 'past' : left <= 3600 * 1000 ? 'soon' : 'later'
 }
 
+// quietText says how long it is since value, when something last moved, once
+// that is after minutes or more; '' before then
+export function quietText(value: unknown, after: number | undefined, now: Date, locale?: string): string {
+  const since = (now.getTime() - (parse(value)?.getTime() ?? Infinity)) / 60000
+  if (!after || !(since >= after)) return ''
+  const [n, unit] = since < 60 ? [since, 'minute'] : since < 24 * 60 ? [since / 60, 'hour'] : [since / 1440, 'day']
+  return `Quiet for ${new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long', maximumFractionDigits: 0, roundingMode: 'floor' } as Intl.NumberFormatOptions).format(n)}`
+}
+
 const capital = (s: string) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s)
 
 function relativeDay(n: number, locale?: string): string {
