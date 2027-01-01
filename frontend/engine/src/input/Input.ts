@@ -67,7 +67,8 @@ export class Input {
   }
 
   lock(): void {
-    if (!this.locked) void this.element.requestPointerLock()
+    // refused in a frame that may not, or too soon after Escape; a click asks again
+    if (!this.locked) void (this.element.requestPointerLock?.() as Promise<void> | undefined)?.catch?.(() => {})
   }
 
   unlock(): void {

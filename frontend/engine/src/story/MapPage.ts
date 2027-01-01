@@ -10,6 +10,7 @@ import { drawMap, mapsKnown, Ways, wayOn, type By, type MapPin } from './WorldMa
 export interface MapPageOptions {
   words: Say<'map'>
   open: (lore: string) => void // reads of a place
+  closes?: (e: KeyboardEvent) => boolean // the key that opened it closes it too
   picture: (asset: string) => Promise<string> // the address of a map's own picture, let go once it is not shown
 }
 
@@ -230,7 +231,7 @@ export class MapPage {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     e.stopImmediatePropagation()
-    if (e.key === 'Escape' || e.key.toLowerCase() === 'l') {
+    if (e.key === 'Escape' || (this.opts.closes ? this.opts.closes(e) : e.key.toLowerCase() === 'l')) {
       this.close()
       e.preventDefault()
     }

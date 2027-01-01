@@ -38,6 +38,7 @@ export interface PeopleOptions {
   // nothing when it has no picture
   picture?: (l: LoreDef, into: HTMLElement) => (() => void) | null
   onClose?: () => void
+  closes?: (e: KeyboardEvent) => boolean // the key that opened it closes it too
 }
 
 export class PeopleAndPlaces {
@@ -220,7 +221,7 @@ export class PeopleAndPlaces {
   private readonly onKey = (e: KeyboardEvent) => {
     e.stopImmediatePropagation()
     const typing = document.activeElement === this.search
-    if (e.key === 'Escape' || (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'i')) {
+    if (e.key === 'Escape' || (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (this.opts.closes ? this.opts.closes(e) : e.key.toLowerCase() === 'i'))) {
       this.close()
       e.preventDefault()
     }

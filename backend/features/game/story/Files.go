@@ -49,7 +49,7 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Line { return &p.Lines }, func(v *Line) string { return v.ID }),
 	many("step", "Step", "story/steps", plainID, "One thing the player does. how is what they are told to do; ready is a condition, else it is ready once the step before it in its line was reached; what it gives and spends counts the first time; then is one that follows by itself, after some seconds. A condition reads done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser. A step of a world's goals has only a title, how and reached: what says it is done, reading walked, flown, laid.<design>, built.<design>, handedIn.<contract>, pack.<material>, hold.<material> and food; an id with dashes is written handedIn['first-job'].",
 		func(p *Package) *map[string]*Step { return &p.Steps }, func(v *Step) string { return v.ID }),
-	many("scene", "Scene", "story/scenes", dashedID, "Something shown, by its kind: captions {lines, every (seconds), step, passes?}, texts {texts: {<name>: text}} (words in place of the engine's own), pages {lines, step, asleep?} or reading {with, opening, kindly, thin, question, cards, tells, step}.",
+	many("scene", "Scene", "story/scenes", dashedID, "Something shown, by its kind: captions {lines, every (seconds), step, passes?}, texts {texts: {<name>: text}} (words in place of the engine's own; in these and every other text {key.herbal} is the key the player has for it, so never write a key by its letter), pages {lines, step, asleep?} or reading {with, opening, kindly, thin, question, cards, tells, step}.",
 		func(p *Package) *map[string]*Scene { return &p.Scenes }, func(v *Scene) string { return v.ID }),
 	many("item", "Item", "items", plainID, "What a player may hold, where it is gathered and what holding it changes. A color is #rrggbb.",
 		func(p *Package) *map[string]*Item { return &p.Items }, func(v *Item) string { return v.ID }),
@@ -209,6 +209,9 @@ func (k Kind) Read(id string, raw []byte) (json.RawMessage, error) {
 	whole, err := json.Marshal(v)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	if err := checkKeys(name, whole); err != nil {
+		return nil, err
 	}
 	return inOrder(whole)
 }

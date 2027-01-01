@@ -14,6 +14,7 @@ export interface Looks {
   files?: PartFiles
   forceWebGL?: boolean
   closed?: () => void // what was looked at is then saved
+  closes?: (e: KeyboardEvent) => boolean
 }
 
 export class PeoplePage {
@@ -54,7 +55,7 @@ export class PeoplePage {
       return
     }
     if (!this.lore?.known.length) return
-    this.page = new PeopleAndPlaces(this.container, this.lore, { words: this.words, picture: (l, into) => this.picture(l, into), onClose: () => this.closed() }, id)
+    this.page = new PeopleAndPlaces(this.container, this.lore, { words: this.words, picture: (l, into) => this.picture(l, into), onClose: () => this.closed(), closes: this.looks.closes }, id)
     this.refresh()
   }
 
