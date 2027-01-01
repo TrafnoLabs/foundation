@@ -3,7 +3,6 @@ package gittest
 import (
 	"encoding/json"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -31,14 +30,14 @@ var accounts = []git.Account{
 }
 
 func (x *session) hostedKey(repository string) string {
-	return strconv.FormatUint(x.tenant, 10) + "." + x.conn + "/" + strings.ToLower(repository)
+	return x.conn + "/" + strings.ToLower(repository)
 }
 
 // in is the repository a call names, or the connection's own; under s.mu.
 func (x *session) in(contract string, args json.RawMessage) (*repo, error) {
 	name := git.RepositoryOf(args)
 	if name == "" || contract == git.HostingRef {
-		r := x.s.repo(x.tenant, x.conn)
+		r := x.s.repo(x.conn)
 		x.s.seed(r)
 		return r, nil
 	}

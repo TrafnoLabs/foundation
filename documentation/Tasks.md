@@ -284,3 +284,7 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 - **A deleted project** gives up its columns first (`tasks-sweepProject`). One that no other project uses is then removed, with its values kept.
 - **The chat's tools** go by the names people see. `tasks.list` gives each project's `columns` (name, type, description, choices) and each task's, by name; `tasks.create` and `tasks.update` take `columns: {name: value}`, a choice by its name and null to empty one. `fn-tasks-columnValues` turns names into ids, and a name or choice that does not exist is refused with those that do.
 - Tests: `tasks/own_test.go` (`TestAProjectsOwnFields`, `TestAProjectsOwnFieldsAreCopied`).
+
+## Changed in forge 77h-3: pictures in a comment
+
+`taskComment.pictures` is a list of files shown under the comment. Whoever may read the comment may open them, as with any record's files. `liveclient.Client.Upload` keeps a file for an entity type's file fields and gives the reference a command then sets.
