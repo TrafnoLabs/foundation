@@ -21,6 +21,7 @@ type Air struct {
 	Sight    float64  `json:"sight,omitempty"`                                                                       // metres one sees through fog
 	Falls    string   `json:"falls,omitempty" in:"rain snow"`                                                        // what falls,
 	Much     *float64 `json:"much,omitempty"`                                                                        // and how much, 0 to 1
+	Lies     *float64 `json:"lies,omitempty"`                                                                        // how much snow lies, 0 to 1
 	Wind     float64  `json:"wind,omitempty"`                                                                        // metres a second,
 	WindFrom string   `json:"windFrom,omitempty" in:"north northeast east southeast south southwest west northwest"` // west without it
 }
@@ -65,6 +66,8 @@ func CheckAir(air []Air) string {
 			return say("how much falls is from 0 to 1")
 		case a.Much != nil && a.Falls == "":
 			return say("say what falls, rain or snow, beside how much")
+		case !between(a.Lies, 0, 1):
+			return say("how much snow lies is from 0 to 1")
 		case !between(&a.Wind, 0, 50):
 			return say("the wind is from 0 to 50 metres a second")
 		case a.WindFrom != "" && !oneOf(winds, a.WindFrom):

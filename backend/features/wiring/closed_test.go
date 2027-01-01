@@ -35,3 +35,26 @@ func TestClosedPages(t *testing.T) {
 		}
 	}
 }
+
+// A feature that works within the process gets the whole server from its
+// router (forge 099-166), whose own routes still go through the checks.
+func TestPublicRouterIsTheServer(t *testing.T) {
+	defer tenancy.Set(nil)
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.GET("/elsewhere", func(c *gin.Context) { c.String(http.StatusOK, "here") })
+	router := public(r)
+	router.GET("/f/*any", func(c *gin.Context) { c.String(http.StatusOK, "form") })
+	server, ok := router.(http.Handler)
+	if !ok {
+		t.Fatal("the features' router is no http.Handler, so /mcp is not served")
+	}
+	tenancy.Set([]tenancy.State{{Tenant: 131206742859213227, Closed: true}})
+	for path, want := range map[string]int{"/elsewhere": 200, "/f/open": 200, "/f/131206742859213227": 404} {
+		w := httptest.NewRecorder()
+		server.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != want {
+			t.Errorf("%s: %d, not %d", path, w.Code, want)
+		}
+	}
+}
