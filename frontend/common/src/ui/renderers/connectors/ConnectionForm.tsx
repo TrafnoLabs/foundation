@@ -69,7 +69,14 @@ export function ConnectionForm(p: RendererProps) {
   // A connection this form made goes on being edited here (Test, then
   // Save again) until the connection prop names another
   const [made, setMade] = useState('')
-  const id = str(p.props.connection) || made
+  // A page that lets its connection go (forge 099-172) starts a new one
+  const given = str(p.props.connection)
+  const [had, setHad] = useState(given)
+  if (had !== given) {
+    setHad(given)
+    if (!given) setMade('')
+  }
+  const id = given || made
   const contract = str(p.props.contract)
   const owner = str(p.props.owner) || 'me'
   const disabled = !!p.props.disabled

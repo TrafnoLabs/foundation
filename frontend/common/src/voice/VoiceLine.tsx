@@ -47,6 +47,8 @@ export default function VoiceLine({ props, emit }: RendererProps) {
     else line.hear(call, state)
   }, [call, going, state, client, mine])
 
+  useEffect(() => line.shown(), [])
+
   const [now, setNow] = useState(() => Date.now())
   const ticking = state === 'answered' && since !== ''
   useEffect(() => {
