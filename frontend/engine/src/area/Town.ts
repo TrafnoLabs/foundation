@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import { cityModel } from './City.ts'
 import { blockers, box, casement, door, facing, flush, ground, lights, makes, material, palette, roof, strip, timbers } from './Parts.ts'
 
 // The pieces of a town: half-timbered houses of two and three floors, each
@@ -6,8 +7,8 @@ import { blockers, box, casement, door, facing, flush, ground, lights, makes, ma
 // what is left between them is alleys; cobbled streets, a market, an inn. A
 // house is made by chance from its own stream, so no two are alike.
 
-type Rand = () => number
-const pick = <T>(rand: Rand, of: readonly T[]): T => of[Math.floor(rand() * of.length)]
+export type Rand = () => number
+export const pick = <T>(rand: Rand, of: readonly T[]): T => of[Math.floor(rand() * of.length)]
 
 const DAUB = [palette.plaster, palette.daubWarm, palette.daubWhite, palette.daubRose, palette.plaster]
 const ROOFS = [palette.tile, palette.tile, palette.roofSlate, palette.thatch]
@@ -15,7 +16,7 @@ const GROUND = 3.1 // metres high, the floor on the street
 const UPPER = 2.7 // and each over it
 const JETTY = 0.38 // how far one stands out over the one below
 
-interface House {
+export interface House {
   x: number // the middle of its front
   front: number // where its front stands, and it goes back from there
   w: number
@@ -30,43 +31,43 @@ interface House {
 }
 
 // Everything added up over the houses of one piece
-interface Built {
+export interface Built {
   blockers: [number, number, number, number][]
   lights: [number, number, number][]
   smoke: [number, number, number][]
 }
 
 // A cylinder that stands on the ground
-function round(r: number, h: number, color: number, x: number, y: number, z: number, low = r, sides = 8): THREE.Mesh {
+export function round(r: number, h: number, color: number, x: number, y: number, z: number, low = r, sides = 8): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, low, h, sides), material(color))
   m.position.set(x, y + h / 2, z)
   m.castShadow = m.receiveShadow = true
   return m
 }
 
-function barrel(g: THREE.Group, x: number, z: number, h = 1): void {
+export function barrel(g: THREE.Group, x: number, z: number, h = 1): void {
   g.add(makes(round(0.36, h, palette.plank, x, 0, z), { surface: 'wood' }), round(0.39, 0.08, palette.beam, x, h * 0.25, z), round(0.39, 0.08, palette.beam, x, h * 0.7, z))
 }
 
-function crate(g: THREE.Group, x: number, z: number, s: number, turn: number, y = 0): void {
+export function crate(g: THREE.Group, x: number, z: number, s: number, turn: number, y = 0): void {
   const m = box(s, s, s, palette.plank, x, y, z)
   m.rotation.y = turn
   g.add(m)
 }
 
 // A lamp on a bracket
-function lantern(g: THREE.Group, b: Built, x: number, y: number, z: number): void {
+export function lantern(g: THREE.Group, b: Built, x: number, y: number, z: number): void {
   g.add(box(0.08, 0.08, 0.7, palette.beam, x, y + 0.5, z + 0.3), box(0.26, 0.36, 0.26, palette.window, x, y, z + 0.55, 1.8), box(0.34, 0.08, 0.34, palette.beam, x, y + 0.36, z + 0.55))
   b.lights.push([x, y + 0.1, z + 0.75])
 }
 
 // A board that hangs out over the street
-function sign(g: THREE.Group, x: number, y: number, z: number, color: number, s = 0.8): void {
+export function sign(g: THREE.Group, x: number, y: number, z: number, color: number, s = 0.8): void {
   g.add(box(0.1, 0.1, s + 0.6, palette.beam, x, y + s + 0.1, z + (s + 0.6) / 2), box(0.1, s, s, color, x, y, z + 0.35 + s / 2), box(0.14, s * 0.4, s * 0.4, palette.daubWhite, x, y + s * 0.3, z + 0.35 + s / 2))
 }
 
 // Makes one, and says where along the street its door is
-function house(g: THREE.Group, b: Built, rand: Rand, h: House): number {
+export function house(g: THREE.Group, b: Built, rand: Rand, h: House): number {
   const daub = pick(rand, DAUB)
   const first = h.from ?? 0
   const back = h.front - h.deep
@@ -191,7 +192,9 @@ export function townModel(g: THREE.Group, model: string, W: number, D: number, r
     case 'shop': {
       paved()
       const floors = model === 'tallhouse' ? 3 : model === 'shop' ? 2 + Math.floor(rand() * 2) : 2
-      house(g, b, rand, { x: 0, front, w: W - 2.9 + rand() * 0.5, deep: D - 2.6 - rand() * 0.8, floors, ridge: rand() < 0.65 ? 'street' : 'along', roof: ends(), shop: model === 'shop', smoke: rand() < 0.5 })
+      const way = house(g, b, rand, { x: 0, front, w: W - 2.9 + rand() * 0.5, deep: D - 2.6 - rand() * 0.8, floors, ridge: rand() < 0.65 ? 'street' : 'along', roof: ends(), shop: model === 'shop', smoke: rand() < 0.5 })
+      // a shop is gone into
+      if (model === 'shop') door(g, way, front + 0.9)
       // what stands in the alley beside it
       if (rand() < 0.6) barrel(g, W / 2 - 0.75, -1 + rand() * 2)
       if (rand() < 0.5) crate(g, -W / 2 + 0.7, -2 + rand() * 3, 0.7, rand())
@@ -313,7 +316,7 @@ export function townModel(g: THREE.Group, model: string, W: number, D: number, r
       break
     }
     default:
-      return false
+      if (!cityModel(g, b, model, W, D, rand)) return false
   }
   if (b.blockers.length) blockers(g, b.blockers)
   if (b.lights.length) lights(g, b.lights)

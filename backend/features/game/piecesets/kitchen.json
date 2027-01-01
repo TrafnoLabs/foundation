@@ -1,7 +1,7 @@
 {
   "id": "kitchen",
   "title": "Farmhouse rooms",
-  "description": "The inside of a farmhouse: a room with walls round its edge and a wooden floor, cells of 2 m; a hearth, a table, benches, a box bed, shelves, barrels, a door and windows. Placeholder models made in code.",
+  "description": "Rooms: walls round the edge and a wooden floor, cells of 2 m. A farmhouse's hearth, table, benches, box bed, shelves and barrels; a shop's counter, candles, card table, herbs and chest; a tavern's cask; a ship's bunk and chart table; a study's desk and books; crates, a stair, a door and windows. Placeholder models made in code.",
   "cell": 2,
   "interior": true,
   "edgeTypes": {
@@ -16,6 +16,18 @@
     {"id": "shelf", "title": "Shelves", "description": "Shelves of crocks and the milk jug; stands against a wall", "size": [1, 1], "model": "shelf", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
     {"id": "barrel", "title": "Barrels", "description": "Two barrels of meal and apples", "size": [1, 1], "model": "barrel", "solid": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
     {"id": "door", "title": "Door", "description": "A door in the wall; game.linkDoor sets where it leads", "size": [1, 1], "model": "door", "boundary": true, "door": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
-    {"id": "window", "title": "Window", "description": "A small window in the wall, with a cup of milk on its sill", "size": [1, 1], "model": "window", "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}}
+    {"id": "window", "title": "Window", "description": "A small window in the wall, with a cup of milk on its sill", "size": [1, 1], "model": "window", "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "counter", "title": "Counter", "description": "A shop's counter, with its scales and what is sold", "size": [2, 1], "model": "counter", "solid": true, "edges": {"n": ["floor", "floor"], "e": ["floor"], "s": ["floor", "floor"], "w": ["floor"]}},
+    {"id": "candles", "title": "Candles and bells", "description": "Shelves of candles, some lit, with small bells hung under them; stands against a wall", "size": [1, 1], "model": "candles", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "cards", "title": "Card table", "description": "A small round table under a cloth, cards laid out on it by a candle, and two stools", "size": [1, 1], "model": "cards", "solid": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "chest", "title": "Chest", "description": "An iron-bound chest", "size": [1, 1], "model": "chest", "solid": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "bunk", "title": "Bunk", "description": "A narrow bunk, as in a ship's cabin", "size": [1, 2], "model": "bunk", "solid": true, "edges": {"n": ["floor"], "e": ["floor", "floor"], "s": ["floor"], "w": ["floor", "floor"]}},
+    {"id": "charts", "title": "Chart table", "description": "A table of charts held flat by stones, under a lamp", "size": [2, 1], "model": "charts", "solid": true, "edges": {"n": ["floor", "floor"], "e": ["floor"], "s": ["floor", "floor"], "w": ["floor"]}},
+    {"id": "crates", "title": "Crates", "description": "Crates and a bale, stacked", "size": [1, 1], "model": "crates", "solid": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "desk", "title": "Desk", "description": "A desk with a ledger open on it, a candle and a chair", "size": [2, 1], "model": "desk", "solid": true, "edges": {"n": ["floor", "floor"], "e": ["floor"], "s": ["floor", "floor"], "w": ["floor"]}},
+    {"id": "books", "title": "Bookshelf", "description": "Shelves of books; stands against a wall", "size": [1, 1], "model": "books", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "herbs", "title": "Herbs and jars", "description": "Jars on a shelf and bunches of herbs hung to dry over it; stands against a wall", "size": [1, 1], "model": "herbs", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "cask", "title": "Cask", "description": "A great cask on its side on a rack, with its tap; stands against a wall", "size": [1, 1], "model": "cask", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}},
+    {"id": "stair", "title": "Stair", "description": "Steps up along the wall", "size": [1, 1], "model": "stair", "solid": true, "boundary": true, "edges": {"n": ["floor"], "e": ["floor"], "s": ["floor"], "w": ["floor"]}}
   ]
 }
