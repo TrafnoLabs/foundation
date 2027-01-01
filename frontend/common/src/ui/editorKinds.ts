@@ -171,7 +171,10 @@ export function loadEditorKinds(): () => void {
     {},
     {
       onSnapshot: (data) => set(data as Kinds),
-      onChange: (delta) => set(applyDelta(current, delta)),
+      onChange: (delta) => {
+        set(applyDelta(current, delta))
+        live.askAgain() // for queries the app did not have before
+      },
       onError: (err) => {
         logger.fromError(err).warn('cannot follow the applications; loading them once')
         Ui.editorKinds().then(
