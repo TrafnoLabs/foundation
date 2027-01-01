@@ -15,6 +15,7 @@ In a deployment that packages the `gamebuilder` application, everything under `g
 | `core/Loop.ts` | The fixed-step loop: simulation at 60 Hz, rendering every frame with the interpolation `alpha`, frame and work times |
 | `render/Renderer.ts` | `Renderer.create(canvas, {forceWebGL})`: three.js `WebGPURenderer`, which falls back to WebGL 2 by itself; `backend` says which (`webgpu` or `webgl2`), `screenshot()` and `info()` (draw calls, triangles) |
 | `input/Input.ts` | Keyboard and mouse, pointer lock on click, presses per step, the wheel. Keys count only while the pointer is locked or the canvas has focus, so a panel beside the view can be typed in |
+| `input/Keys.ts`, `input/KeysPage.ts` | Which key does what in an area, as actions in contexts, and the page where a player changes them (*Keys a player can change*) |
 | `camera/FlyCamera.ts` | WASD, Space up, C down, Shift faster, mouse look |
 | `debug/StatsOverlay.ts` | The frame-time overlay |
 | `voxel/` | The voxel world below |
@@ -97,6 +98,31 @@ The farmland set can be a town too: `street`, `townhouse`, `tallhouse`, `shop`, 
 - **Small things cast no shadow**: what lies flush on a wall, such as a beam or a window (`flush`), is left out of the shadow's drawing. A town of 120 pieces is about 180 000 triangles, of which 40 000 cast a shadow.
 
 **Tests**: `area/Look.test.ts`: every piece of a town keeps to its ground and is the same each time, alleys are open, people keep clear of what stands.
+
+### Through the player's eyes (forge 395e)
+
+In play an area is seen from above or in first person, and V changes between them (`seeThroughEyes`). It is one area, one camera and one way of playing: walking, talking, going through a door and fighting are the same code whichever way it is seen.
+
+- **Looking** (`area/Eyes.ts`): the eyes are 1.68 m up. The mouse is caught and turns them; Escape lets it go and a click catches it again. Where a page may not catch it, dragging turns them and a click that did not drag is a click. Going from one view to the other keeps the way one looks, and so does going through a door, which looks into the area.
+- **Walking** by W A S D and the arrows works in both views, relative to the view, along whatever is in the way and never nearer to it than 30 cm. It lets go of a path that was clicked, and of what was to be done at its end. In a fight the player goes where they want and strikes what is in reach.
+- **What one looks at** (`lookedAt`): the nearest to the middle of the view of the foes within 14 m, the people within 10 and the doors within 9 that no wall hides. The dot in the middle becomes a gold ring, and a click or Space attacks, walks up and talks, or goes through. Only who is looked at has their name over them.
+- **Something open**, such as a talk, the herbal or the map, lets the mouse go and stops walking; closing it catches the mouse again (`busy`).
+- **One's own body** is not drawn, but its shadow is: it is on a layer only the lights' shadow cameras see. Falling snow, the fog and the shadow are about the eyes.
+- **The sky** (`area/Sky.ts`) is drawn only in first person, since from above one looks down: a dome with the sun, clouds that go with the area's wind, far hills, and by night stars and both moons where their light comes from, with their phases. A room gets a ceiling of boards and beams there.
+- **Cost**: from the ground fewer pieces are in view, and a town is drawn with about half the triangles it takes from above.
+
+**Tests**: `area/Eyes.test.ts`. Forge's `scripts/playthrough/sample.mjs --eyes` plays the sample story from its first step to its last in first person, talking and attacking by looking and pressing a changed key.
+
+### Keys a player can change (forge 396)
+
+What a player can do is an **action** and the actions had together are a **context** (`input/Keys.ts`, `ACTIONS` and `CONTEXTS`): playing, seeing through the player's eyes, fighting, and the view from above. The view says which contexts hold now (`holdKeys`), and a key goes to the highest one that has it: the left arrow walks left from above and looks left in first person. Every action comes with one or two keys, and a player may give it others, a side button of the mouse too.
+
+- **Nothing in `AreaViewport` reads a key by its letter** in play. A new thing to do by key is an entry of `ACTIONS` and a case of `act`, or `keys.isDown` when it lasts while held, and its name goes into `backend/features/game/story/keys.json`, which `Keys.test.ts` holds to the list. Editing an area keeps its fixed keys: Delete, Escape, R and Alt with the arrows.
+- **By place, not by letter**: a key is kept by where it is on the keyboard (`KeyW`), and shown by what stands on it there where the browser tells.
+- **The page** (`input/KeysPage.ts`, O or the button *Keys*) waits for the key an action is to have. A key that another action of the same context had is taken from it, and the page says from which. One action, or all, can be had back as they came. Escape, the mouse's first and second button and the browser's own keys (F1, F5, F11, F12) cannot be given.
+- **Kept with the person** in the setting `game.keys` (`features/wiring/gamekeys.go`, user scope): theirs in every game and on every computer. The viewport is given them (`keys`, `setKeys`) and tells of a change (`onKeys`); it keeps nothing itself. Only the actions that were changed are in it, so a better key for the rest reaches everybody.
+- **Texts name a key by what it does**: `{key.herbal}` in any text of a game, and in the engine's own, is the key the player has for it. A file that names one that is none is refused, with the list (`story/Keys.go`). A letter written into a text is wrong as soon as somebody changes that key.
+- Worlds (`voxel/VoxelViewport.ts`) still have fixed keys.
 
 ### Light and weather of an area (forge 394g-5)
 

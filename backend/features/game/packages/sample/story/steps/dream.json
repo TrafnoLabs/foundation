@@ -1,5 +1,5 @@
 {
-  "how": "Sleep in the spare room: press R by its hearth once it is dark.",
+  "how": "Sleep in the spare room: press {key.rest} by its hearth once it is dark.",
   "id": "dream",
   "says": "You wake knowing how the wheel turned. {morning}",
   "teaches": {
