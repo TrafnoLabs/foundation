@@ -8,6 +8,8 @@ import { Heights, lightMap, type Lamp } from './LightMap.ts'
 import { Folk } from './Folk.ts'
 import { buildModel } from './Models.ts'
 import { coverOf, madeOf } from './Parts.ts'
+import { LandGround } from './Land.ts'
+import { putOnLand } from './LandMesh.ts'
 import { Weld } from './Weld.ts'
 
 test('a surface goes on from one tile to the next', () => {
@@ -151,4 +153,66 @@ test('people walk the streets, never through what stands there', () => {
     }
   }
   assert.ok(moved > 3)
+})
+
+test('the pieces of a walled city are whole and keep to their ground', () => {
+  const sizes: Record<string, [number, number]> = { keep: [3, 3], temple: [2, 2], warehouse: [2, 1], hall: [2, 1], mansion: [2, 1], slipway: [1, 2], warship: [1, 3], carrack: [1, 3], brig: [1, 2], cog: [1, 2] }
+  const ships = ['warship', 'carrack', 'brig', 'cog', 'fishingboat']
+  const doors = ['ruin', 'keep', 'temple', 'warehouse', 'hall', 'mansion', ...ships.slice(0, 4)]
+  for (const model of ['wall', 'walltower', 'wallcorner', 'citygate', 'ruin', 'keep', 'temple', 'well', 'statue', 'lamp', 'canal', 'canalbend', 'canalbridge', 'bridge', 'quay', 'slipway', 'warehouse', 'hall', 'stable', 'dyeworks', 'tannery', 'mansion', ...ships]) {
+    const [w, d] = sizes[model] ?? [1, 1]
+    const shape = (seed: number) => {
+      const g = buildModel(model, w, d, 10, seed)
+      g.updateMatrixWorld(true)
+      return g
+    }
+    const g = shape(3)
+    assert.ok(g.children.length > 1, `${model} is nothing`)
+    const size = new THREE.Box3().setFromObject(g)
+    // a ship's board reaches the shore, and a yard or a bowsprit stands out a little
+    const over = ships.includes(model) ? 1.6 : 0.9
+    assert.ok(size.max.x <= w * 5 + over && size.min.x >= -w * 5 - over && size.max.z <= d * 5 + 1.3 && size.min.z >= -d * 5 - 1.3, `${model} ${JSON.stringify(size)}`)
+    for (const [x1, z1, x2, z2] of (g.userData.blockers ?? []) as number[][]) assert.ok(x1 < x2 && z1 < z2 && x1 >= -w * 5 - 0.31 && x2 <= w * 5 + 0.31, `${model} blocks ${[x1, z1, x2, z2]}`)
+    const key = (o: THREE.Object3D) => JSON.stringify(new THREE.Box3().setFromObject(o)) + o.children.length
+    assert.equal(key(shape(3)), key(g), `${model} the same each time`)
+    assert.equal(!!g.userData.door, doors.includes(model), `${model} door`)
+  }
+  // a gate, a bridge and a canal's bridge are walked through
+  const open = (model: string, x: number, z: number) => ((buildModel(model, 1, 1, 10, 1).userData.blockers ?? []) as number[][]).every((r) => x < r[0] || x > r[2] || z < r[1] || z > r[3])
+  for (const z of [-4, 0, 4]) assert.ok(open('citygate', 0, z) && open('bridge', 0, z), 'a way through')
+  for (const x of [-4, 0, 4]) assert.ok(open('canalbridge', x, 0))
+  assert.ok(!open('canal', 0, 0) && !open('wall', 0, 0))
+  // a shop is gone into, a house is not
+  assert.ok(buildModel('shop', 1, 1, 10, 2).userData.door)
+  assert.ok(!buildModel('townhouse', 1, 1, 10, 2).userData.door)
+})
+
+test('a ship lies on the water, and her board reaches from the shore to her deck', () => {
+  // a quay 1.5 m over the water on the west, and deep water under her
+  const land = new LandGround({ water: 0, heights: [[15, -200], [15, -200], [15, -200], [15, -200]] }, 1, 3, 10)
+  const piece = new THREE.Group()
+  piece.add(buildModel('warship', 1, 3, 10, 1))
+  piece.position.set(5, 0, 15)
+  putOnLand(piece, land)
+  const model = piece.children[0]
+  const hull = model.children.find((c) => c.userData.lies?.how === 'afloat')!
+  const keel = new THREE.Box3().setFromObject(hull).min.y
+  assert.ok(keel < -0.8 && keel > -2.5, `her keel is at ${keel}`)
+  const board = model.children.find((c) => c.userData.lies?.how === 'gangway')!
+  const reach = new THREE.Box3().setFromObject(board)
+  assert.ok(reach.min.x < 0 && reach.min.y > 1.2 && reach.min.y < 1.8, `on the quay ${JSON.stringify(reach.min)}`)
+  assert.ok(reach.max.y > 1.8 && reach.max.y < 4, `to her deck ${reach.max.y}`)
+  // with no land she sits as she was made
+  const flat = buildModel('cog', 1, 2, 10, 1)
+  assert.ok(new THREE.Box3().setFromObject(flat).min.y < 0)
+})
+
+test('what stands in a room keeps to its cells', () => {
+  for (const [model, w, d] of [['counter', 2, 1], ['candles', 1, 1], ['cards', 1, 1], ['chest', 1, 1], ['bunk', 1, 2], ['charts', 2, 1], ['crates', 1, 1], ['desk', 2, 1], ['books', 1, 1], ['herbs', 1, 1], ['cask', 1, 1], ['stair', 1, 1]] as const) {
+    const g = buildModel(model, w, d, 2, 4)
+    g.updateMatrixWorld(true)
+    const size = new THREE.Box3().setFromObject(g)
+    assert.ok(g.children.length > 1 && size.max.x <= w + 0.2 && size.min.x >= -w - 0.2 && size.max.z <= d + 0.75 && size.min.z >= -d - 0.2 && size.max.y < 2.6, `${model} ${JSON.stringify(size)}`)
+    assert.ok(((g.userData.blockers ?? []) as number[][]).length > 0, model)
+  }
 })
