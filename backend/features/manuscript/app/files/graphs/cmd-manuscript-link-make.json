@@ -1,14 +1,14 @@
 {
   "id": "cmd-manuscript-link-make",
   "name": "manuscript.link.make",
-  "description": "Makes a link by which one person reads a copy of a book with no account, from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it.",
+  "description": "Makes a link by which one person, or anybody who has it, reads a copy of a book with no account, from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",
   "spec": {
     "command": "link.make",
     "title": "Make a reading link",
-    "description": "Makes a reading link: args {token, file, title, to?, from?, author?, words?, book?, volume?, chapters?, download?}. The token is b\u003ctenant\u003e_ and a random token.",
+    "description": "Makes a reading link: args {token, file, title, to?, from?, author?, words?, book?, volume?, chapters?, download?, many?}. The token is b\u003ctenant\u003e_ and a random token.",
     "args": {
       "type": "object",
       "properties": {
@@ -59,6 +59,10 @@
         "download": {
           "type": "boolean",
           "description": "Whether the reader may take the file itself"
+        },
+        "many": {
+          "type": "boolean",
+          "description": "Whether it is for anybody who has it: each browser then keeps its own place, and its sender is not told how far anybody is"
         }
       },
       "required": [
@@ -112,7 +116,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let t = string(args.token ?? \"\"); let head = \"b\" + string(tenant) + \"_\";\n{problem: chat == true ? \"a book is sent to a reader only by its author's own press: open Send out on the book\" : kind != \"user\" ? \"a reading link is made by a person\" : state != nil ? \"there is such a link already\" : any([args.to, args.from], len(string(# ?? \"\")) \u003e 100) ? \"a name has at most 100 letters\" :  !(t startsWith head) || !(t matches \"_[A-Za-z0-9_-]{43}$\") ? \"that is no reading link's token\" : \"\",\n values: {user: string(user), token: t, book: string(args.book ?? \"\"), volume: string(args.volume ?? \"\"), chapters: args.chapters ?? [], title: string(args.title), author: string(args.author ?? \"\"),\n   to: trim(string(args.to ?? \"\")), from: trim(string(args.from ?? \"\")), file: args.file, words: int(args.words ?? 0), sentAt: at, download: args.download == true, ended: false}}"
+        "expr": "let t = string(args.token ?? \"\"); let head = \"b\" + string(tenant) + \"_\";\n{problem: chat == true ? \"a book is sent to a reader only by its author's own press: open Send out on the book\" : kind != \"user\" ? \"a reading link is made by a person\" : state != nil ? \"there is such a link already\" : any([args.to, args.from], len(string(# ?? \"\")) \u003e 100) ? \"a name has at most 100 letters\" :  !(t startsWith head) || !(t matches \"_[A-Za-z0-9_-]{43}$\") ? \"that is no reading link's token\" : \"\",\n values: {user: string(user), token: t, book: string(args.book ?? \"\"), volume: string(args.volume ?? \"\"), chapters: args.chapters ?? [], title: string(args.title), author: string(args.author ?? \"\"),\n   to: trim(string(args.to ?? \"\")), from: trim(string(args.from ?? \"\")), file: args.file, words: int(args.words ?? 0), sentAt: at, download: args.download == true, many: args.many == true, ended: false}}"
       }
     },
     {
