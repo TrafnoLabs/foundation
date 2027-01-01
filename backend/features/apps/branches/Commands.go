@@ -401,7 +401,7 @@ func specs() []spec {
 	}, {
 		id: "app.discard", title: "Discard a part's changes", events: []string{live.EventBranched},
 		description: "Discards what a branch (main by default) changed in one part since its last commit: the part goes back to its state at the head, or, on a branch, to its base's when the branch never committed it, and a part made since is removed.",
-		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch; main when left out"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"}},"required":["app","type","id"]}`,
+		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch; main when left out"},"type":{"type":"string","description":"The part's type: app, prefab, graph, entity, or another kind of part the app owns"},"id":{"type":"string","description":"The part's id"}},"required":["app","type","id"]}`,
 		example:     `{"app":"tasks","branch":"refund-limits","type":"prefab","id":"orderRow"}`,
 		target: func(raw json.RawMessage) string {
 			app, name := appBranchOf(raw)
