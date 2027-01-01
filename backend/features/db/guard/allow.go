@@ -113,6 +113,7 @@ var Allow = []Row{
 	{Package: "features/identity/guest", Owner: "identity", Storage: "application DB; guests' codes, keys and rates (services KV)", Imports: []string{gormImp, jsImp}},
 	{Package: "features/identity/factors", Owner: "identity", Storage: "application DB: second steps and recovery codes", Imports: []string{gormImp}},
 	{Package: "features/identity/limits", Owner: "identity", Storage: "the sign-in limits' counts and familiar addresses (services KV)", Imports: []string{jsImp}},
+	{Package: "features/identity/once", Owner: "identity", Storage: "one-use addresses, 10 minutes (services KV one_use_addresses)", Imports: []string{jsImp}},
 	{Package: "features/mailbulk/pace", Owner: "mailbulk", Storage: "daily caps and pace per connection (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/live/changes", Owner: "live", Storage: "previews of changes, 30 minutes (tenant KV change_previews_<tenant>)", Imports: []string{jsImp}},
 	{Package: "features/mailbulk/shared", Owner: "mailbulk", Storage: "what each tenant sent through Axiom's bulk mail, and its bounces and complaints (root tenant KV mailbulk_shared_3)", Imports: []string{jsImp}},
