@@ -3577,6 +3577,12 @@ What later parts must do because of it:
 ### Forge 77i: what a page of agents at work needs
 Built 2027-01-01 ([Assignments.md](Assignments.md), [Tasks.md](Tasks.md) and [ServerUI.md](ServerUI.md) › *Changed in forge 77i*). `asgView`, `taskItem.shownBy`, `shownState` and `shownAt`, `time.stamp`'s `quietAfter`, and `mui.image` keeping proportions. Tests: `go test ./features/assignments ./features/tasks ./features/records/personal`, `yarn test` in `frontend/common`.
 
+### Forge 77j: only administrators start tasks
+Built 2027-01-01 ([Tasks.md](Tasks.md) › *Changed in forge 77j*). `tasksProject.adminsStart`, kept by every command that moves a task, and `tasks.project.addPlanning`. Tests: `go test ./features/tasks -run TestOnlyAdminsStartTasks`.
+
+### Forge 77h-4 and 77h-5: notes a program keeps, and quiet work
+Built 2027-01-01 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 77h-4*, [Chronicle.md](Chronicle.md), [VolumeFiles.md](VolumeFiles.md), [Tasks.md](Tasks.md)). `ConnectedProgram.Notes`, the table `ProgramNote`, `chronicle.entry.delete`, `collabservice.SaveText` and `tasksProject.quietAfter`. Tests: `go test ./features/identity/programs ./features/chronicle/entries ./features/kb/services/collabservice/...`.
+
 ### Forge 393m: moving games to another tenant
 Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the events of games, as they were, to another tenant of the person who asks, with their files and connections, and erases them where they were, as a phased entry in JetStream that any process goes on with. It added `live.Event.Carried`, and `CopyTo` and `Delete` of `features/game/files`. The Git test server keeps its repositories by the connection's id alone, so that a connection carried to another tenant finds them.
 
