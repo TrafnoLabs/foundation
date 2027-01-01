@@ -1410,6 +1410,19 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		activityDeps = activity.Deps{Projections: projections, Store: activityStore, Config: configService, Bus: liveBus}
 		go activityRecorder.Start(ctx, tenantIDs)
 		activity.WatchSettings(ctx, configChanges, func() activity.Deps { return activityDeps })
+		// What ran in a tenant before this process goes on without waiting
+		// for somebody to need it (forge 099-178)
+		go func() {
+			if held.Wait(ctx) {
+				wiring.Resume(ctx, projections, tenantIDs,
+					func(args features.ServiceArgs) error { return manifests.Follow(args, appDeps) },
+					func(args features.ServiceArgs) error { return manifests.FollowVersions(args, appDeps) },
+					func(args features.ServiceArgs) error { return installs.Follow(args, installDeps) },
+					func(args features.ServiceArgs) error { return entities.Follow(args, entityDeps) },
+					func(args features.ServiceArgs) error { return prefabs.Follow(args, prefabDeps) },
+					func(args features.ServiceArgs) error { return recordsdata.Follow(args, recordDeps) })
+			}
+		}()
 		// Every process keeps cx_sources, the connections a trigger listens
 		// to, which adapters' instances lease and run (forge 07c)
 		go func() {
