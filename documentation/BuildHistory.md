@@ -3546,5 +3546,11 @@ Invites through a tenant's own connection (`inviteConnection`) were always refus
 ### Forge 099-165 and 099-166: where a program searches, and a router that is the server
 Built 2026-12-31 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 099-165*). A connected program may be let search when any of its person's tenants allows it. `wiring.RoutesAll` gives features a router that is still an `http.Handler`, the whole server, which a feature that works within the process needs; keep it so when adding a check for every public route. Tests: `go test ./features/identity/programs ./features/wiring`.
 
+### Forge 77h-1: a project a program may write in
+Built 2027-01-01 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 77h-1*). `ConnectedProgram.Work` is the one project of Tasks where a connected program may show its own work without asking each time, chosen by the person in Account › Security. Tests: `go test ./features/identity ./features/identity/programs`.
+
 ### Two deployments on one Vault (forge 23p)
 `scripts/secrets/init.sh` writes a policy of its own for each role (`<role>-server`), where a second role used to get the first one's rewritten for its mount. `$FOUNDATION_GUEST_HOST` sets the default guest host of a deployment ([MultiTenant.md](MultiTenant.md)). A deployment that sets neither works as before.
+
+### Forge 77h-3: pictures in a comment
+Built 2027-01-01 ([Tasks.md](Tasks.md) › *Changed in forge 77h-3*). `taskComment.pictures`, and `liveclient.Client.Upload`. Tests: `go test ./features/tasks ./features/live/liveclient`.
