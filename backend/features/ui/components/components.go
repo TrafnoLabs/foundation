@@ -388,6 +388,10 @@ var specs = []spec{
 		description: "The sound of a phone ringing, for as long as it has a call; it shows nothing itself. One window of a browser rings, however many are open. A browser plays no sound on a page where nobody has pressed anything yet, so always show who is calling beside it.",
 		props:       `"call":{"type":"string","description":"The id of the call that rings; empty for silence"}`,
 		example:     `{"type":"voice.ring","key":"ring","props":{"call":"81"}}`},
+	{id: "voice.devices", title: "Microphone and speaker", category: "Input", tags: []string{"phone", "call", "voice", "microphone", "speaker", "headset", "settings"},
+		description: "Lets the person choose which microphone and speaker this browser calls with, and try both: a button has the browser ask for the microphone, a bar moves with their voice, and a sound is played. The browser keeps the choice and voice.line uses it, so nothing is bound and no event is sent. Put it where calling is set up; during a call voice.line offers the same itself.",
+		props:       ``,
+		example:     `{"type":"voice.devices","key":"devices"}`},
 	// The stand-in for a node that failed validation
 	{id: "ui.error", title: "Error box", category: "Feedback", tags: []string{"error", "validation"}, description: "Shown in place of a node that failed validation (an unknown component or invalid props), with what was wrong.",
 		props: `"messages":{"type":"array","items":{"type":"string"}}`, example: `{"type":"ui.error","key":"x","props":{"messages":["there is no component \"mui.nope\""]}}`},

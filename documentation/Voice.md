@@ -48,6 +48,15 @@ A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `bus
 
 The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/windowTag.ts`), as for the rest of the workbench. **Ring nobody before `ready`.** A page loaded again has lost the sound and says so. Keep `voice.line` on the page until the call has `ended`: that lets go of the microphone at once. When its page goes before, nothing rings on, and the line is let go of after 10 seconds unless another page shows it (forge 099-173).
 
+### The microphone and the speaker (forge 099-176)
+
+A person chooses which ones this browser calls with. The browser keeps the choice (`devices.ts`), since another computer has others.
+
+- **`voice.devices`** is the primitive to choose and try them. It needs no props and sends no events. `voice.line` opens the same beside *Mute*.
+- **Open a microphone only with `openMicrophone`.** It opens the one chosen, or the computer's own when that one is not connected. Browsers change a device's id now and then, so one is known by its name too.
+- **`speakerOf(audio)`** is where a page's own sounds go to be heard on the speaker chosen. `voice.ring` does not use it: an incoming call rings on the computer's own speaker, since a headset on the desk is not heard.
+- **During a call** a new choice is used at once. A carrier's browser half takes it through `microphone(stream)` and `speaker(id)`, both optional; the old microphone is stopped once `microphone` has resolved. Twilio's does both, not yet tried on a real call.
+
 ### Twilio (forge 63c-4)
 
 `voice.twilio` (`features/voice/twilio`) makes calls on the tenant's own Twilio account. Not yet tried on a real account; its tests run against `twiliosim`.
