@@ -235,13 +235,13 @@ func change(ctx context.Context, kv jetstream.KeyValue, k string, fn func(m *Mov
 
 // all are the moves whose key begins with prefix ("" for every one), the
 // newest first.
-func all(ctx context.Context, kv jetstream.KeyValue, prefix string) ([]Move, error) {
-	l, err := kv.ListKeys(ctx)
+func all(ctx context.Context, js jetstream.JetStream, kv jetstream.KeyValue, prefix string) ([]Move, error) {
+	l, err := natsd.Keys(ctx, js, bucketName)
 	if err != nil {
 		return nil, log.Wrap(err)
 	}
 	var out []Move
-	for k := range l.Keys() {
+	for _, k := range l {
 		if !strings.HasPrefix(k, prefix) {
 			continue
 		}
