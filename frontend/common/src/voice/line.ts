@@ -46,6 +46,8 @@ export class Line {
   private joined?: Joined
   private heard: CallState = ''
   private going?: ReturnType<typeof setTimeout>
+  private swaps = 0 // the microphones chosen during this call
+  private swapLater = false
   private readonly listeners = new Set<() => void>()
   private readonly browser: Browser
 
@@ -105,6 +107,7 @@ export class Line {
       this.browser.guard(true)
       joined.heard?.(this.heard)
       tell.ready()
+      if (this.swapLater) void this.changeMicrophone()
     } catch {
       if (this.state.call !== call) return
       const why = 'This browser could not reach the phone carrier. Check your connection, then call again.'
@@ -144,12 +147,50 @@ export class Line {
     this.set({ muted: on })
   }
 
+  // Another microphone was chosen: a call that goes on is heard through it
+  // at once. One that cannot be used leaves the call as it was.
+  async changeMicrophone() {
+    const { call, status } = this.state
+    if (!this.stream || status === 'lost') return
+    if (status === 'joining') {
+      this.swapLater = true // the carrier is taking the one it was given
+      return
+    }
+    this.swapLater = false
+    const swap = ++this.swaps
+    const current = () => this.state.call === call && this.swaps === swap && this.state.status === status
+    let stream: MediaStream | undefined
+    try {
+      stream = await this.browser.microphone()
+      if (!current()) {
+        stop(stream)
+        // It joined meanwhile with the one before
+        if (this.state.call === call && this.swaps === swap) void this.changeMicrophone()
+        return
+      }
+      await this.joined?.microphone?.(stream)
+      if (!current()) return stop(stream)
+      const old = this.stream
+      this.stream = stream
+      this.joined?.mute(this.state.muted)
+      if (old) stop(old)
+    } catch {
+      if (stream) stop(stream)
+    }
+  }
+
+  changeSpeaker(id: string | undefined) {
+    this.joined?.speaker?.(id)
+  }
+
   private drop() {
     this.joined?.leave()
     this.joined = undefined
     if (this.stream) stop(this.stream)
     this.stream = undefined
     this.heard = ''
+    this.swaps++
+    this.swapLater = false
     this.browser.guard(false)
   }
 

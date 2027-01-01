@@ -96,6 +96,9 @@ export class CollabSession {
   // A writer handed a room with unsaved changes saves them once it has the
   // room's document: saving before the sync would save what it lacks
   private saveWhenSynced = false
+  // What the room asked of the writer before it had the whole document: an
+  // answer made from part of it would lose the rest
+  private askedEarly: Control[] = []
   private saveTimer?: ReturnType<typeof setTimeout>
   private untrackCursor?: () => void
   readonly content: CollabContent
@@ -118,11 +121,13 @@ export class CollabSession {
       onConnected: (connected) => {
         this.synced = false
         this.ready = false
+        this.askedEarly = []
         this.update({ status: connected ? 'syncing' : 'offline' })
       },
       onSynced: () => {
         this.synced = true
         this.updateStatus()
+        for (const control of this.askedEarly.splice(0)) this.onControl(control)
       },
       onControl: this.onControl,
       onClosed: (code, reason) => this.update({ status: 'closed', closedReason: reason, gone: code === 410 }),
@@ -151,6 +156,10 @@ export class CollabSession {
   }
 
   private readonly onControl = (control: Control) => {
+    if (!this.synced && (control.op === 'compact' || control.op === 'edit')) {
+      this.askedEarly.push(control)
+      return
+    }
     switch (control.op) {
       case 'role':
         this.update({ writer: !!control.writer })

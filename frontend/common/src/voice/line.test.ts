@@ -99,3 +99,36 @@ test('a line whose page goes rings no more, and soon lets go of the microphone',
   assert.deepEqual(log.slice(3), ['leave', 'mic off', 'guard false'])
   assert.equal(line.getState().status, 'idle')
 })
+
+test('another microphone is used while the call goes on, and the old one is let go of', async () => {
+  const log: string[] = []
+  const mic = (n: number) => ({ getTracks: () => [{ stop: () => log.push(`off ${n}`) }], n }) as unknown as MediaStream
+  let opened = 0
+  let broken = false
+  const line = new Line({
+    microphone: () => (broken ? Promise.reject(new Error('gone')) : Promise.resolve(mic(++opened))),
+    join: () =>
+      Promise.resolve({
+        mute: (on: boolean) => log.push(`mute ${on}`),
+        microphone: (s: MediaStream) => Promise.resolve(void log.push(`use ${(s as unknown as { n: number }).n}`)),
+        speaker: (id: string | undefined) => log.push(`speaker ${id}`),
+        leave: () => log.push('leave'),
+      }),
+    guard: () => {},
+  })
+  const told: Told = { take: () => {}, ready: () => {}, refused: () => {} }
+  await line.changeMicrophone() // no call: nothing is opened
+  assert.equal(opened, 0)
+  await line.ask('c1', told)
+  const joining = line.join('c1', 'x', 'u', 't', told)
+  await line.changeMicrophone() // while it joins: as soon as it has
+  await joining
+  await new Promise((r) => setTimeout(r))
+  line.mute(true)
+  await line.changeMicrophone()
+  line.changeSpeaker('s1')
+  broken = true
+  await line.changeMicrophone() // keeps the one it has
+  line.leave()
+  assert.deepEqual(log, ['mute false', 'use 2', 'mute false', 'off 1', 'mute true', 'use 3', 'mute true', 'off 2', 'speaker s1', 'leave', 'off 3'])
+})

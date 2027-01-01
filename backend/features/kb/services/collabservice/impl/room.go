@@ -330,6 +330,7 @@ type room struct {
 	seeded       bool // the writer has loaded the file into the document
 	dirty        bool // updates arrived since the last save
 	compacting   bool
+	compactUpTo  int // the updates of log the compaction asked for stands for
 	awareness    map[uint64]awarenessEntry
 	teardown     *time.Timer
 	renamed      string                  // the file's name since it was given another while open
@@ -512,6 +513,9 @@ func (r *room) elect(c *client) error {
 		role.Seed = &seed
 	}
 	r.writer = c
+	// The writer before it no longer answers a compaction: the next update
+	// asks this one, or the log would only grow
+	r.compacting = false
 	c.queue(controlMessage(role))
 	return nil
 }
@@ -601,8 +605,14 @@ func (r *room) handle(c *client, msg []byte) {
 		if d.err != nil || c != r.writer || !r.compacting {
 			return
 		}
-		r.log = [][]byte{bytes.Clone(update)}
+		// What others sent after the writer was asked may not be in its
+		// answer: it stays, and Yjs takes an update twice
+		later := r.log[r.compactUpTo:]
+		r.log = append([][]byte{bytes.Clone(update)}, later...)
 		r.logBytes, r.compacted = len(update), len(update)
+		for _, u := range later {
+			r.logBytes += len(u)
+		}
 		r.compacting = false
 	}
 }
@@ -637,7 +647,7 @@ func (r *room) addUpdate(from *client, update []byte) {
 	r.broadcast(from, syncMessage(syncUpdate, update))
 
 	if !r.compacting && r.writer != nil && (len(r.log) > compactEntries || r.logBytes-r.compacted > max(compactBytes, r.compacted)) {
-		r.compacting = true
+		r.compacting, r.compactUpTo = true, len(r.log)
 		r.writer.queue(controlMessage(control{Op: "compact"}))
 	}
 }
