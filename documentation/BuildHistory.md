@@ -3574,5 +3574,11 @@ What later parts must do because of it:
 - **What a tenant took of a declared part** is read from the server's own last event on it (`branches.served`); a feature whose server changes such a part for another reason than putting the package in must say so there.
 - Keep `TestDeclaredKind`, `TestPartOfARegisteredKindOnABranch` and `TestUpdateBringsAPartOfARegisteredKind` passing.
 
+### Forge 77i: what a page of agents at work needs
+Built 2027-01-01 ([Assignments.md](Assignments.md), [Tasks.md](Tasks.md) and [ServerUI.md](ServerUI.md) › *Changed in forge 77i*). `asgView`, `taskItem.shownBy`, `shownState` and `shownAt`, `time.stamp`'s `quietAfter`, and `mui.image` keeping proportions. Tests: `go test ./features/assignments ./features/tasks ./features/records/personal`, `yarn test` in `frontend/common`.
+
 ### Forge 393m: moving games to another tenant
 Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the events of games, as they were, to another tenant of the person who asks, with their files and connections, and erases them where they were, as a phased entry in JetStream that any process goes on with. It added `live.Event.Carried`, and `CopyTo` and `Delete` of `features/game/files`. The Git test server keeps its repositories by the connection's id alone, so that a connection carried to another tenant finds them.
+
+### Forge 099-167: listing the keys of a busy bucket
+Built 2027-01-01: `natsd.Keys` gives a KV bucket's keys at one moment. jetstream's `ListKeys` leaves out a key written while it reads, in a bucket with a history of 1, so a move of games or of a mail account could be missing from its own list. Both moves list with `natsd.Keys`.
