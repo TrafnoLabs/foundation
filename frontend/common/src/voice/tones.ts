@@ -2,6 +2,7 @@
 // tone while the number rings, and two short notes when it is answered.
 
 import type { CallState } from './points.ts'
+import { speakerOf } from './thisDevices.ts'
 
 export interface Tones {
   heard(state: CallState): void
@@ -12,13 +13,14 @@ const loud = 0.03
 
 export function tones(notes: boolean): Tones {
   const audio = new AudioContext()
+  const out = speakerOf(audio)
   let ringing: ReturnType<typeof setInterval> | undefined
   const note = (hz: number[], after: number, seconds: number) => {
     const at = audio.currentTime + after
     const gain = audio.createGain()
     gain.gain.setValueAtTime(loud, at)
     gain.gain.setValueAtTime(0, at + seconds)
-    gain.connect(audio.destination)
+    gain.connect(out)
     for (const f of hz) {
       const o = audio.createOscillator()
       o.frequency.value = f

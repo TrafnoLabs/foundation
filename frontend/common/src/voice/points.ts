@@ -10,6 +10,7 @@ export interface Joining {
   client: string // the name the call rings
   token: string // the carrier's, for this window alone
   microphone: MediaStream // the person's voice, already allowed; whoever joins need not stop it
+  speaker?: string // the id of the speaker the person chose; left out is the computer's own
   lost(reason: string): void // the sound is gone, and will not come back by itself
 }
 
@@ -17,6 +18,8 @@ export interface Joining {
 export interface Joined {
   mute(on: boolean): void
   heard?(state: CallState): void // where the call stands now
+  microphone?(stream: MediaStream): Promise<void> // another one is used from now on; the old one is stopped after
+  speaker?(id: string | undefined): void // the other person is heard there from now on
   leave(): void
 }
 
