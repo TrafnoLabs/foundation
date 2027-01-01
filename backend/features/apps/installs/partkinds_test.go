@@ -68,7 +68,7 @@ func contributeJingles(reg *extensions.Registry) {
 		Pin: func(p apps.Pinning) apps.Pinned {
 			j, ok := read(p.PartReader, p.App)
 			switch {
-			case !ok || j.Owner != apps.Owner(p.App):
+			case !ok || j.Owner != apps.Owner(p.App) || p.Version < 1:
 				return apps.Pinned{}
 			case strings.Contains(j.Text, "!"):
 				return apps.Pinned{Problems: []live.Problem{{Path: "[" + j.ID + "].text", Message: "a jingle is never shouted"}}}

@@ -342,7 +342,7 @@ func (c *decision) pinKinds(v *apps.Version) ([]live.NewEvent, []live.Problem) {
 		if k.Pin == nil {
 			continue
 		}
-		pinned := k.Pin(apps.Pinning{PartReader: apps.PartReader{Args: c.ServiceArgs, Get: c.published}, App: c.Target.ID, Manifest: v.Manifest, Graphs: v.Graphs})
+		pinned := k.Pin(apps.Pinning{PartReader: apps.PartReader{Args: c.ServiceArgs, Get: c.published}, App: c.Target.ID, Version: c.draft.Published + 1, Manifest: v.Manifest, Graphs: v.Graphs})
 		for _, p := range pinned.Problems {
 			p.Path = "parts." + k.ID + "." + p.Path
 			problems = append(problems, p)

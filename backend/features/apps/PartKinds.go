@@ -70,6 +70,7 @@ type PartReader struct {
 type Pinning struct {
 	PartReader
 	App      string
+	Version  int // the number the app version will have
 	Manifest Manifest
 	Graphs   map[string]cognition.Graph
 }
