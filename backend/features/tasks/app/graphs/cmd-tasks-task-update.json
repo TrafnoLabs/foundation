@@ -383,7 +383,8 @@
         "y": 800
       },
       "config": {
-        "entity": "tasksProject"
+        "entity": "tasksProject",
+        "quiet": true
       }
     },
     {

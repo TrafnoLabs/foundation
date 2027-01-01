@@ -250,7 +250,8 @@
         "y": 200
       },
       "config": {
-        "entity": "tasksProject"
+        "entity": "tasksProject",
+        "quiet": true
       }
     },
     {
