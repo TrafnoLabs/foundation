@@ -44,6 +44,8 @@ func (p *Projections) DropProjector(ctx context.Context, tenant uint64, area liv
 	return nil
 }
 
+func resolvedBucket(tenant uint64) string { return fmt.Sprintf("resolved_projectors_%d", tenant) }
+
 // resolvedKV keeps the projector ids a resolver gave, by family
 // (app.<appId>), in the tenant's resolved_projectors_<tenant>, keys in
 // dots so one family never matches another's.
@@ -52,7 +54,7 @@ func (p *Projections) resolvedKV(ctx context.Context, tenant uint64) (jetstream.
 	if err != nil {
 		return nil, err
 	}
-	cfg := natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("resolved_projectors_%d", tenant), History: 1,
+	cfg := natsd.KV(jetstream.KeyValueConfig{Bucket: resolvedBucket(tenant), History: 1,
 		Description: "Projector ids a resolver gave, such as app projectors' generations"})
 	return made(func() (jetstream.KeyValue, error) { return js.CreateOrUpdateKeyValue(ctx, cfg) })
 }

@@ -355,6 +355,11 @@ func (p *Projections) follow(ctx context.Context, tenant uint64, area live.Area,
 	if started {
 		return nil
 	}
+	if resuming(ctx) {
+		if ran, err := p.hasConsumer(ctx, tenant, area, FollowerName(name)); err != nil || !ran {
+			return log.Wrapf(err, "cannot look for follower %s", name)
+		}
+	}
 	stream, err := p.Stream(ctx, tenant, area)
 	if err != nil {
 		return err
@@ -849,16 +854,12 @@ func (p *Projections) Resume(ctx context.Context, tenant uint64, projector strin
 	if err != nil {
 		return false, err
 	}
-	js, err := p.JetStreamFor(ctx, tenant)
-	if err != nil {
-		return false, err
-	}
-	_, err = js.Consumer(ctx, live.StreamName(tenant, pr.Area), consumerName(pr.ID))
-	if errors.Is(err, jetstream.ErrStreamNotFound) || errors.Is(err, jetstream.ErrConsumerNotFound) {
-		return false, nil
-	}
+	ran, err := p.hasConsumer(ctx, tenant, pr.Area, consumerName(pr.ID))
 	if err != nil {
 		return false, log.Wrapf(err, "cannot look for projector %s", pr.ID)
+	}
+	if !ran {
+		return false, nil
 	}
 	_, err = p.Bucket(ctx, tenant, projector)
 	return err == nil, err
