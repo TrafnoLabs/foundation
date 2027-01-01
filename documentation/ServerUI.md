@@ -1040,3 +1040,6 @@ A document that nobody may type in (a post's article, a lesson, a page being rea
 
 ## Changed in forge 099-160: growing without scrolling
 `mui.stack` and `mui.box` take `scrolls: false` with `grow`: it takes the rest of the row or column but leaves the scrolling to what is round it. Use it round a `doc.richText` in a page that scrolls as a whole. A box that could scroll, even one that never does, is what the editor's pinned toolbar would be pinned in, so the bar would go out of sight with the page.
+
+## Changed in forge 77i: how long something has been quiet
+`time.stamp` takes `quietAfter`, in minutes: once that long has passed since `value`, when something last moved, it reads *Quiet for 45 minutes* in `quietColor`. It changes by itself each minute. Leave `quietAfter` out while nothing is expected to move. `mui.image` with a `height` and no `cover` now keeps the picture's proportions in its box; a wide one was stretched.

@@ -1,0 +1,34 @@
+{
+  "id": "asgView",
+  "name": "Agents at work view",
+  "owner": "app:assignments",
+  "description": "How one person has Agents at work, its id their user id: the work they hid from it and the work they see large. Theirs alone: nobody else reads it, an administrator included.",
+  "titleField": "person",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "user",
+      "description": "Whose it is",
+      "required": true
+    },
+    {
+      "id": "hidden",
+      "name": "Hidden",
+      "type": "json",
+      "description": "Ids of the assignments and tasks they hid"
+    },
+    {
+      "id": "large",
+      "name": "Large",
+      "type": "json",
+      "description": "Ids of the assignments and tasks they see large"
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'user' && string(record.person ?? '') == principal.user",
+    "create": "principal.kind == 'user' && string(record.person ?? '') == principal.user",
+    "update": "principal.kind == 'user' && string(record.person ?? '') == principal.user",
+    "delete": "principal.kind == 'user' && string(record.person ?? '') == principal.user"
+  }
+}

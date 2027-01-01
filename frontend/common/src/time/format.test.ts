@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dayKey, dayLabel, dividers, nearness, offsetMinutes, offsetText, stampText, stampTitle } from './format.ts'
+import { dayKey, dayLabel, dividers, nearness, offsetMinutes, offsetText, quietText, stampText, stampTitle } from './format.ts'
 
 const chicago = 'America/Chicago'
 const berlin = 'Europe/Berlin'
@@ -118,4 +118,15 @@ test('nearness says whether a time is past, within the hour or later', () => {
   assert.equal(nearness('2026-12-03T04:00:00Z', now), 'soon')
   assert.equal(nearness('2026-12-03T04:00:01Z', now), 'later')
   assert.equal(nearness('', now), 'later')
+})
+
+test('quietText says how long nothing moved, from the limit on', () => {
+  const now = new Date('2027-01-01T12:00:00Z')
+  const say = (v: unknown, after?: number) => quietText(v, after, now, 'en-US')
+  assert.equal(say('2027-01-01T11:16:00Z', 45), '')
+  assert.equal(say('2027-01-01T11:15:00Z', 45), 'Quiet for 45 minutes')
+  assert.equal(say('2027-01-01T10:01:00Z', 45), 'Quiet for 1 hour')
+  assert.equal(say('2026-12-29T11:00:00Z', 45), 'Quiet for 3 days')
+  assert.equal(say('2027-01-01T10:00:00Z'), '')
+  assert.equal(say('', 45), '')
 })

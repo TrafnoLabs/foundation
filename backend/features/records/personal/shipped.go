@@ -75,7 +75,7 @@ func ContributeShipped(reg *extensions.Registry) {
 	unshared := func(r Record) bool { return r.Is("owner") && !r.True("shared") }
 
 	Add(reg, "approvals", Stay(Proof, "apprConnect", "apprDecision", "apprLink", "apprRequest", "apprShare")...)
-	Add(reg, "assignments", Stay(Work, "asgAssignment", "asgBoard", "asgBoardVersion", "asgClaim", "asgDiscussion", "asgEntry", "asgStep")...)
+	Add(reg, "assignments", append(Stay(Work, "asgAssignment", "asgBoard", "asgBoardVersion", "asgClaim", "asgDiscussion", "asgEntry", "asgStep"), Goes("asgView", Of("person")))...)
 	Add(reg, "billing", Stay(Work, "billingHours")...)
 	// A household's budget stays with whoever is left in it, but not what
 	// their bank gave
