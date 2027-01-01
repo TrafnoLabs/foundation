@@ -436,3 +436,13 @@ A `data.query` graph may take ten seconds (two before), and a run that ends for 
 ## Changed in forge 099-172: a query that comes with an update
 
 A window that is open while an app is installed or updated gets the app's new queries by itself. The browser keeps a subscription the server refused as `unknown_query`, or with a 403, and asks for it again when the installed apps or the person's access change (`live.askAgain()`, called by `ui/editorKinds.ts` and `session/permissions.ts`), and after a reconnect as any other. `useQuery` shows the error until then, and the data once it is there; a refusal is logged once. Any other failure ends the subscription as before.
+
+## Changed in forge 099-178
+
+A projector or a follower starts in a process when somebody first needs it. After a restart, events it has not seen therefore waited for that somebody. An upgrade changes applications' definitions just then, and the copy of the applications' names (`apps.apps`) was needed only by those who create applications or list them to build on. In a tenant where nobody did, its events waited through one upgrade after another, and *Events wait to be handled* stayed open.
+
+- **`wiring.Resume(ctx, projections, tenants, follow...)`** runs in the background of each `serve` once its services are made (and its work is not held). In every tenant and the global one it resumes the projectors, then calls the `Follow` functions it is given: those of applications' drafts, versions and installs, entity types, prefabs and records. A tenant that fails is tried again a minute later.
+- **`Projections.ResumeAll(ctx, tenant)`** resumes every projector of the registry and every installed application's that has a durable consumer in the tenant.
+- **`project.Resuming(ctx)`** is a context under which `Follow` and `FollowNew` start only a follower that has run in the tenant before. One that never ran is left for its first use: made then, it would read the tenant's whole history for work nobody has asked for.
+- **Several processes**: each resumes what was there when it started. What one process begins later is shared by another only when that one needs it or starts.
+- **Nothing was lost before this**: what waits stays in the stream, and is handled in order by the first server that has this, at its start.
