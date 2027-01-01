@@ -177,7 +177,7 @@ function LeafInput({ schema, path, value, ctx }: FieldProps) {
     input: { endAdornment: <InputAdornment position="end">{schema.format === 'currency' ? `$ ${schema.unit}` : schema.unit}</InputAdornment> },
   }
 
-  if (schema.widget?.startsWith('connection:')) return <ConnectionSelect contract={schema.widget.slice('connection:'.length)} label={label} value={value} set={set} disabled={disabled} helperText={helperText} error={!!error} />
+  if (schema.widget?.startsWith('connection:')) return <ConnectionSelect contract={schema.widget.slice('connection:'.length)} none={schema.none} label={label} value={value} set={set} disabled={disabled} helperText={helperText} error={!!error} />
   if (schema.widget === 'chatMode') return <ModeSelect label={label} value={value} set={set} disabled={disabled} helperText={error} error={!!error} />
   if (schema.ref) return <RefSelect schema={schema} path={path} value={value} ctx={ctx} />
   switch (schema.type) {
@@ -422,10 +422,10 @@ function Picker({ label, value, set, disabled, helperText, error, options, none 
 }
 
 // One of the tenant's own connections of a contract (forge 67c)
-function ConnectionSelect({ contract, ...props }: PickerProps & { contract: string }) {
+function ConnectionSelect({ contract, none = 'The first that works', ...props }: PickerProps & { contract: string; none?: string }) {
   const { data } = useQuery<ConnectionList>('connections.list', { contract })
   const options = (data?.connections ?? []).filter((c) => c.owner === 'tenant').map((c) => ({ value: c.id, label: c.status === 'ok' ? c.name : `${c.name} (${c.status})` }))
-  return <Picker {...props} options={options} none="The first that works" />
+  return <Picker {...props} options={options} none={none} />
 }
 
 // A chat mode, those people made included (forge 67c)
