@@ -48,7 +48,7 @@ A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `bus
 
 The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/windowTag.ts`), as for the rest of the workbench. **Ring nobody before `ready`.** A page loaded again has lost the sound and says so. Keep `voice.line` on the page until the call has `ended`: that lets go of the microphone at once. When its page goes before, nothing rings on, and the line is let go of after 10 seconds unless another page shows it (forge 099-173).
 
-### The microphone and the speaker (forge 099-174)
+### The microphone and the speaker (forge 099-176)
 
 A person chooses which ones this browser calls with. The browser keeps the choice (`devices.ts`), since another computer has others.
 
