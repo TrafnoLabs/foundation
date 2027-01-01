@@ -47,19 +47,20 @@ function SealedGate({ children }: { children: ReactNode }) {
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
           {state === 'sealed' ? <LockIcon color="warning" /> : <CircularProgress size={22} />}
           <Typography variant="h6" component="h1">
-            {state === 'sealed' ? 'The server is sealed' : state === 'away' ? 'Down for maintenance, back shortly' : 'The server is starting'}
+            {state === 'sealed' ? 'Axiom is locked' : state === 'away' ? 'Down for maintenance, back shortly' : 'The server is starting'}
           </Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary">
           {state === 'sealed' ? (
             <>
-              It keeps its secrets in Vault and is waiting for an operator to unseal it with <code>backend/scripts/secrets/unseal.sh</code>. This page
-              continues by itself once it is ready.
+              It starts locked and opens once it is handed its keys. A hosted Axiom gets them by itself, usually within a few minutes of a restart, and
+              this page then goes on by itself. If nothing has changed after ten minutes, an administrator can unlock it with{' '}
+              <code>backend/scripts/secrets/unseal.sh</code>.
             </>
           ) : state === 'away' ? (
             'Axiom is not answering right now. This page continues by itself once it does.'
           ) : (
-            'It has been unsealed and is opening its databases. This page continues by itself in a moment.'
+            'It has its keys and is opening its databases. This page continues by itself in a moment.'
           )}
         </Typography>
       </Paper>
