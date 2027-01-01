@@ -797,6 +797,12 @@ A connection works in every tenant of its person, so its search switch belongs t
 
 `POST /identity/programs/search {id, search}` keeps how one connection of the caller's searches, checked by `Deps.KeepSearch`; `search: null` follows their chat again. `look` gives each connection's `search`. In Account › Security it is *Search settings*, under the search switch and shown while that is on: *Same as my chat*, or controls of its own, kept as they are moved. A program may set its own through `Programs.SetSearch`, and nothing else about its connection.
 
+## Changed in forge 77h-1: a project a program may write in
+
+A connection that may change things can be given one project of Tasks where it shows its own work without asking each time. `ConnectedProgram.Work` keeps it, `{"tenantId", "project"}`, empty until chosen; `programs.ParseWork` reads it. `POST /identity/programs/work {id, work}` sets it, `null` ends it: the tenant must be one of the person's, and choosing asks a person with a second step to confirm that it is them. `list` gives each connection's `work`, and Account › Security has the switch (`editors/account/ProgramWorkBoard.tsx`).
+
+Identity only keeps the choice. The live connection still refuses a program any command but through `change.preview` and `change.apply`, so whatever writes there goes that way, takes the project from the connection and never from an argument, and looks whether it is still there.
+
 ## Changed in forge 099-120: My day
 
 **My day** (at the top of the main menu) is one screen of today and tomorrow for everybody: events, tasks due, what other applications add and unread notifications. Somebody in several tenants sees all of them together, each thing with its tenant's color and name, and a press opens it in its tenant, asking first about unsaved work.
