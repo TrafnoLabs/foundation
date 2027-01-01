@@ -3591,3 +3591,6 @@ Built 2027-01-01: `natsd.Keys` gives a KV bucket's keys at one moment. jetstream
 
 ### Forge 81n-5: a reading link for anybody
 Built 2027-01-01 ([Manuscript.md](Manuscript.md) and [Reader.md](Reader.md) › *Changed in forge 81n-5*). `msLink.many`, `story.links`' `many`, `contents` and `next`, `reader.InBrowser` and `reader.Visit.Last`. Tests: `go test ./features/reader ./features/manuscript/app -run 'Reading|Place'`.
+
+### Forge 099-178: events an upgrade commits are handled
+Fixed 2027-01-01 ([Live.md](Live.md) › *Changed in forge 099-178*). `project.Projections.ResumeAll`, `project.Resuming` and `wiring.Resume`, which both `serve.go` call. Tests: `go test ./features/wiring -run ChangesAfterARestart`, `go test ./features/apps/installs -run TestAppProjector`.
