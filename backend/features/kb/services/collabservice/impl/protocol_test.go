@@ -315,3 +315,43 @@ func TestALargeDocumentIsNotCompactedAtEveryChange(t *testing.T) {
 		t.Fatalf("asked %d times once it had doubled", n)
 	}
 }
+
+// An update that came while the writer was compacting is kept: the writer's
+// answer may have been made without it (forge 099-175)
+func TestCompactionKeepsWhatCameMeanwhile(t *testing.T) {
+	r := newRoom(newService(WithRoot(t.TempDir()), WithFileEvents(volumeservice.NewFileEvents())), 1, nil, nil)
+	w, other := &client{send: make(chan []byte, 2000)}, &client{send: make(chan []byte, 2000)}
+	r.writer, r.clients = w, []*client{w, other}
+	for i := range compactEntries + 1 {
+		r.addUpdate(w, []byte{byte(i >> 8), byte(i), 1})
+	}
+	if !r.compacting {
+		t.Fatal("the writer was not asked to compact")
+	}
+	late := []byte{7, 7, 7}
+	r.addUpdate(other, late)
+	whole := []byte{5, 5, 5, 5}
+	r.handle(w, append(binary.AppendUvarint([]byte{msgCompacted}, uint64(len(whole))), whole...))
+	if len(r.log) != 2 || !bytes.Equal(r.log[0], whole) || !bytes.Equal(r.log[1], late) || r.logBytes != len(whole)+len(late) {
+		t.Fatalf("the log is %v of %d bytes", r.log, r.logBytes)
+	}
+}
+
+// A writer replaced while it was asked to compact leaves the asking to the
+// next: the room's log does not grow for good (forge 099-175)
+func TestANewWriterIsAskedToCompact(t *testing.T) {
+	r := newRoom(newService(WithRoot(t.TempDir()), WithFileEvents(volumeservice.NewFileEvents())), 1, nil, nil)
+	first, next := &client{send: make(chan []byte, 2000), readOnly: true}, &client{send: make(chan []byte, 2000)}
+	r.seeded = true
+	r.writer, r.clients = first, []*client{first}
+	for i := range compactEntries + 1 {
+		r.addUpdate(first, []byte{byte(i >> 8), byte(i), 1})
+	}
+	if err := r.join(next); err != nil || r.writer != next {
+		t.Fatalf("the writable connection did not take over: %v", err)
+	}
+	r.addUpdate(next, []byte{9, 9, 9})
+	if !r.compacting || r.compactUpTo != compactEntries+2 {
+		t.Fatalf("the new writer was not asked to compact: %v, %d", r.compacting, r.compactUpTo)
+	}
+}
