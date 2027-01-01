@@ -35,6 +35,7 @@ var (
 	AppPersonRows = []PersonRows{
 		{Table: "connected_program_tokens", Where: "program_id IN (SELECT id FROM connected_programs WHERE user_id = @id)"},
 		{Table: "connected_programs", Where: "user_id = @id"},
+		{Table: "program_notes", Where: "user_id = @id"},
 		{Table: "personal_asks", Where: "user_id = @id"},
 		{Table: "refresh_tokens", Where: "user_id = @id"},
 		{Table: "factors", Where: "user_id = @id"},

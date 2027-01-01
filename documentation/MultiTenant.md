@@ -803,6 +803,12 @@ A connection that may change things can be given one project of Tasks where it s
 
 Identity only keeps the choice. The live connection still refuses a program any command but through `change.preview` and `change.apply`, so whatever writes there goes that way, takes the project from the connection and never from an argument, and looks whether it is still there.
 
+## Changed in forge 77h-4: a place for a program's notes
+
+A connection that may change things can also be given a place for what it learns and writes, without asking each time: one Chronicle its own entries go under, and one Library for its documents. `ConnectedProgram.Notes` keeps it, `{"tenantId", "chronicle", "library"}`; `programs.ParseNotes` reads it. `POST /identity/programs/notes {id, notes}` sets it and `null` ends it, by the same rules as `work`. Account › Security offers a new Chronicle and a new Library named for the program, or those of that name, or others of the person's own (`editors/account/ProgramNotesPlace.tsx`).
+
+**What the program made** is remembered in `identity.ProgramNote` (`UserID`, `TenantID`, `Place`, such as `library:<id>`, the program's own `Name`, `Ref`, and `Hash`, the version it last wrote). It belongs to the person and the place, not the connection, so a program connected again finds its notes. Whatever writes there asks `Programs.Note`, and changes only what is noted and still has that version.
+
 ## Changed in forge 099-120: My day
 
 **My day** (at the top of the main menu) is one screen of today and tomorrow for everybody: events, tasks due, what other applications add and unread notifications. Somebody in several tenants sees all of them together, each thing with its tenant's color and name, and a press opens it in its tenant, asking first about unsaved work.

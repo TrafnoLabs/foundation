@@ -291,7 +291,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "state == nil ? \"there is no project \" + target\n  : state.archived ?? false ? \"the project is archived: bring it back first\"\n  : !(batch matches \"^[A-Za-z0-9-]{1,60}$\") ? \"give this part an id of its own\"\n  : len(rows) == 0 || len(rows) \u003e 200 ? \"bring in 1 to 200 tasks at once\"\n  : any(rows, #.title == \"\") ? \"each task needs a title\"\n  : len(statuses ?? []) == 0 ? \"the project has no statuses yet\"\n  : len(newS) \u003e 30 ? \"these name more than 30 statuses the project lacks: choose another column for the status\"\n  : len(newL) \u003e 100 ? \"these name more than 100 labels the project lacks: choose another column for the labels\"\n  : any(rows, #.start != \"\" \u0026\u0026 !(#.start matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") || #.due != \"\" \u0026\u0026 !(#.due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")) ? \"a date is written YYYY-MM-DD\"\n  : any(rows, #.priority != \"\" \u0026\u0026 !(#.priority in [\"none\", \"low\", \"medium\", \"high\", \"urgent\"])) ? \"a priority is none, low, medium, high or urgent\" : \"\""
+        "expr": "state == nil ? \"there is no project \" + target\n  : state.archived ?? false ? \"the project is archived: bring it back first\"\n  : !(batch matches \"^[A-Za-z0-9-]{1,60}$\") ? \"give this part an id of its own\"\n  : len(rows) == 0 || len(rows) \u003e 200 ? \"bring in 1 to 200 tasks at once\"\n  : any(rows, #.title == \"\") ? \"each task needs a title\"\n  : len(statuses ?? []) == 0 ? \"the project has no statuses yet\"\n  : len(newS) \u003e 30 ? \"these name more than 30 statuses the project lacks: choose another column for the status\"\n  : len(newL) \u003e 100 ? \"these name more than 100 labels the project lacks: choose another column for the labels\"\n  : held \u0026\u0026 any(rows, {let r = #; r.status != \"\" \u0026\u0026 (find(statuses ?? [], lower(string(#.name)) == lower(r.status))?.category ?? \"todo\") != \"todo\"}) ? \"only an administrator of the project starts its tasks: bring these in without their status, or ask one\"\n  : any(rows, #.start != \"\" \u0026\u0026 !(#.start matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") || #.due != \"\" \u0026\u0026 !(#.due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")) ? \"a date is written YYYY-MM-DD\"\n  : any(rows, #.priority != \"\" \u0026\u0026 !(#.priority in [\"none\", \"low\", \"medium\", \"high\", \"urgent\"])) ? \"a priority is none, low, medium, high or urgent\" : \"\""
       }
     },
     {
@@ -392,6 +392,29 @@
       "config": {
         "entity": "taskItem",
         "existing": "skip"
+      }
+    },
+    {
+      "id": "runs",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "role": "manager"
+      }
+    },
+    {
+      "id": "held",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(p?.adminsStart ?? false) \u0026\u0026 kind != \"app\" \u0026\u0026 !(kind == \"user\" \u0026\u0026 (manages || me in map(p?.admins ?? [], string(#))))"
       }
     }
   ],
@@ -1004,6 +1027,66 @@
       "to": {
         "node": "tWrite",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "runs",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "held",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "held",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "held",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "has"
+      },
+      "to": {
+        "node": "held",
+        "pin": "manages"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "held"
       }
     }
   ]

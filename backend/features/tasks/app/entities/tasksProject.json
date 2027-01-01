@@ -147,6 +147,18 @@
       ]
     },
     {
+      "id": "adminsStart",
+      "name": "Only admins start tasks",
+      "type": "bool",
+      "description": "Whether only the project's administrators take a task out of its to-do statuses, so that nobody else, an agent included, begins what is only planned"
+    },
+    {
+      "id": "quietAfter",
+      "name": "Say when work goes quiet, after minutes",
+      "type": "number",
+      "description": "After how many minutes without a change a task in a status of work going on says on the board that it is quiet, such as 45; empty says nothing"
+    },
+    {
       "id": "autoSchedule",
       "name": "Auto-schedule",
       "type": "bool",
