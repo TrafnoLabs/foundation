@@ -86,6 +86,7 @@ func process(t *testing.T, srv *natsd.Server) *fixture {
 	manifests.Contribute(reg, func() manifests.Deps { return appDeps })
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
+	contributeJingles(reg) // a stand-in kind of part, for TestPartsOfARegisteredKind
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
