@@ -1634,7 +1634,9 @@
         "inviteConnection": {
           "type": "string",
           "title": "Invite sender",
-          "description": "The mail.transport@1 connection personal space invites are mailed through; the deployment's sender when empty"
+          "widget": "connection:mail.transport@1",
+          "none": "Axiom's own sender",
+          "description": "Which of the tenant's own mail connections personal space invites are sent through. A person's own connection is not offered"
         },
         "joinsPerHour": {
           "type": "integer",

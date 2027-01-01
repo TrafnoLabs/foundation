@@ -28,6 +28,7 @@ export interface Schema {
   // with marks (forge 15b), a string as one of the tenant's connections of a
   // contract or as a chat mode (forge 67c)
   widget?: 'slider' | 'chatMode' | `connection:${string}`
+  none?: string // what a connection picker's empty choice does
 }
 
 export type Value = Record<string, unknown>

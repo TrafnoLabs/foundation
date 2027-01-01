@@ -3,6 +3,7 @@ import { Alert, Button, FormControlLabel, Link, List, ListItem, ListItemText, St
 import { Programs, type ListProgramsResponse } from '../../services/Programs.ts'
 import { useSession } from '../../session/session.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
+import { searchesIn } from './searchesIn.ts'
 import { ProgramSearchSettings } from './ProgramSearchSettings.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
@@ -59,48 +60,47 @@ function ConnectedPrograms() {
         <Alert severity="info">Programs are turned off here, so none of these works until an administrator turns them on.</Alert>
       )}
       <List dense disablePadding>
-        {state?.programs.map((p) => (
-          <ListItem
-            key={p.id}
-            disableGutters
-            sx={{ flexDirection: 'column', alignItems: 'stretch', '& .MuiListItemSecondaryAction-root': { top: 24 } }}
-            secondaryAction={
-              <Button size="small" onClick={() => void change(() => Programs.disconnect(p.id))} aria-label={`Disconnect ${p.name}`}>Disconnect</Button>
-            }
-          >
-            <ListItemText
-              sx={{ pr: 10 }}
-              primary={p.name}
-              secondary={
-                <>
-                  {p.changes ? 'Looks and changes' : 'Only looks'}, starts in {tenant(p.tenantId)}, connected <TimeStamp value={p.connectedAt} variant="inherit" />
-                  {p.lastUsedAt && <>, last used <TimeStamp value={p.lastUsedAt} variant="inherit" /></>}
-                  {!p.withinTenant && account?.user.superAdmin && <>. It uses your Super Administrator role too</>}
-                </>
+        {state?.programs.map((p) => {
+          const where = searchesIn(state.tenants, p.tenantId)
+          return (
+            <ListItem
+              key={p.id}
+              disableGutters
+              sx={{ flexDirection: 'column', alignItems: 'stretch', '& .MuiListItemSecondaryAction-root': { top: 24 } }}
+              secondaryAction={
+                <Button size="small" onClick={() => void change(() => Programs.disconnect(p.id))} aria-label={`Disconnect ${p.name}`}>Disconnect</Button>
               }
-            />
-            <FormControlLabel
-              sx={{ alignSelf: 'flex-start' }}
-              control={
-                <Switch
-                  size="small"
-                  checked={p.knowledge}
-                  disabled={p.knowledgeOff && !p.knowledge}
-                  onChange={(_, on) => void change(() => Programs.update({ id: p.id, knowledge: on }))}
-                />
-              }
-              label={<Typography variant="body2">Search my Libraries and Chronicles</Typography>}
-            />
-            {p.knowledge && !p.knowledgeOff && (
-              <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />
-            )}
-            {p.knowledgeOff && (
-              <Typography variant="caption" color="text.secondary">
-                {tenant(p.tenantId)} does not let programs search. Someone who administers it can allow it in Settings › AI › Connected programs.
-              </Typography>
-            )}
-          </ListItem>
-        ))}
+            >
+              <ListItemText
+                sx={{ pr: 10 }}
+                primary={p.name}
+                secondary={
+                  <>
+                    {p.changes ? 'Looks and changes' : 'Only looks'}, starts in {tenant(p.tenantId)}, connected <TimeStamp value={p.connectedAt} variant="inherit" />
+                    {p.lastUsedAt && <>, last used <TimeStamp value={p.lastUsedAt} variant="inherit" /></>}
+                    {!p.withinTenant && account?.user.superAdmin && <>. It uses your Super Administrator role too</>}
+                  </>
+                }
+              />
+              <FormControlLabel
+                sx={{ alignSelf: 'flex-start' }}
+                control={
+                  <Switch
+                    size="small"
+                    checked={p.knowledge}
+                    disabled={!where.any && !p.knowledge}
+                    onChange={(_, on) => void change(() => Programs.update({ id: p.id, knowledge: on }))}
+                  />
+                }
+                label={<Typography variant="body2">Search my Libraries and Chronicles</Typography>}
+              />
+              <Typography variant="caption" color="text.secondary">{where.text}</Typography>
+              {p.knowledge && where.any && (
+                <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />
+              )}
+            </ListItem>
+          )
+        })}
         {state?.programs.length === 0 && (
           <ListItem disableGutters>
             <ListItemText secondary="None is connected." />
