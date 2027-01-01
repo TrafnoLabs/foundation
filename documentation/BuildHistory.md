@@ -3582,3 +3582,6 @@ Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the e
 
 ### Forge 099-167: listing the keys of a busy bucket
 Built 2027-01-01: `natsd.Keys` gives a KV bucket's keys at one moment. jetstream's `ListKeys` leaves out a key written while it reads, in a bucket with a history of 1, so a move of games or of a mail account could be missing from its own list. Both moves list with `natsd.Keys`.
+
+### Forge 81n-5: a reading link for anybody
+Built 2027-01-01 ([Manuscript.md](Manuscript.md) and [Reader.md](Reader.md) › *Changed in forge 81n-5*). `msLink.many`, `story.links`' `many`, `contents` and `next`, `reader.InBrowser` and `reader.Visit.Last`. Tests: `go test ./features/reader ./features/manuscript/app -run 'Reading|Place'`.

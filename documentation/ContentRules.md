@@ -51,7 +51,7 @@ A volume is a folder under the knowledge base root (`--kb-root`, default `~/.fou
 **The EPUB reader** (`features/reader`, `features/text/epub`, forge 81n-1, `documentation/Reader.md`): a book is opened only by `epub.ChildReader` and shown only by `reader.Server.Mount`, whose `find` decides **for every request** whether this person may read it, so a new place for books is another `find`, never another page. Its script and styles must run on Safari 12 (`TestOldPhones`) and everything must work with no script.
 
 
-**Reading links** (forge 81n-4, `documentation/Manuscript.md`): a book is given to somebody without an account only as a copy, made by *Copy book for a reader* and shown at `/b/<token>` from its `msLink`; a feature that replaces what a person is reading sets `reader.Visit.Book`, so that they stay at their paragraph.
+**Reading links** (forge 81n-4, `documentation/Manuscript.md`): a book is given to somebody without an account only as a copy, made by *Copy book for a reader* and shown at `/b/<token>` from its `msLink`; a link for anybody (`many`, forge 81n-5) keeps the place in the reader's browser, never on the server; a feature that replaces what a person is reading sets `reader.Visit.Book`, so that they stay at their paragraph.
 
 
 **Publishing a book** (forge 81d-2, `documentation/Manuscript.md`): what a book looks like as a file is its `msEdition`, never the manuscript; a new thing an EPUB holds goes in `epub.Book.Edition` and is held to EPUBCheck in `TestPublishABook`, and a picture in a document says what it shows (`alt`), its `caption` and its `place`.
