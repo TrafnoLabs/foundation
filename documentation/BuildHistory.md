@@ -3555,3 +3555,15 @@ Built 2026-12-31 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 099-165
 ### Forge 98m-1: parts of other kinds
 
 Built 2027-01-01 ([Apps.md](Apps.md) › *Parts of other kinds*). A feature registers a kind of part with `apps.PartKinds`, and `app.publish` pins its parts (`apps.Version.Parts`), a document carries them (`other` in each group of parts), the check reads them and an import plans and writes them. The built-in kinds are unchanged. Keep an event type free of dots: a kind's events are subjects too. Tests: `go test ./features/apps/installs -run TestPartsOfARegisteredKind`.
+
+### Forge 98m-5 and 98m-6: a part of a feature's own kind on a branch and in an update
+
+Built 2027-01-01 ([Apps.md](Apps.md) › *On a branch, and in an update*). A feature declares its part type with `diff.Declare`, and the app's branches, merges, approvals, taking back and updates treat it as they treat a prefab, a graph and an entity type.
+
+What later parts must do because of it:
+
+- **A type that is declared has its state as its definition**: its owner is the top-level `owner`, and every field that is not the definition is in `Kept` (or handled by `Strip` and `Landed`).
+- **`branches.Rekept` is where a state lands**: a new way to write a part's state on a branch goes through it, so what is kept stays.
+- **A command's schema does not list part types**: `app.merge.resolve`, `app.discard` and the queries take any type an app owns.
+- **What a tenant took of a declared part** is read from the server's own last event on it (`branches.served`); a feature whose server changes such a part for another reason than putting the package in must say so there.
+- Keep `TestDeclaredKind`, `TestPartOfARegisteredKindOnABranch` and `TestUpdateBringsAPartOfARegisteredKind` passing.
