@@ -46,7 +46,7 @@ A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `bus
 - **`line.ts`** is the window's one line: it asks for the microphone, says so, joins, mutes and lets go. It knows nothing of React or of a carrier.
 - **`voice.line`** is the primitive an app page puts it on. Props: `call`, `state`, `client` (the name that has the sound, empty until a window took the call), `provider` (the connector type), `token`, `since`, `held`. Events: `take {window}` (this window has the microphone and asks for the call), `ready` (it has joined; forget the token and have the carrier ring), `refused {reason}` (no microphone, or it could not join). It shows how long they have talked and *Mute*; in another window, that the sound is elsewhere.
 
-The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/windowTag.ts`), as for the rest of the workbench. **Ring nobody before `ready`.** A page loaded again has lost the sound and says so.
+The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/windowTag.ts`), as for the rest of the workbench. **Ring nobody before `ready`.** A page loaded again has lost the sound and says so. Keep `voice.line` on the page until the call has `ended`: that lets go of the microphone at once. When its page goes before, nothing rings on, and the line is let go of after 10 seconds unless another page shows it (forge 099-173).
 
 ### Twilio (forge 63c-4)
 
