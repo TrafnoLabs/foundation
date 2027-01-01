@@ -4,15 +4,18 @@
 // and says that the number can be rung (ready). Any other window of theirs
 // only says where the sound is.
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Button, Stack, Typography } from '@mui/material'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import MicIcon from '@mui/icons-material/Mic'
 import MicOffIcon from '@mui/icons-material/MicOff'
+import TuneIcon from '@mui/icons-material/Tune'
 import type { RendererProps } from '../ui/points.ts'
 import { windowTag } from '../ui/windowTag.ts'
 import { clock, type Told } from './line.ts'
 import type { CallState } from './points.ts'
 import { line } from './thisLine.ts'
+
+const VoiceDevices = lazy(() => import('./VoiceDevices.tsx'))
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
@@ -85,6 +88,7 @@ export default function VoiceLine({ props, emit }: RendererProps) {
         <Typography variant="body2" sx={{ color: 'error.main' }}>
           {here.call === call && here.why ? here.why : 'The sound was lost when this page was loaded again. Hang up and call again.'}
         </Typography>
+        <DevicesButton />
       </Stack>
     )
   return (
@@ -93,6 +97,32 @@ export default function VoiceLine({ props, emit }: RendererProps) {
       <Button size="small" variant={here.muted ? 'contained' : 'outlined'} color={here.muted ? 'warning' : 'primary'} startIcon={here.muted ? <MicOffIcon /> : <MicIcon />} aria-pressed={here.muted} onClick={() => line.mute(!here.muted)}>
         {here.muted ? 'Unmute' : 'Mute'}
       </Button>
+      <DevicesButton />
     </Stack>
+  )
+}
+
+// The microphone and the speaker, changed while the call goes on
+function DevicesButton() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Tooltip title="Microphone and speaker">
+        <IconButton size="small" aria-label="Microphone and speaker" onClick={() => setOpen(true)}>
+          <TuneIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>Microphone and speaker</DialogTitle>
+        <DialogContent sx={{ '&&': { pt: 1 } }}>
+          <Suspense fallback={null}>
+            <VoiceDevices />
+          </Suspense>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>Done</Button>
+        </DialogActions>
+      </Dialog>
+    </>
   )
 }
