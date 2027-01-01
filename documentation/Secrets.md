@@ -29,7 +29,7 @@ Questions 2 (unattended restarts), 3 (where to unseal), 4 (hints) and 6 (losing 
   2. Only these routes are served:
      - `GET /api/v1/bootstrap/status`: `{ state: "sealed" | "starting" | "ready" | "degraded" }`;
      - `POST /api/v1/bootstrap/unseal`: `{ token }`;
-     - a static "server is sealed" page for the browser.
+     - a static "Axiom is locked" page for the browser. It says that a hosted server is unlocked by its host, and names the script only for when that fails (forge 099-177).
      
      Every other route answers 503 with `errorCode: "server_sealed"`.
   3. On unseal it unwraps the token (question 1) and logs in to Vault with AppRole. It reads the **bootstrap bundle** at `<mount>/data/server`: the database secret key, provider keys, and later the JWT signing key and VictoriaLogs credentials.
