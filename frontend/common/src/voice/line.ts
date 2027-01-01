@@ -26,6 +26,9 @@ interface Browser {
   guard(on: boolean): void
 }
 
+// How long a line no page shows is kept: a page drawn anew is back long before
+const kept = 10_000 // ms
+
 const idle: LineState = { status: 'idle', muted: false }
 
 // Why there is no microphone, for the person to read
@@ -42,6 +45,7 @@ export class Line {
   private stream?: MediaStream
   private joined?: Joined
   private heard: CallState = ''
+  private going?: ReturnType<typeof setTimeout>
   private readonly listeners = new Set<() => void>()
   private readonly browser: Browser
 
@@ -117,6 +121,21 @@ export class Line {
     if (state === this.heard) return
     this.heard = state
     this.joined?.heard?.(state)
+  }
+
+  // The page that shows the line is there, until the function it gives is
+  // called. Its going is most often the call's end, so nothing rings on, and
+  // soon the microphone is let go of. Another page may come in its place,
+  // and then the two go on talking.
+  shown(): () => void {
+    clearTimeout(this.going)
+    return () => {
+      clearTimeout(this.going)
+      if (this.state.status === 'idle') return
+      this.joined?.heard?.('ended')
+      this.heard = '' // told again where the call stands
+      this.going = setTimeout(() => this.leave(), kept)
+    }
   }
 
   mute(on: boolean) {

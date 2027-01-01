@@ -79,3 +79,23 @@ test('the clock', () => {
   assert.equal(clock('2026-12-31T10:00:00Z', at - 5000), '0:00')
   assert.equal(clock(undefined, at), '')
 })
+
+test('a line whose page goes rings no more, and soon lets go of the microphone', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { line, log, told } = setup()
+  let gone = line.shown()
+  await line.ask('c1', told)
+  await line.join('c1', 'x', 'u', 't', told)
+  line.hear('c1', 'ringing')
+  log.length = 0
+  gone()
+  gone = line.shown() // drawn anew
+  line.hear('c1', 'ringing')
+  t.mock.timers.tick(20_000)
+  assert.deepEqual(log, ['heard ended', 'heard ringing'])
+  gone()
+  assert.equal(log.at(-1), 'heard ended')
+  t.mock.timers.tick(20_000)
+  assert.deepEqual(log.slice(3), ['leave', 'mic off', 'guard false'])
+  assert.equal(line.getState().status, 'idle')
+})
