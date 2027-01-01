@@ -293,26 +293,14 @@ func bookOutView(args features.ServiceArgs, d Deps, id string) (*BookOutView, er
 	v := &BookOutView{Book: id, Title: b.title(), Author: str(b.book["author"]), Words: b.outline.Words, About: about(b.outline.Words),
 		Chapters: []OutChapter{}, Checks: []OutCheck{}, AI: OutAI{Scenes: []OutSeen{}}, Contact: contactOf(args, d)}
 	printed := b.printed()
-	part := ""
+	v.Chapters = b.parts()
 	for _, s := range b.outline.Sections {
 		if !s.InBook {
 			if s.Words > 0 {
 				v.Left.Scenes++
 				v.Left.Words += s.Words
 			}
-			continue
 		}
-		if s.Depth == 0 {
-			part = ""
-		}
-		if s.Kind == manuscript.KindScene {
-			continue
-		}
-		c := OutChapter{ID: s.ID, Title: titled(s.Title), Kind: s.Kind, Number: s.Number, Words: s.Total, In: part}
-		if s.Kind == manuscript.KindPart {
-			c.In, part = "", s.ID
-		}
-		v.Chapters = append(v.Chapters, c)
 	}
 
 	pages := make([]string, len(printed))
@@ -434,6 +422,30 @@ func (b *bookOut) wanted(only []string) []manuscript.Section {
 		in[s.ID] = slices.Contains(only, s.ID) || in[s.Parent]
 		return !in[s.ID]
 	})
+}
+
+// parts are the parts, chapters and other pages of the printed book that can
+// be sent by themselves, in the order they are read.
+func (b *bookOut) parts() []OutChapter {
+	out := []OutChapter{}
+	part := ""
+	for _, s := range b.outline.Sections {
+		if !s.InBook {
+			continue
+		}
+		if s.Depth == 0 {
+			part = ""
+		}
+		if s.Kind == manuscript.KindScene {
+			continue
+		}
+		c := OutChapter{ID: s.ID, Title: titled(s.Title), Kind: s.Kind, Number: s.Number, Words: s.Total, In: part}
+		if s.Kind == manuscript.KindPart {
+			c.In, part = "", s.ID
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // sections are the pages of the book, or of the chapters wanted, in the

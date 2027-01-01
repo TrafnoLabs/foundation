@@ -288,3 +288,133 @@ func TestReadingLinkOfAFile(t *testing.T) {
 		t.Error("a file that is no book was taken")
 	}
 }
+
+// A link for anybody (forge 81n-5): each browser keeps its own place, and
+// the chapters added to it later are at the same address.
+func TestReadingLinkForAnybody(t *testing.T) {
+	s := newStack(t)
+	s.runTriggers()
+	book := s.made("createBook", cognition.Values{"title": "The Salt Road", "volume": volumeID})
+	chapter := func(title string, texts ...string) string {
+		id := s.made("createSection", cognition.Values{"parent": book, "title": title, "kind": "chapter"})
+		if len(texts) > 0 {
+			s.save(id, paragraphs(texts...), owner)
+		}
+		return id
+	}
+	one := chapter("Low water", "The ferry came in late.", "Nobody was on it.", "She waited.")
+	two := chapter("High water", "The wall was moved.", "SECRET of the second chapter.")
+	chapter("Empty")
+	until(t, "every word is counted", func() bool { return s.outline(s.args(), book).Words == 5+4+2+4+5 })
+
+	token := fmt.Sprintf("b%d_%s", s.args().Principal.TenantID, strings.Repeat("Ab3_", 10)+"xyz")
+	text := func(chapters ...string) map[string]any {
+		t.Helper()
+		c, err := story.ReadingCopy(s.args(), s.storyDeps(), book, "", story.BookOptions{Only: chapters})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string]any{"file": c.File, "title": c.Title, "words": c.Words, "chapters": chapters}
+	}
+	made := text(one)
+	maps.Copy(made, map[string]any{"token": token, "book": book, "from": "Anna", "many": true})
+	s.do("manuscript.link.make", "l1", made)
+	mine := func() story.LinkView {
+		t.Helper()
+		v := readStory[story.LinksView](s, s.args(), story.LinksQuery, map[string]any{"book": book})
+		if v == nil || len(v.Links) != 1 {
+			t.Fatalf("links %+v", v)
+		}
+		return v.Links[0]
+	}
+	if l := mine(); !l.Many || len(l.Contents) != 3 || !l.Contents[0].Sent || l.Contents[1].Sent || l.Next == nil || l.Next.ID != two {
+		t.Errorf("%+v", l)
+	}
+
+	// two browsers, each with its own cookies
+	h := s.atLink().h
+	browser := func() func(method, path string, f url.Values) *httptest.ResponseRecorder {
+		kept := map[string]string{}
+		return func(method, path string, f url.Values) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(method, path, strings.NewReader(f.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("X-Forwarded-Proto", "https")
+			for k, v := range kept {
+				req.AddCookie(&http.Cookie{Name: k, Value: v})
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, req)
+			for _, c := range w.Result().Cookies() {
+				if !c.HttpOnly || !c.Secure || !strings.HasPrefix("/b/"+token, c.Path) {
+					t.Errorf("cookie %+v", c)
+				}
+				kept[c.Name] = c.Value
+			}
+			return w
+		}
+	}
+	link := "/b/" + token
+	ruth, omar := browser(), browser()
+	first := ruth("GET", link, nil).Body.String()
+	if !strings.Contains(first, "From Anna") || strings.Contains(first, "For you") || strings.Contains(first, "can see how far") || !strings.Contains(first, "in a cookie") {
+		t.Errorf("the first page:\n%s", first)
+	}
+	at := -1
+	for n := range 5 {
+		if w := ruth("GET", fmt.Sprintf("%s/read/p/%d", link, n), nil); strings.Contains(w.Body.String(), "She waited.") {
+			at = n
+			if !strings.Contains(w.Body.String(), "as far as it goes for now") {
+				t.Error("the last page does not say that more may come")
+			}
+		} else if strings.Contains(w.Body.String(), "SECRET") {
+			t.Error("a chapter that was not sent is read")
+		}
+	}
+	if w := ruth("POST", link+"/read/place", url.Values{"page": {fmt.Sprint(at)}, "block": {"3"}, "percent": {"100"}}); w.Code != 204 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if w := ruth("POST", link+"/read/look", url.Values{"size": {"7"}, "font": {"opendyslexic"}, "script": {"1"}}); w.Code != 204 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if got, want := ruth("GET", link, nil).Header().Get("Location"), fmt.Sprintf("%s/read/p/%d?at=3#b3", link, at); got != want {
+		t.Errorf("opens at %q, want %q", got, want)
+	}
+	if w := omar("GET", link, nil); w.Code != 200 || !strings.Contains(w.Body.String(), "Start reading") {
+		t.Errorf("another browser begins at somebody else's place: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	until(t, "its sender sees that it is read, and not how far", func() bool { l := mine(); return l.OpenedAt != "" && l.Percent == 0 })
+
+	// a chapter more at the same address, and Ruth goes on from her place
+	s.do("manuscript.link.text", "l1", text(one, two))
+	if l := mine(); l.Next != nil || !l.Contents[1].Sent || !strings.HasSuffix(l.URL, token) {
+		t.Errorf("after one more: %+v", l)
+	}
+	where := ruth("GET", link, nil).Header().Get("Location")
+	if want := fmt.Sprintf("%s/read/p/%d?at=3#b3", link, at); where != want {
+		t.Errorf("opens at %q, want %q", where, want)
+	}
+	if w := ruth("GET", fmt.Sprintf("%s/read/p/%d", link, at), nil); !strings.Contains(w.Body.String(), "Next ›") || strings.Contains(w.Body.String(), "as far as it goes") || !strings.Contains(w.Body.String(), "--font:OpenDyslexic") {
+		t.Errorf("no way on to the new chapter, or not in her font:\n%s", w.Body)
+	}
+	if w := ruth("GET", fmt.Sprintf("%s/read/p/%d", link, at+1), nil); !strings.Contains(w.Body.String(), "SECRET") {
+		t.Errorf("the new chapter is not there: %d", w.Code)
+	}
+
+	// a cookie is its sender's word: nonsense in it begins the book again
+	for _, bad := range []string{"%%%", "e30", "eyJwYWdlIjo5OTl9", "eyJwYWdlIjotMSwiYmxvY2siOi05fQ"} {
+		req := httptest.NewRequest("GET", link, nil)
+		req.AddCookie(&http.Cookie{Name: "reader_place", Value: bad})
+		req.AddCookie(&http.Cookie{Name: "reader_look", Value: bad})
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != 200 && w.Code != 303 {
+			t.Errorf("a cookie %q: %d", bad, w.Code)
+		}
+	}
+
+	// for one person again, and back
+	s.do("manuscript.link.set", "l1", map[string]any{"many": false, "to": "Ruth"})
+	if w := browser()("GET", link, nil); mine().Many || !strings.Contains(w.Body.String(), "For Ruth, from Anna") {
+		t.Errorf("for one person: %s", w.Body)
+	}
+}

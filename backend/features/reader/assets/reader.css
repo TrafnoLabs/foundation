@@ -56,6 +56,7 @@ button { min-height: 44px; padding: 0 20px; font: inherit; border: 0; border-rad
 #book h1, #book h2, #book h3, #book h4, #book h5, #book h6 { line-height: 1.25; margin: 1.4em 0 .8em; text-align: center; font-weight: 700; -webkit-hyphens: none; hyphens: none; -webkit-column-break-after: avoid; break-after: avoid; }
 #book h1 { font-size: 1.5em; } #book h2 { font-size: 1.3em; } #book h3 { font-size: 1.15em; } #book h4, #book h5, #book h6 { font-size: 1em; }
 #book blockquote { margin: 1em 1.4em; }
+#book .last { margin-top: 2em; text-indent: 0; text-align: center; font-size: .9em; opacity: .8; }
 #book figure { margin: 1em 0; text-align: center; -webkit-column-break-inside: avoid; break-inside: avoid; }
 #book img { max-width: 100%; height: auto; max-height: 90vh; max-height: var(--tall, 90vh); object-fit: contain; vertical-align: middle; }
 #book hr { border: 0; margin: 1.4em 0; text-align: center; }

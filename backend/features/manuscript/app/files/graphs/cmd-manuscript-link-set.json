@@ -1,14 +1,14 @@
 {
   "id": "cmd-manuscript-link-set",
   "name": "manuscript.link.set",
-  "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone. Only its owner.",
+  "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, whether it is for anybody, and whether it was taken back, which ends it at once and can be undone. Only its owner.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",
   "spec": {
     "command": "link.set",
     "title": "Change a reading link",
-    "description": "Changes a reading link: args {to?, from?, download?, ended?}; ended true takes it back at once, false opens it again. Only the link's owner.",
+    "description": "Changes a reading link: args {to?, from?, download?, many?, ended?}; ended true takes it back at once, false opens it again. Only the link's owner.",
     "args": {
       "type": "object",
       "properties": {
@@ -23,6 +23,10 @@
         "download": {
           "type": "boolean",
           "description": "Whether the reader may take the file itself"
+        },
+        "many": {
+          "type": "boolean",
+          "description": "Whether it is for anybody who has it: each browser then keeps its own place, and its sender is not told how far anybody is"
         },
         "ended": {
           "type": "boolean",
@@ -67,7 +71,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: chat == true ? \"a book is sent to a reader only by its author's own press: open Send out on the book\" : state == nil || string(state.user ?? \"\") != string(user) ? \"there is no such link\" : any([args.to, args.from], len(string(# ?? \"\")) \u003e 100) ? \"a name has at most 100 letters\" : \"\", values: fromPairs(filter(toPairs(args ?? {}), #[0] in [\"to\", \"from\", \"download\", \"ended\"]))}"
+        "expr": "{problem: chat == true ? \"a book is sent to a reader only by its author's own press: open Send out on the book\" : state == nil || string(state.user ?? \"\") != string(user) ? \"there is no such link\" : any([args.to, args.from], len(string(# ?? \"\")) \u003e 100) ? \"a name has at most 100 letters\" : \"\", values: fromPairs(filter(toPairs(args ?? {}), #[0] in [\"to\", \"from\", \"download\", \"many\", \"ended\"]))}"
       }
     },
     {

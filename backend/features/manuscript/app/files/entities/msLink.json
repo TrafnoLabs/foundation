@@ -2,7 +2,7 @@
   "id": "msLink",
   "owner": "app:manuscript",
   "name": "Reading link",
-  "description": "A copy of a book that one person reads by a link, in a browser and with no account. It is its maker's: an administrator does not read it, and whoever has the link reads the copy and nothing else.",
+  "description": "A copy of a book that one person, or anybody who has the link, reads by it, in a browser and with no account. It is its maker's: an administrator does not read it, and whoever has the link reads the copy and nothing else.",
   "fields": [
     {
       "id": "user",
@@ -106,7 +106,13 @@
       "id": "percent",
       "name": "How far",
       "type": "number",
-      "description": "How far its reader is, in percent"
+      "description": "How far its reader is, in percent; not kept for a link for anybody"
+    },
+    {
+      "id": "many",
+      "name": "For anybody",
+      "type": "bool",
+      "description": "Whether it is for anybody who has it: each browser then keeps its own place, in a cookie"
     }
   ],
   "indexes": [

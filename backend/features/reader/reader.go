@@ -35,6 +35,9 @@ type Visit struct {
 	// Reader is whose settings and place these are, one token of a key;
 	// empty keeps neither.
 	Reader string
+	// Browser keeps settings and place in the reader's own browser instead,
+	// for a book anybody with its address may read; Reader is then unused.
+	Browser *Browser
 	// Tenant is whose the book is.
 	Tenant uint64
 	// File names the bytes, which never change under one name.
@@ -51,6 +54,8 @@ type Visit struct {
 	// is kept; Note then says so to them, beside the contents.
 	Moved func(ctx context.Context, percent int)
 	Note  string
+	// Last is said under the last page, such as that more may come.
+	Last string
 	// Adult is that its author marked it as for adults, which a card says
 	// before it opens the book (forge 81n-3).
 	Adult bool

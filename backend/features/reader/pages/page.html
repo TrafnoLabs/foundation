@@ -31,7 +31,8 @@
 </header>
 <main id="view"><article id="book"{{with .Dir}} dir="{{.}}"{{end}}>
 {{.HTML}}
-<span id="end"></span></article></main>
+{{with .Last}}<p class="last">{{.}}</p>
+{{end}}<span id="end"></span></article></main>
 {{with .Quote}}<a id="say" href="{{.}}" hidden>Talk about this</a>
 {{end}}<footer>
 {{if .Prev}}<a id="prev" class="tool" rel="prev" href="{{.Prev}}">‹ Back</a>{{else}}<a id="prev" class="tool none">‹ Back</a>{{end}}
