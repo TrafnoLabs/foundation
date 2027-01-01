@@ -11,7 +11,7 @@ import (
 // The memory operations serve chronicle.Memory to steps in other
 // processes, as MemoryIn does in this one.
 
-func (s *service) memory() chronicle.Memory { return chronicle.MemoryIn(s.db) }
+func (s *service) memory() chronicle.Memory { return chronicle.MemoryIn(s.db, s.changes) }
 
 func (s *service) MemoryEntries(args chronicleservice.MemoryEntriesArgs) chronicleservice.MemoryEntriesResponse {
 	if f := check(args.ServiceArgs, "chronicle.read", 0); f != nil {

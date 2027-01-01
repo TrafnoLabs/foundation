@@ -53,6 +53,8 @@ const (
 type Deps struct {
 	Entries     chronicleservice.Service
 	Projections *project.Projections
+	// Changes tells that somebody's Chronicles changed (chronicle.revision)
+	Changes *chronicle.Changes
 }
 
 // shape is what of an entry the commands make and change.
@@ -406,6 +408,7 @@ const parts = `
 // Contribute registers the commands; deps returns their dependencies once
 // made. It runs before livetools.Contribute.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
+	contributeRevision(reg, deps)
 	register := func(c live.Command, decide func(live.Decision, Deps) ([]live.NewEvent, []live.Problem)) {
 		c.Source, c.Area, c.Action = source, live.AreaMemory, "chronicle.write"
 		c.TypeFor = func(p features.Principal) string { return "chronicle_" + text(p.UserID) }

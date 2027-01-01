@@ -28,7 +28,7 @@ const SourceID = "chronicle"
 // Steps holds what the steps need.
 type Steps struct {
 	// Memory is where the entries are read and changed (forge 21d-2):
-	// chronicle.MemoryIn(gdb) or chronicleservice.Memory(proxy).
+	// chronicle.MemoryIn(gdb, changes) or chronicleservice.Memory(proxy).
 	Memory chronicle.Memory
 	Chat   chatservice.Service
 	Config config.Reader

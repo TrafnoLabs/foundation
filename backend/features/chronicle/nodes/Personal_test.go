@@ -95,7 +95,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	retriever := &fakeRetriever{ids: []uint64{f.entries["Engine"].ID, f.entries["Byron"].ID}}
 	f.db = gdb
-	f.steps = chroniclesteps.Steps{Memory: chronicle.MemoryIn(gdb), Chat: f.chat, Retriever: func() retrievalservice.Service { return retriever },
+	f.steps = chroniclesteps.Steps{Memory: chronicle.MemoryIn(gdb, nil), Chat: f.chat, Retriever: func() retrievalservice.Service { return retriever },
 		Config: sections{
 			aisettings.StagesID: `{"match": "fast", "memory": "fast"}`,
 			aisettings.LevelsID: `{"levels": [{"id": "fast"}, {"id": "standard", "default": true}]}`,
