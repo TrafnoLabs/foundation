@@ -3560,3 +3560,6 @@ Built 2027-01-01 ([Assignments.md](Assignments.md), [Tasks.md](Tasks.md) and [Se
 
 ### Forge 393m: moving games to another tenant
 Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the events of games, as they were, to another tenant of the person who asks, with their files and connections, and erases them where they were, as a phased entry in JetStream that any process goes on with. It added `live.Event.Carried`, and `CopyTo` and `Delete` of `features/game/files`. The Git test server keeps its repositories by the connection's id alone, so that a connection carried to another tenant finds them.
+
+### Forge 099-167: listing the keys of a busy bucket
+Built 2027-01-01: `natsd.Keys` gives a KV bucket's keys at one moment. jetstream's `ListKeys` leaves out a key written while it reads, in a bucket with a history of 1, so a move of games or of a mail account could be missing from its own list. Both moves list with `natsd.Keys`.
