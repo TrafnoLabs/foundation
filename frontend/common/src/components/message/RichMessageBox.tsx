@@ -22,6 +22,7 @@ import { EmojiTyping } from '../../editors/richtext/emojiTyping.tsx'
 import { StableEditorContent } from '../../editors/richtext/StableEditorContent.tsx'
 import { suggestMentions, tokenAt, type Mentionable } from '../../ui/renderers/doc/composerText.ts'
 import { safeHref } from '../markdown/links.ts'
+import { mac } from '../keys.ts'
 import { docOf, markdownOf, type DocNode } from '../markdown/messageDoc.ts'
 import { messageTextSx } from '../markdown/MessageText.tsx'
 import type { MessageBoxProps } from './MessageBox.tsx'
@@ -29,7 +30,6 @@ import { MentionMenu } from './MentionMenu.tsx'
 import { pastedMarkdown } from './pasted.ts'
 import { messageExtensions } from './richMessage.ts'
 
-const mac = /Mac|iPhone|iPad/.test(navigator.platform)
 const ctrl = (key: string) => (mac ? '⌘' + key : 'Ctrl+' + key)
 
 function sliceOf(schema: Schema, markdown: string): Slice {
