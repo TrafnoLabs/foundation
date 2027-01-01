@@ -3554,3 +3554,6 @@ Built 2027-01-01 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 77h-1*)
 
 ### Forge 77h-3: pictures in a comment
 Built 2027-01-01 ([Tasks.md](Tasks.md) › *Changed in forge 77h-3*). `taskComment.pictures`, and `liveclient.Client.Upload`. Tests: `go test ./features/tasks ./features/live/liveclient`.
+
+### Forge 393m: moving games to another tenant
+Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the events of games, as they were, to another tenant of the person who asks, with their files and connections, and erases them where they were, as a phased entry in JetStream that any process goes on with. It added `live.Event.Carried`, and `CopyTo` and `Delete` of `features/game/files`. The Git test server keeps its repositories by the connection's id alone, so that a connection carried to another tenant finds them.
