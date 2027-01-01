@@ -132,10 +132,12 @@ func Start(ctx context.Context, opts Options) (*Server, error) {
 	if err != nil {
 		return nil, log.Wrapf(err, "make the embedded NATS server")
 	}
+	said := newStartLog()
+	ns.SetLogger(said, false, false)
 	go ns.Start()
-	if !ns.ReadyForConnections(10 * time.Second) {
+	if err := awaitReady(ctx, ns, said, so.StoreDir, StartLimit); err != nil {
 		ns.Shutdown()
-		return nil, log.Errorf("the embedded NATS server did not start")
+		return nil, err
 	}
 	nc, err := nats.Connect("", append([]nats.Option{nats.InProcessServer(ns), nats.Name("foundation")}, own...)...)
 	if err != nil {

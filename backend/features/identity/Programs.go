@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/golang-jwt/jwt/v5"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ConnectedProgram is a program a person let work as them (forge 077e-1),
@@ -42,6 +43,9 @@ type ConnectedProgram struct {
 	// Work is where it keeps its own work without asking each time, as JSON
 	// (programs.Work); "" is nowhere, and then it asks for every change.
 	Work string `gorm:"not null;default:''"`
+	// Notes is where it keeps what it learned and wrote without asking each
+	// time, as JSON (programs.Notes); "" is nowhere.
+	Notes string `gorm:"not null;default:''"`
 	// The code it was approved with, as a hash, and what must come with it.
 	CodeHash    string    `gorm:"uniqueIndex;not null"`
 	CodeExpires time.Time `gorm:"not null"`
@@ -60,6 +64,24 @@ type ConnectedProgramToken struct {
 	ProgramID  uint64 `gorm:"index;not null"`
 	ExpiresAt  time.Time
 	ReplacedAt *time.Time
+}
+
+// ProgramNote is one thing a program keeps for a person under a name of its
+// own, a Chronicle or a file in a Library, so that it is found again and
+// nothing else is ever touched. It is the person's, not the connection's: a
+// program connected again goes on with the same ones.
+type ProgramNote struct {
+	db.Model
+	UserID   uint64 `gorm:"uniqueIndex:program_note;not null"`
+	TenantID uint64 `gorm:"uniqueIndex:program_note;not null"`
+	// Place is the Chronicle or the Library it is kept in, and Name what the
+	// program calls it.
+	Place string `gorm:"uniqueIndex:program_note;not null"`
+	Name  string `gorm:"uniqueIndex:program_note;not null"`
+	// Ref is the Chronicle's id or the file's name, and Hash what it was when
+	// the program last wrote it; "" until it did.
+	Ref  string `gorm:"not null"`
+	Hash string `gorm:"not null;default:''"`
 }
 
 const (
@@ -365,11 +387,48 @@ func (p Programs) SetSearch(ctx context.Context, user, id uint64, search string)
 // SetWork keeps where one of a person's connections may keep its own work, as
 // JSON; "" is nowhere. False when it is not theirs, or may only look.
 func (p Programs) SetWork(ctx context.Context, user, id uint64, work string) (bool, error) {
+	return p.setPlace(ctx, user, id, "work", work)
+}
+
+// SetNotes is SetWork for where it keeps its notes.
+func (p Programs) SetNotes(ctx context.Context, user, id uint64, notes string) (bool, error) {
+	return p.setPlace(ctx, user, id, "notes", notes)
+}
+
+// Note is what a program keeps for a person in a place under a name, nil when
+// there is nothing.
+func (p Programs) Note(ctx context.Context, user, tenant uint64, place, name string) (*ProgramNote, error) {
+	var n ProgramNote
+	err := p.DB.WithContext(ctx).Where("user_id = ? AND tenant_id = ? AND place = ? AND name = ?", user, tenant, place, name).First(&n).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &n, err
+}
+
+// SaveNote keeps where a note is and what it was; of two that start the same
+// one at once, the first stays and both are given it.
+func (p Programs) SaveNote(ctx context.Context, n ProgramNote) (*ProgramNote, error) {
+	if n.ID != 0 {
+		return &n, p.DB.WithContext(ctx).Model(&ProgramNote{}).Where("id = ?", n.ID).Updates(map[string]any{"ref": n.Ref, "hash": n.Hash}).Error
+	}
+	if err := p.DB.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&n).Error; err != nil {
+		return nil, err
+	}
+	return p.Note(ctx, n.UserID, n.TenantID, n.Place, n.Name)
+}
+
+// ForgetNote forgets where a note was.
+func (p Programs) ForgetNote(ctx context.Context, id uint64) error {
+	return p.DB.WithContext(ctx).Unscoped().Delete(&ProgramNote{}, id).Error
+}
+
+func (p Programs) setPlace(ctx context.Context, user, id uint64, column, place string) (bool, error) {
 	tx := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user)
-	if work != "" {
+	if place != "" {
 		tx = tx.Where("changes = ?", true)
 	}
-	res := tx.Update("work", work)
+	res := tx.Update(column, place)
 	return res.RowsAffected > 0, res.Error
 }
 

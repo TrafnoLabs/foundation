@@ -186,6 +186,43 @@ func TestEntries(t *testing.T) {
 	f := start(t)
 	t.Run("remember", func(t *testing.T) { remember(t, f) })
 	t.Run("refused", func(t *testing.T) { refuses(t, f) })
+	t.Run("deleted", func(t *testing.T) { deletes(t, f) })
+}
+
+func deletes(t *testing.T, f *stack) {
+	const dana = 27
+	p := f.preview(dana, entries.Create, m{"type": "note", "title": "Invoices", "shortSummary": "On the first.", "active": true})
+	id := p.Changes[0].ID
+	f.apply(dana, p)
+
+	// One with something under it stays
+	p = f.preview(dana, entries.Create, m{"type": "note", "title": "Northwind", "shortSummary": "On the fifteenth.", "parent": id, "active": true})
+	under := p.Changes[0].ID
+	f.apply(dana, p)
+	refused(t, f.preview(dana, entries.Delete, m{"entry": id}), "others are under it")
+	refused(t, f.preview(28, entries.Delete, m{"entry": under}), "no such entry")
+
+	// The other goes, also from the index, and comes back as it was
+	p = f.preview(dana, entries.Delete, m{"entry": under})
+	if !strings.Contains(p.Summary, `deletes 1 Chronicle ("Northwind")`) {
+		t.Fatalf("shown %+v", p)
+	}
+	gone := f.apply(dana, p)
+	if _, _, ok := f.get(dana, under); ok {
+		t.Fatal("still there")
+	}
+	f.indexed(under, false)
+	f.apply(dana, f.back(dana, gone.Request))
+	if e, _, ok := f.get(dana, under); !ok || e.Status != chronicle.StatusActive || e.ShortSummary != "On the fifteenth." || strconv.FormatUint(e.ParentID, 10) != id {
+		t.Fatalf("back %+v", e)
+	}
+
+	// What a command could not put back whole is the person's to delete
+	n, _ := strconv.ParseUint(under, 10, 64)
+	if r := f.s.Share(chronicleservice.ShareArgs{ServiceArgs: user(dana), ID: n, Target: chronicle.SharedTenant}); r.Common.Code >= 300 {
+		t.Fatal(r.Common)
+	}
+	refused(t, f.preview(dana, entries.Delete, m{"entry": under}), "it is shared")
 }
 
 func remember(t *testing.T, f *stack) {

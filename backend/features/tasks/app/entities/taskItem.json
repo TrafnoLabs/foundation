@@ -436,7 +436,7 @@
       "id": "shownState",
       "name": "Shown as",
       "type": "text",
-      "description": "How that work is going, as the program said last: planned, working, waiting, review or done"
+      "description": "How that work is going, as the program said last: planning, planned, working, waiting, review or done"
     },
     {
       "id": "shownAt",

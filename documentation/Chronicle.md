@@ -188,3 +188,7 @@ An entry can be made and changed by a command, so a change can be previewed, app
 - **Taking back** (`chronicle.entry.putBack`, never sent by a person) is refused where the entry was changed since, others were put under it, or it was shared or given full context. An entry accepted or linked to since may still be taken back.
 - They are tools of Axiom's own chat too, which asks before each.
 - Test: `go test ./features/chronicle/entries`.
+
+## Changed in forge 77h-4: an entry deleted by a command
+
+**`chronicle.entry.delete`** `{entry}` deletes one of the person's own entries, and can be taken back (`chronicle.entry.putBack`), which makes it again with its id, parent and links. It is refused where the entry is shared, has full context, has others under it, or is kept by an application: those are deleted in Axiom, where the person sees what goes with them. Test: `go test ./features/chronicle/entries`.

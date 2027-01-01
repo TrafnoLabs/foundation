@@ -1,7 +1,7 @@
 // Package entries makes and changes a person's own Chronicles by commands
 // (forge 77g-6, documentation/Chronicle.md › Changed in forge 77g-6), so
 // that a change can be previewed, approved and taken back like any other:
-// chronicle.entry.create and chronicle.entry.update.
+// chronicle.entry.create, chronicle.entry.update and chronicle.entry.delete.
 //
 // The entries stay in the database: a command decides through the Chronicle
 // service, storing nothing, and commits what the entry was and will be; a
@@ -36,6 +36,7 @@ const (
 	// Command ids; putBack is the server's, for taking a change back.
 	Create  = "chronicle.entry.create"
 	Update  = "chronicle.entry.update"
+	Delete  = "chronicle.entry.delete"
 	putBack = "chronicle.entry.putBack"
 	// CodeNotYours is an entry that is not one of the caller's own memory:
 	// missing, somebody else's, or a project's.
@@ -285,6 +286,39 @@ func value(s *string) string {
 	return *s
 }
 
+// decideDelete takes out an entry a command could put back whole: one that
+// is shared, has full context or others under it is a person's to delete.
+func decideDelete(d live.Decision, dd Deps, a entryArgs) ([]live.NewEvent, []live.Problem) {
+	e, old, missing, err := own(d.ServiceArgs, dd, a.Entry)
+	if err != nil {
+		return nil, problem("", "args.entry", err.Error(), "")
+	}
+	if missing {
+		return nil, notYours("args.entry")
+	}
+	why := ""
+	switch {
+	case chronicle.Kept(e.Type):
+		why = "an application keeps it"
+	case e.Shared != "":
+		why = "others read it, since it is shared"
+	case e.FullContext != "":
+		why = "it has full context, which could not be put back"
+	default:
+		r := dd.Entries.List(chronicleservice.ListArgs{ServiceArgs: d.ServiceArgs})
+		if r.Common.Code >= 300 {
+			return nil, refusal(r.Common)
+		}
+		if slices.ContainsFunc(r.Entries, func(o chronicle.Entry) bool { return o.ParentID == e.ID }) {
+			why = "others are under it"
+		}
+	}
+	if why != "" {
+		return nil, problem("not_deleted", "args.entry", "this Chronicle is not deleted here: "+why, "the person can delete it in Axiom")
+	}
+	return []live.NewEvent{{Type: eventGone, Data: change{Entry: a.Entry, Old: old}}}, nil
+}
+
 type backArgs struct {
 	Entry string `json:"entry"`
 	To    *shape `json:"to"` // nil: it is deleted
@@ -420,6 +454,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Examples: []json.RawMessage{json.RawMessage(`{"entry":"731245879012345678","shortSummary":"Invoices go out on the first, and on the fifteenth for Northwind.","related":["731245879012345999"]}`)},
 		Events:   []string{eventChanged},
 	}, of(decideUpdate))
+	register(live.Command{
+		Descriptor: extensions.Descriptor{ID: Delete}, Title: "Delete a Chronicle",
+		Description: "Deletes one of the person's own Chronicles, which their chats then no longer use. Only when they asked for exactly that. One that is shared, has full context or others under it is deleted by a person in Axiom. Taking it back puts it back as it was.",
+		Args:        json.RawMessage(`{"type":"object","properties":{"entry":{"type":"string","minLength":1,"description":"The entry's id"}},"required":["entry"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"entry":"731245879012345678"}`)},
+		Events:      []string{eventGone},
+	}, of(decideDelete))
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: putBack}, Title: "Put a Chronicle back", Internal: true,
 		Description: "Puts an entry back as it was before a change that is taken back, or deletes one the change made.",
