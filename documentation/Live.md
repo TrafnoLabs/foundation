@@ -432,3 +432,7 @@ A new way for a program to read something, or a new query, starts from `ModelMay
 ## Changed in forge 97h-1: a query's run that takes too long is tried again
 
 A `data.query` graph may take ten seconds (two before), and a run that ends for time is tried again up to six times, further apart each time, while its page stays as it is. Before, one slow moment of the server left the error on the page until somebody opened it again.
+
+## Changed in forge 099-172: a query that comes with an update
+
+A window that is open while an app is installed or updated gets the app's new queries by itself. The browser keeps a subscription the server refused as `unknown_query`, or with a 403, and asks for it again when the installed apps or the person's access change (`live.askAgain()`, called by `ui/editorKinds.ts` and `session/permissions.ts`), and after a reconnect as any other. `useQuery` shows the error until then, and the data once it is there; a refusal is logged once. Any other failure ends the subscription as before.
