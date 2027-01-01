@@ -33,6 +33,8 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const [aboutOpen, setAboutOpen] = useState(false)
   const close = () => setAnchor(null)
   const account = s.account
+  // Only what the server says is single-user mode is called that
+  const nobody = s.status === 'singleUser' ? 'Single-user mode' : 'Account'
   const me = account?.user.id ?? ''
   usePeopleSync()
   const { profile } = useMyProfile()
@@ -45,12 +47,12 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
       <ListItemText>About Axiom…</ListItemText>
     </MenuItem>
   )
-  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · something waits for your answer' : ''}` : 'Single-user mode'
+  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · something waits for your answer' : ''}` : nobody
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
   return (
     <>
-      <MenuButton guide="account-menu" name={`Account: ${title}`} label={account?.user.displayName ?? 'Single-user mode'} tooltip={title} popup="menu" collapsed={collapsed} onClick={(e) => { setAnchor(e.currentTarget); if (account) void session.look() }}>
+      <MenuButton guide="account-menu" name={`Account: ${title}`} label={account?.user.displayName ?? nobody} tooltip={title} popup="menu" collapsed={collapsed} onClick={(e) => { setAnchor(e.currentTarget); if (account) void session.look() }}>
         {account ? (
           <Badge variant="dot" color="primary" invisible={!account.asks} overlap="circular" anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
             <WithStatus state={mine?.state} label={mine?.label}>
@@ -72,6 +74,15 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
               <ListItemText secondary={account.asks ? (account.asks === 1 ? 'Something waits for your answer' : `${account.asks} things wait for your answer`) : undefined}>Account…</ListItemText>
             </MenuItem>,
+            theme.item,
+            about,
+            <MenuItem key="out" onClick={() => { close(); void session.logout() }}>
+              <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Sign out</ListItemText>
+            </MenuItem>,
+          ]
+        ) : s.status !== 'singleUser' ? (
+          [
             theme.item,
             about,
             <MenuItem key="out" onClick={() => { close(); void session.logout() }}>
