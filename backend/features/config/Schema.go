@@ -36,6 +36,9 @@ type Schema struct {
 	// connections of the contract, and "chatMode" a chat mode, both for a
 	// string.
 	Widget string `json:"widget,omitempty"`
+	// None says what a connection picker's empty choice does, "The first
+	// that works" when left out (forge 099-164)
+	None string `json:"none,omitempty"`
 	// SentTo names the setting beside a secret that says where the secret
 	// is sent: the secret of a wider scope is not used with the address of
 	// a narrower one, so nobody has the server's key sent to a server of

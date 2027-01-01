@@ -15,16 +15,17 @@ func TestAir(t *testing.T) {
 	st.ok("game.create", "", obj{"title": "Mill", "from": "sample"})
 	st.ok("game.layOutAreas", "mill", obj{})
 	fog := obj{"title": "Morning fog", "from": 22, "to": 10, "sight": 35, "sky": "#c9d2d6", "light": "#ffe9cf", "bright": 0}
-	storm := obj{"when": "hour > 3 && !dark", "falls": "rain", "much": 0.9, "wind": 14, "windFrom": "southwest"}
+	storm := obj{"when": "hour > 3 && !dark", "falls": "rain", "much": 0.9, "wind": 14, "windFrom": "southwest", "lies": 0.4}
 	res := st.ok("game.setAir", "mill_mill", obj{"air": []obj{storm, fog}})
 	a := st.area("mill_mill", res.Seq)
-	if len(a.Air) != 2 || a.Air[0].WindFrom != "southwest" || *a.Air[1].From != 22 || *a.Air[1].Bright != 0 {
+	if len(a.Air) != 2 || a.Air[0].WindFrom != "southwest" || *a.Air[0].Lies != 0.4 || *a.Air[1].From != 22 || *a.Air[1].Bright != 0 {
 		t.Fatalf("the air is %+v", a.Air)
 	}
 	for why, air := range map[string]obj{
 		"begins and ends":     {"from": 5, "to": 5},
 		"needs the hour":      {"from": 5},
 		"a color":             {"sky": "grey"},
+		"at most 1":           {"lies": 2},
 		"say what falls":      {"much": 0.5},
 		"has no place":        {"when": "done.storm; 1"},
 		"nothing a condition": {"when": "weather.bad"},
@@ -36,6 +37,7 @@ func TestAir(t *testing.T) {
 	}
 	// No weather comes into a room, though its light may change
 	st.refused("game.setAir", "mill_spare", obj{"air": []obj{{"falls": "snow"}}})
+	st.refused("game.setAir", "mill_spare", obj{"air": []obj{{"lies": 0.5}}})
 	st.ok("game.setAir", "mill_spare", obj{"air": []obj{{"from": 6, "to": 8, "bright": 1.4}}})
 
 	desc, err := game.DescribeArea(t.Context(), st.p, 1, "mill_mill")
