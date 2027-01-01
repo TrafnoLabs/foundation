@@ -229,6 +229,7 @@ func TestRedact(t *testing.T) {
 		`"GET /start/code HTTP/1.1"`:                                         `"GET /start/code HTTP/1.1"`,
 		`"GET /join HTTP/1.1"`:                                               `"GET /join HTTP/1.1"`,
 		`"POST /hooks/cx/abc HTTP/1.1"`:                                      `"POST /hooks/cx/… HTTP/1.1"`,
+		`"PUT /mcp/pictures/abc HTTP/1.1"`:                                   `"PUT /mcp/pictures/… HTTP/1.1"`,
 		`"GET /digest/tok-123 HTTP/1.1"`:                                     `"GET /digest/… HTTP/1.1"`,
 		`"GET /p/7/launch/i/99 HTTP/1.1"`:                                    `"GET /p/7/launch/i/… HTTP/1.1"`,
 		`"GET /p/7/launch?utm_source=x HTTP/1.1"`:                            `"GET /p/7/launch?… HTTP/1.1"`,
