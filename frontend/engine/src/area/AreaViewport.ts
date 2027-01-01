@@ -3,6 +3,8 @@ import { OrbitCamera } from '../camera/OrbitCamera.ts'
 import { Loop } from '../core/Loop.ts'
 import { StatsOverlay } from '../debug/StatsOverlay.ts'
 import { Input } from '../input/Input.ts'
+import { codeOf, Keys, type ActionId, type ContextId, type OwnKeys } from '../input/Keys.ts'
+import { KeysButton, KeysPage } from '../input/KeysPage.ts'
 import { Pace } from '../render/Pace.ts'
 import { Renderer } from '../render/Renderer.ts'
 import { WalkGrid, type Point } from '../nav/WalkGrid.ts'
@@ -39,6 +41,7 @@ import { after, arrived, canSleep, clockStart, clockText, dayOf, isDay, nightOf,
 import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCooking, stepBody, type Body } from '../story/Hum.ts'
 import { levelled } from './Ground.ts'
 import { entryOf } from './Entry.ts'
+import { EYES, Eyes, Gaze } from './Eyes.ts'
 import { fitted, LandGround, MOST_DABS, shape, type Brush, type Land, type Stroke } from './Land.ts'
 import type { Laid } from './GroundMap.ts'
 import { drawLand, putOnLand, type LandLook } from './LandMesh.ts'
@@ -46,7 +49,9 @@ import type { Lamp } from './LightMap.ts'
 import { weather } from './Look.ts'
 import { Scenery, type Standing } from './Scenery.ts'
 import { airAt, between, Falling, fogReach, lookOf, usual, type Look } from './Air.ts'
-import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
+import { ashPile, buildModel, CharacterModel, interiorCeiling, interiorShell } from './Models.ts'
+import { material } from './Parts.ts'
+import { drawPhase, Sky } from './Sky.ts'
 import { Things } from './Things.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
 
@@ -88,6 +93,9 @@ export type { Brush, Land, LandTool } from './Land.ts'
 
 export type Lighting = 'day' | 'night'
 
+type Door = { id: string; link: string; at: Point }
+type LookedAt = { kind: 'foe' | 'talk'; id: string } | { kind: 'door'; id: string; door: Door }
+
 export interface AreaViewportOptions {
   set: PieceSet
   area: AreaDef
@@ -117,6 +125,9 @@ export interface AreaViewportOptions {
   // The weapon in hand in play (WEAPONS: sword, pitchfork) and the character's skills
   weapon?: string
   skills?: Skills
+  // The player's own keys, and what the host does when they change one
+  keys?: OwnKeys
+  onKeys?: (own: OwnKeys) => void
   // A step of the story reached (step empty: only the place, saved
   // now and then); the host sends it as game.reachStory to the story's area.
   // Item and spot, a herb gathered
@@ -162,6 +173,8 @@ export interface AreaStats {
   heapMB: number | null
   // Playing: the character on the area
   playing: boolean
+  // Seen through the character's eyes, and who or what they rest on
+  eyes: { yaw: number; pitch: number; on: string } | null
   // How long the walk grid took to build from the pieces, last time
   navMs: number
   // The area shown (another while play has gone through a door), the people in it and the talk
@@ -188,6 +201,7 @@ const DIRECTIONS = {
 }
 const ROOM = new THREE.Color(0x8a6244)
 const BREEZE = new THREE.Vector2(0.35, 0.12) // where nothing is said of the wind
+const AIM = { foe: [14, 0.8], talk: [10, 0.7], door: [9, 1.5] } as const // how far off each can be looked at, and half its width, in metres
 const AIR_TURNS = 4 // seconds one light takes to become the next in play
 
 // A viewport onto a story game area: the renderer, the
@@ -196,13 +210,27 @@ const AIR_TURNS = 4 // seconds one light takes to become the next in play
 // not, with its edges marked), selection, others' cursors, and day or
 // night lighting. It knows nothing of React or the live connection: the
 // host sends its intents as commands and gives it the area back.
-// What is said on coming to a blessed area
-
 export class AreaViewport {
   readonly orbit = new OrbitCamera()
   readonly scene = new THREE.Scene()
   private readonly loop: Loop
   private readonly input: Input
+  // Which key does what, and the page to change it
+  readonly keys: Keys
+  private readonly keysPage: KeysPage
+  private readonly keysButton: KeysButton
+  // The character's eyes, what they rest on, and what is seen only from there
+  private readonly eyes = new Eyes()
+  private readonly gaze: Gaze
+  private looked: LookedAt | null = null
+  private lookTick = 0
+  private sky: Sky | null = null
+  private readonly ceiling = new THREE.Group()
+  private faces: Point | null = null // who the player talks with
+  private striding = false // walking by the keys
+  private wasBusy = false
+  private relock = false // the mouse was caught before something was opened
+  private pressedAt: Point | null = null
   private readonly overlay: StatsOverlay | null
   private readonly container: HTMLElement
   private readonly renderer: Renderer
@@ -308,6 +336,7 @@ export class AreaViewport {
   private story: { area: string; done: Record<string, boolean>; card: string | null; items: Record<string, number>; picked: Record<string, boolean>; body: Body; clock: Clock; told: string } | null = null
   // what the story is, as data: its steps, texts, items and dialogues
   private book: Story | null = null
+  private pack: StoryPackage | null = null // as it was given, its keys not filled in
   private almanacEl: HTMLDivElement | null = null
   private storyDay: boolean | null = null // the light the clock last set
   private slept = false
@@ -367,6 +396,17 @@ export class AreaViewport {
     // as film takes light: what is bright pales slowly instead of being cut off
     renderer.three.toneMapping = THREE.ACESFilmicToneMapping
     this.input = new Input(canvas)
+    this.keys = new Keys(opts.keys)
+    this.keys.onChange = (own) => {
+      this.keysChanged()
+      opts.onKeys?.(own)
+    }
+    this.orbit.keys = this.keys
+    this.keysPage = new KeysPage(container, this.keys)
+    this.keysButton = new KeysButton(container, () => this.keysPage.toggle())
+    this.gaze = new Gaze(container)
+    this.ceiling.visible = false
+    this.scene.add(this.ceiling)
     renderer.track(this.orbit.camera)
 
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material(0x2c3424))
@@ -399,15 +439,15 @@ export class AreaViewport {
       'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:4px;z-index:2;' +
       'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;width:max-content;max-width:calc(100% - 40px);text-align:center'
     container.appendChild(this.hint)
-    this.people = new PeoplePage(container, wordsOf('people', () => this.book?.pack.scenes.people?.texts), { model: (id) => this.book?.pack.models[id], item: (id) => this.book?.pack.items[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.savePlace(true) })
-    this.map = new MapPage(container, { words: wordsOf('map', () => this.book?.pack.scenes.map?.texts), open: (id) => this.people.open(id), picture: (id) => this.files.address(id) })
+    this.people = new PeoplePage(container, this.spoken(wordsOf('people', () => this.book?.pack.scenes.people?.texts)), { closes: (e) => this.keys.of('people').includes(codeOf(e)), model: (id) => this.book?.pack.models[id], item: (id) => this.book?.pack.items[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.savePlace(true) })
+    this.map = new MapPage(container, { closes: (e) => this.keys.of('map').includes(codeOf(e)), words: this.spoken(wordsOf('map', () => this.book?.pack.scenes.map?.texts)), open: (id) => this.people.open(id), picture: (id) => this.files.address(id) })
     this.talk = new DialoguePanel(container, () => this.talkEnded(), (t) => this.people.named(t))
     this.hud = new CombatHud(container, (s) => this.setStance(s))
     this.nightHud = new NightHud(container)
     this.weapon = opts.weapon ?? 'sword'
     this.skills = opts.skills ?? STARTING_SKILLS
     this.scene.add(this.ash, this.things)
-    this.storyPanel = new StepsPanel(container, 96)
+    this.storyPanel = new StepsPanel(container, 96, (name, vars) => (name === 'foot' ? this.keys.say('{key.steps} hides this') : wordsOf('goals')(name, vars)))
     this.bodyHud = new BodyHud(container, 116)
     this.breath = new BreathPrompt(container)
     this.caption = document.createElement('div')
@@ -418,6 +458,7 @@ export class AreaViewport {
     container.appendChild(this.caption)
 
     canvas.addEventListener('pointerdown', this.onPointerDown)
+    canvas.addEventListener('pointerup', this.onPointerUp)
     canvas.addEventListener('keydown', this.onKey)
     canvas.addEventListener('keyup', this.onKeyUp)
     canvas.addEventListener('blur', this.onKeyUp)
@@ -674,8 +715,10 @@ export class AreaViewport {
   private standing(): Standing {
     const c = this.set.cell
     const smoke: THREE.Vector3[] = []
+    const streets: { x: number; z: number; size: number }[] = []
     for (const { group } of this.pieces.values()) {
       group.updateMatrixWorld(true)
+      if (group.children[0].userData.street) streets.push({ x: group.position.x, z: group.position.z, size: c })
       for (const at of (group.children[0].userData.smoke ?? []) as [number, number, number][]) {
         const v = group.children[0].localToWorld(new THREE.Vector3(...at))
         smoke.push(v.setY(v.y + this.up(v.x, v.z)))
@@ -683,7 +726,7 @@ export class AreaViewport {
     }
     const pieces: THREE.Object3D[] = [...this.pieces.values()].map((p) => p.group)
     if (this.set.interior) pieces.push(this.shell)
-    return { width: this.area.width * c, depth: this.area.depth * c, inside: !!this.set.interior, land: this.land, pieces, things: this.stood.group, lamps: this.lamps, smoke }
+    return { width: this.area.width * c, depth: this.area.depth * c, inside: !!this.set.interior, land: this.land, pieces, things: this.stood.group, lamps: this.lamps, smoke, streets }
   }
 
   // Draws the pieces and the ground with what lies on it
@@ -794,7 +837,10 @@ export class AreaViewport {
   // The story playStory plays: the game.package query. The engine holds none.
   // Given again while it is played, it goes on as the story is now.
   setStory(pack: StoryPackage): void {
-    this.book = new Story(pack)
+    this.pack = pack
+    // the models and files are as they were: nothing of them is read
+    this.book = new Story({ ...this.keys.sayAll({ ...pack, models: {}, assets: {} }), models: pack.models, assets: pack.assets })
+    pack = this.book.pack
     this.setModels(pack.models, pack.assets)
     this.setDialogues(pack.dialogues)
     this.lore?.setPack(pack)
@@ -805,7 +851,34 @@ export class AreaViewport {
 
   // One scene's words: the story's where it has them, else the engine's
   private words<S extends WordScene>(scene: S): Say<S> {
-    return this.book ? this.book.words(scene) : wordsOf(scene)
+    return this.spoken(this.book ? this.book.words(scene) : wordsOf(scene))
+  }
+
+  // Words with the keys they name as the player has them
+  private spoken<S extends WordScene>(say: Say<S>): Say<S> {
+    return (name, vars) => this.keys.say(say(name, vars))
+  }
+
+  // The player's own keys, as the host keeps them
+  setKeys(own: OwnKeys): void {
+    if (JSON.stringify(own) === JSON.stringify(this.keys.mine)) return
+    this.keys.setOwn(own)
+    this.keysPage.draw()
+    this.keysChanged()
+  }
+
+  private keysChanged(): void {
+    if (this.pack && JSON.stringify(this.pack.scenes).includes('{key.')) this.setStory(this.pack)
+    if (this.combat) this.hud.show(true, this.words('fight'), (x) => this.keys.name(x))
+    if (this.story) this.showStory()
+    this.updateHint()
+  }
+
+  // The groups of keys that hold now
+  private holdKeys(): void {
+    const holds: ContextId[] = this.eyes.on ? ['play', 'eyes'] : this.playing ? ['camera', 'play'] : ['camera']
+    if (this.combat) holds.push('fight')
+    this.keys.use(...holds)
   }
 
   // The kind of creature somebody is, or nothing for a person
@@ -885,6 +958,7 @@ export class AreaViewport {
     const reading = s && this.tale.readingWith(d.id, s)
     if (reading) return this.openReading(reading, n.name)
     this.talkingWith = d.id
+    this.faces = { x: n.x, z: n.z }
     this.caption.style.display = 'none'
     this.talk.start(d, n.name)
     this.updateHint()
@@ -922,6 +996,7 @@ export class AreaViewport {
     this.orbit.target.set(at.x, this.up(at.x, at.z), at.z)
     this.orbit.distance = this.set.interior ? 16 : 32
     this.grid.visible = false
+    this.faceIn(at)
     this.startCombat()
     this.forgetPlaces()
     const took = resume ? '' : this.journeyed()
@@ -987,6 +1062,8 @@ export class AreaViewport {
         if (begins) this.reach(begins.step)
       }
     } else {
+      this.seeThroughEyes(false)
+      this.keysPage.close()
       if (this.story) this.savePlace(true)
       if (this.character) this.scene.remove(this.character.group)
       this.character = null
@@ -1039,6 +1116,9 @@ export class AreaViewport {
       this.grid.visible = true
       canvas.style.cursor = ''
     }
+    this.keysButton.show(on)
+    this.striding = false
+    this.holdKeys()
     this.airNow = '' // seen at once, not turned into
     this.applyLighting()
     this.previewKey = ''
@@ -1049,7 +1129,11 @@ export class AreaViewport {
   player(): { x: number; z: number; heading: number; moving: boolean } | null {
     const c = this.character
     if (!c) return null
-    return { x: c.group.position.x, z: c.group.position.z, heading: c.group.rotation.y, moving: this.path.length > 0 }
+    return { x: c.group.position.x, z: c.group.position.z, heading: c.group.rotation.y, moving: this.going }
+  }
+
+  private get going(): boolean {
+    return this.striding || this.path.length > 0
   }
 
   // Walks the character to a point on the ground, as a click does; false
@@ -1176,6 +1260,7 @@ export class AreaViewport {
       triangles: info.triangles,
       pieces: this.pieces.size,
       things: this.stood.size,
+      eyes: this.eyes.on ? { yaw: this.eyes.yaw, pitch: this.eyes.pitch, on: this.looked?.id ?? '' } : null,
       lights: this.pointLights,
       air: { shown: this.airOf().at, haze: this.lit.haze, falling: this.falling.count, bright: this.lit.bright },
       heapMB: mem ? mem.usedJSHeapSize / 1048576 : null,
@@ -1216,6 +1301,7 @@ export class AreaViewport {
   dispose(): void {
     this.loop.stop()
     this.renderer.canvas.removeEventListener('pointerdown', this.onPointerDown)
+    this.renderer.canvas.removeEventListener('pointerup', this.onPointerUp)
     this.renderer.canvas.removeEventListener('keydown', this.onKey)
     this.renderer.canvas.removeEventListener('keyup', this.onKeyUp)
     this.renderer.canvas.removeEventListener('blur', this.onKeyUp)
@@ -1229,6 +1315,10 @@ export class AreaViewport {
     this.talk.dispose()
     this.people.dispose()
     this.map.dispose()
+    this.keysPage.close()
+    this.keysButton.dispose()
+    this.gaze.dispose()
+    this.sky?.dispose()
     this.hud.dispose()
     this.nightHud.dispose()
     this.falling.dispose()
@@ -1250,7 +1340,11 @@ export class AreaViewport {
     this.ground.position.set(W / 2, this.look?.floor ?? -0.32, D / 2)
     this.ground.material = material(this.set.interior ? 0x121010 : 0x2c3424)
     this.shell.clear()
-    if (this.set.interior) this.shell.add(interiorShell(W, D))
+    this.ceiling.clear()
+    if (this.set.interior) {
+      this.shell.add(interiorShell(W, D))
+      this.ceiling.add(interiorCeiling(W, D))
+    }
     this.scene.remove(this.grid)
     this.grid.clear()
     const pts: number[] = []
@@ -1325,6 +1419,11 @@ export class AreaViewport {
       sky.ground.lerp(ROOM, 0.5)
     }
     sky.intensity = (inside ? 1 : night ? 1.15 : 1.5) * look.bright
+    // who stands between the houses has more of their shade before them than one who looks at the roofs
+    if (this.eyes.on && !inside) {
+      sky.intensity *= 1.45
+      sky.ground.multiplyScalar(1.8)
+    }
     this.renderer.three.toneMappingExposure = night ? 1.15 : 0.95
     weather.snow.value = look.lies
     weather.night.value = night && !inside ? 0.45 : 0
@@ -1337,6 +1436,7 @@ export class AreaViewport {
     this.fog.color.copy(look.fog)
     this.fogUsual = night ? [far * 0.35, far * 1.4] : [far * 0.6, far * 2.5]
     this.scene.fog = this.fog
+    this.sky?.set(look, night, DIRECTIONS.sun, m, look.rain > 0 || look.snow > 0)
     this.fitShadow()
     this.drawMoonHud(night ? m : null)
   }
@@ -1348,11 +1448,14 @@ export class AreaViewport {
     const c = this.set.cell
     const [W, D] = [this.area.width * c, this.area.depth * c]
     const whole = Math.hypot(W, D) / 2 + 4
-    const r = all ? whole : Math.min(whole, Math.max(14, this.orbit.distance * 1.15))
+    const eyes = this.eyes.on && !all
+    const r = all ? whole : Math.min(whole, eyes ? 36 : Math.max(14, this.orbit.distance * 1.15))
     for (const [l, way] of [[this.sun, DIRECTIONS.sun], [this.greaterMoon, DIRECTIONS.greater], [this.lesserMoon, DIRECTIONS.lesser]] as const) {
       const at = this.shadowAt
       if (all || r === whole) at.set(W / 2, 0, D / 2)
       else at.copy(this.orbit.target)
+      // one who stands there sees more of what is ahead than of what is behind
+      if (eyes && r !== whole) at.add(new THREE.Vector3(this.eyes.ahead.x, 0, this.eyes.ahead.z).multiplyScalar(r * 0.65))
       const texel = (2 * r) / l.shadow.mapSize.x
       const right = new THREE.Vector3(0, 1, 0).cross(way).normalize()
       const up = new THREE.Vector3().crossVectors(way, right)
@@ -1400,6 +1503,13 @@ export class AreaViewport {
       this.turned = Math.min(1, this.turned + dt / AIR_TURNS)
       this.applyLighting()
       if (this.turned === 1) this.lookWas = null
+    }
+    if (this.eyes.on) {
+      const night = this.lighting === 'night'
+      const wide = Math.max(this.area.width, this.area.depth) * this.set.cell
+      ;[this.fog.near, this.fog.far] = fogReach(this.lit.haze, 0, ...(night ? [25, 220] : [40, Math.max(450, wide * 2)]) as [number, number])
+      this.falling.step(dt, this.lit, this.orbit.camera.position, 17, night ? 0.35 : 1, this.orbit.camera.position)
+      return
     }
     const { distance, target } = this.orbit
     ;[this.fog.near, this.fog.far] = fogReach(this.lit.haze, distance, ...this.fogUsual)
@@ -1576,7 +1686,8 @@ export class AreaViewport {
         cadenceAllowed: () => this.cadenceAllowed(),
       },
     )
-    this.hud.show(true, this.words('fight'))
+    this.holdKeys()
+    this.hud.show(true, this.words('fight'), (x) => this.keys.name(x))
     this.hud.say(this.words('fight')(foes.length === 1 ? 'one' : 'many', { foes: foes.length }))
     this.updateHud()
     this.updateHint()
@@ -1585,6 +1696,7 @@ export class AreaViewport {
   private endCombat(): void {
     if (!this.combat) return
     this.combat = null
+    this.holdKeys()
     this.ash.clear()
     this.hud.show(false)
     this.syncNpcs(true)
@@ -1622,14 +1734,16 @@ export class AreaViewport {
     const t = c.target ? c.foes.get(c.target) : undefined
     const want = c.wantsApproach(pos)
     this.approachTick -= dt
-    if (want && this.approachTick <= 0) {
+    if (this.striding) {
+      // the player goes where they want to, and strikes what is in reach
+    } else if (want && this.approachTick <= 0) {
       this.approachTick = 0.3
       this.walkNear(want)
     } else if (t?.alive && !want && this.path.length) {
       this.path = [] // in reach: stand and fight
       this.marker.visible = false
     }
-    if (t?.alive && !want) {
+    if (t?.alive && !want && !this.striding) {
       ch.group.rotation.y = Math.atan2(t.x - pos.x, t.z - pos.z)
       if (c.stance === 'pivot') {
         // circle the target toward its flank
@@ -1748,13 +1862,13 @@ export class AreaViewport {
   }
 
   // Every door with where a character stands to go through it, linked or not
-  doorPoints(): { id: string; link: string; at: Point }[] {
+  doorPoints(): Door[] {
     return this.doors()
   }
 
   // The linked doors with where a character stands to go through each
-  private doors(): { id: string; link: string; at: Point }[] {
-    const out: { id: string; link: string; at: Point }[] = []
+  private doors(): Door[] {
+    const out: Door[] = []
     const v = new THREE.Vector3()
     for (const [id, { group }] of this.pieces) {
       const d = group.userData.door as [number, number] | undefined
@@ -1798,7 +1912,21 @@ export class AreaViewport {
 
   private onPointerDown = (e: PointerEvent) => {
     this.renderer.canvas.focus()
-    if (e.button !== 0) return
+    if (e.button !== 0) {
+      const id = this.playing ? this.keys.action(`Mouse${e.button}`) : null
+      if (id) this.act(id)
+      return
+    }
+    if (this.playing && this.eyes.on) {
+      // the first click catches the mouse; where it cannot be caught, a click
+      // that did not drag the view is one all the same
+      if (this.input.locked) this.useLooked()
+      else {
+        this.pressedAt = { x: e.clientX, z: e.clientY }
+        this.input.lock()
+      }
+      return
+    }
     if (this.playing) {
       let hit = this.groundAt(e.offsetX, e.offsetY)
       const on = this.stood.under(this.raycaster)
@@ -1816,26 +1944,11 @@ export class AreaViewport {
       this.combat?.attack(null)
       // a person: walk up to them and talk
       const n = this.npcAt(hit.x, hit.z)
-      if (n && !this.creature(n)) {
-        if (!this.walkNear({ x: n.x, z: n.z })) this.flash('No way there')
-        else this.arrival = { kind: 'talk', id: n.id }
-        return
-      }
+      if (n && !this.creature(n)) return this.goTalk(n)
       // a linked door: walk to it and go through
       const doors = this.doors()
       const door = doors.find((d) => d.id === on?.id) ?? doors.find((d) => Math.hypot(d.at.x - hit.x, d.at.z - hit.z) < 3.5)
-      if (door) {
-        if (!door.link) {
-          this.flash('This door leads nowhere yet')
-          return
-        }
-        if (!this.walkNear(door.at)) this.flash('No way there')
-        else {
-          this.arrival = { kind: 'travel', area: door.link }
-          this.via = this.area.pieces[door.id]?.piece ?? this.area.things?.[door.id]?.model ?? ''
-        }
-        return
-      }
+      if (door) return this.goThrough(door)
       if (!this.walkTo(hit.x, hit.z)) this.flash('No way there')
       return
     }
@@ -1883,39 +1996,220 @@ export class AreaViewport {
     this.select(this.placementAt(cell.x, cell.z))
   }
 
-  // F held is focus, which sharpens the senses
+  private readonly onPointerUp = (e: PointerEvent) => {
+    const at = this.pressedAt
+    this.pressedAt = null
+    if (!at || e.button !== 0 || !this.eyes.on || this.input.locked) return
+    if (Math.hypot(e.clientX - at.x, e.clientY - at.z) < 5) this.useLooked()
+  }
+
+  private goTalk(n: Npc): void {
+    if (!this.walkNear({ x: n.x, z: n.z })) this.flash('No way there')
+    else this.arrival = { kind: 'talk', id: n.id }
+  }
+
+  private goThrough(door: Door): void {
+    if (!door.link) {
+      this.flash('This door leads nowhere yet')
+      return
+    }
+    if (!this.walkNear(door.at)) this.flash('No way there')
+    else {
+      this.arrival = { kind: 'travel', area: door.link }
+      this.via = this.area.pieces[door.id]?.piece ?? this.area.things?.[door.id]?.model ?? ''
+    }
+  }
+
+  // --- Through the character's eyes ---
+
+  // First person, or the view from above
+  seeThroughEyes(on: boolean): void {
+    if (on === this.eyes.on || (on && !this.character)) return
+    const { camera } = this.orbit
+    if (on) {
+      this.eyes.open(camera, this.orbit.yaw)
+      if (!this.sky) {
+        this.sky = new Sky(DIRECTIONS.greater, DIRECTIONS.lesser)
+        this.scene.add(this.sky.group)
+      }
+      this.input.takeMouse()
+      this.input.lock()
+    } else {
+      this.eyes.close(camera)
+      this.orbit.yaw = this.eyes.yaw
+      this.input.unlock()
+      this.relock = false
+      this.looked = null
+      this.gaze.show(null)
+    }
+    // One's own body is not seen, only its shadow
+    this.character?.group.traverse((o) => o.layers.set(on ? 1 : 0))
+    for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) l.shadow.camera.layers.enable(1)
+    this.holdKeys()
+    this.applyLighting()
+    this.updateHint()
+  }
+
+  // Coming in, one looks into the area and not at the door behind one
+  private faceIn(at: Point): void {
+    if (!this.eyes.on) return
+    const c = this.set.cell
+    const { to } = entryOf([{ id: '', link: '-', at }], at, this.area.width * c, this.area.depth * c)
+    this.eyes.moved()
+    this.eyes.yaw = Math.atan2(at.x - to.x, at.z - to.z)
+    this.eyes.pitch = -0.04
+  }
+
+  // Something is open that the player reads or answers
+  private get busy(): boolean {
+    return (
+      this.talk.open ||
+      this.keysPage.shown ||
+      this.people.shown ||
+      this.map.shown ||
+      [this.herbal, this.cooking, this.almanacEl, this.journal?.el, this.reading?.el].some((el) => el?.isConnected) ||
+      !!this.container.querySelector('[data-card],[data-dream]')
+    )
+  }
+
+  // The mouse is let go while something is open and caught again after it
+  private stepBusy(): boolean {
+    const busy = this.busy
+    if (busy !== this.wasBusy) {
+      this.wasBusy = busy
+      if (busy) {
+        this.relock = this.input.locked
+        this.input.unlock()
+      } else if (this.eyes.on && this.relock) {
+        this.renderer.canvas.focus()
+        this.input.lock()
+      }
+    }
+    return busy
+  }
+
+  private stepEyes(dt: number, busy: boolean): void {
+    const { eyes } = this
+    const at = this.character!.group.position
+    eyes.look(dt, this.input, this.keys, !busy)
+    // Going by itself, one looks where one goes; in a talk or a fight, at the other
+    const foe = this.combat?.target ? this.combat.foes.get(this.combat.target) : undefined
+    const to = this.talk.open ? this.faces : foe?.alive ? foe : this.path[0]
+    if (to && !this.striding) eyes.toward(to.x - at.x, to.z - at.z, dt)
+    // near enough to talk, before one's face is in the other's
+    const a = this.arrival
+    const n = a?.kind === 'talk' ? this.area.npcs?.[a.id] : undefined
+    if (n && Math.hypot(n.x - at.x, n.z - at.z) < 1.9) this.path = []
+    eyes.place(this.orbit.camera, at, dt, this.stride, this.moving)
+    this.orbit.yaw = eyes.yaw
+    if (this.loopTime >= this.lookTick) {
+      this.lookTick = this.loopTime + 0.12
+      this.looked = busy ? null : this.lookedAt()
+    }
+    this.gaze.show(busy ? null : (this.looked?.id ?? ''))
+  }
+
+  // Who or what stands in the middle of the view and can be seen there
+  private lookedAt(): LookedAt | null {
+    const me = this.character!.group.position
+    const all: (LookedAt & { off: number; x: number; z: number; d: number })[] = []
+    const add = (on: LookedAt, at: Point) => {
+      const [dx, dz] = [at.x - me.x, at.z - me.z]
+      const d = Math.hypot(dx, dz)
+      const [far, half] = AIM[on.kind]
+      const off = Math.abs(this.eyes.aside(dx, dz))
+      if (d < far && off < Math.max(0.05, Math.atan2(half, Math.max(d, 0.5)))) all.push({ ...on, off, x: at.x, z: at.z, d })
+    }
+    for (const f of this.combat?.foes.values() ?? []) if (f.alive) add({ kind: 'foe', id: f.id }, f)
+    for (const n of Object.values(this.area.npcs ?? {})) if (!this.creature(n)) add({ kind: 'talk', id: n.id }, n)
+    for (const door of this.doors()) add({ kind: 'door', id: door.id, door }, door.at)
+    all.sort((a, b) => (a.kind === 'door' ? 1 : 0) - (b.kind === 'door' ? 1 : 0) || a.off - b.off)
+    return all.find((t) => this.sees(t, t.d - (t.kind === 'door' ? 1 : 0.5))) ?? null
+  }
+
+  // Whether no wall stands between the eyes and a place on the ground
+  private sees(to: Point, far: number): boolean {
+    if (far <= 0.3) return true
+    const me = this.character!.group.position
+    const from = new THREE.Vector3(me.x, me.y + EYES, me.z)
+    const way = new THREE.Vector3(to.x, this.stood.floor(to.x, to.z) + 1.3, to.z).sub(from).normalize()
+    this.raycaster.set(from, way)
+    this.raycaster.near = 0
+    this.raycaster.far = far
+    const hit = [...this.pieces.values()].some(({ group }) => this.raycaster.intersectObject(group, true).length > 0)
+    this.raycaster.far = Infinity
+    return !hit
+  }
+
+  // A click or the key for it: whoever is looked at is talked to or attacked,
+  // and a door gone through
+  private useLooked(): void {
+    const t = (this.looked = this.lookedAt())
+    this.talk.end()
+    if (!t) return
+    this.arrival = null
+    if (t.kind === 'foe') this.fight(t.id)
+    else if (t.kind === 'door') this.goThrough(t.door)
+    else this.goTalk(this.area.npcs![t.id])
+  }
+
+  // Focus, which sharpens the senses, lasts as long as its key is held
   private onKeyUp = (e: Event) => {
-    if (!this.focus || (e instanceof KeyboardEvent && e.key !== 'f' && e.key !== 'F')) return
+    if (!this.focus || (e instanceof KeyboardEvent && !this.keys.of('focus').includes(codeOf(e)))) return
     this.focus = false
     this.updateHint()
+  }
+
+  // What a key does in play
+  private act(id: ActionId): void {
+    switch (id) {
+      case 'view':
+        return this.seeThroughEyes(!this.eyes.on)
+      case 'keys':
+        return this.keysPage.toggle()
+      case 'act':
+        return this.useLooked()
+      case 'strike':
+      case 'pivot':
+      case 'guard':
+        if (!this.talk.open) this.setStance(id)
+        return
+    }
+    if (!this.story) return
+    switch (id) {
+      case 'steps':
+        this.storyPanel.shown = !this.storyPanel.shown
+        return this.showStory()
+      case 'rest':
+        return this.rest()
+      case 'herbal':
+        return this.openHerbal()
+      case 'stillness':
+        return this.startStillness()
+      case 'cook':
+        return this.openCooking()
+      case 'almanac':
+        return this.openAlmanac()
+      case 'notes':
+        return this.openJournal()
+      case 'people':
+        return this.people.open()
+      case 'map':
+        return this.map.toggle()
+      case 'focus':
+        if (this.focus) return
+        this.focus = true
+        this.updateHint()
+    }
   }
 
   private onKey = (e: KeyboardEvent) => {
     if (this.playing) {
       if (e.key === 'Escape') this.path = []
-      if (this.story && (e.key === 'j' || e.key === 'J')) {
-        this.storyPanel.shown = !this.storyPanel.shown
-        this.showStory()
-      }
-      if (this.story && (e.key === 'r' || e.key === 'R')) this.rest()
-      if (this.story && (e.key === 'k' || e.key === 'K')) this.openHerbal()
-      if (this.story && (e.key === 'b' || e.key === 'B')) this.startStillness()
-      if (this.story && (e.key === 'c' || e.key === 'C')) this.openCooking()
-      if (this.story && (e.key === 'm' || e.key === 'M')) this.openAlmanac()
-      if (this.story && (e.key === 'n' || e.key === 'N')) this.openJournal()
-      if (this.story && (e.key === 'i' || e.key === 'I')) {
-        e.preventDefault() // or the page's search has it typed in
-        this.people.open()
-      }
-      if (this.story && (e.key === 'l' || e.key === 'L')) this.map.toggle()
-      if (this.story && (e.key === 'f' || e.key === 'F') && !this.focus) {
-        this.focus = true
-        this.updateHint()
-      }
-      if (this.combat && !this.talk.open) {
-        const s = ({ '1': 'strike', '2': 'pivot', '3': 'guard' } as Record<string, Stance>)[e.key]
-        if (s) this.setStance(s)
-      }
+      const id = e.ctrlKey || e.metaKey || e.altKey ? null : this.keys.action(codeOf(e))
+      if (!id) return
+      e.preventDefault() // or a page's search has it typed in, and the arrows scroll
+      if (!e.repeat) this.act(id)
       return
     }
     if (this.selectedNpc) {
@@ -2115,6 +2409,7 @@ export class AreaViewport {
     const ch = this.character
     if (!ch) return
     const speed = 4 * this.dayEffect().speed
+    this.stepByKeys(ch, speed * dt)
     let budget = speed * dt
     const pos = ch.group.position
     while (budget > 0 && this.path.length) {
@@ -2146,14 +2441,37 @@ export class AreaViewport {
         this.opts.onTravel?.(a.area)
       }
     }
-    const target = this.path.length ? 1 : 0
+    const target = this.going ? 1 : 0
     this.moving += (target - this.moving) * Math.min(1, dt * 10)
-    this.stride += dt * speed * 2.4 * (this.path.length ? 1 : 0)
+    this.stride += dt * speed * 2.4 * (this.going ? 1 : 0)
     ch.walk(this.stride, this.moving)
     // The camera follows
     const k = Math.min(1, dt * 4)
     this.orbit.target.x += (pos.x - this.orbit.target.x) * k
     this.orbit.target.z += (pos.z - this.orbit.target.z) * k
+  }
+
+  // Walks the character by the keys, as the view has forward and back, and
+  // along whatever is in the way
+  private stepByKeys(ch: CharacterModel, much: number): void {
+    const { keys, input, walk } = this
+    const right = keys.axis(input, 'left', 'right')
+    const fwd = keys.axis(input, 'back', 'forward')
+    this.striding = false
+    if (!walk || (!right && !fwd) || this.busy || this.combat?.over === 'fallen') return
+    this.striding = true
+    this.path = []
+    this.arrival = null
+    const yaw = this.eyes.on ? this.eyes.yaw : this.orbit.yaw
+    const long = Math.hypot(right, fwd)
+    const dx = (right * Math.cos(yaw) - fwd * Math.sin(yaw)) / long
+    const dz = (-right * Math.sin(yaw) - fwd * Math.cos(yaw)) / long
+    const pos = ch.group.position
+    // an arm's length is kept, or the eyes would be in the wall
+    const free = (x: number, z: number, ax: number, az: number) => walk.walkable(...walk.cellOf({ x, z })) && walk.walkable(...walk.cellOf({ x: x + ax, z: z + az }))
+    if (free(pos.x + dx * much, pos.z, Math.sign(dx) * 0.3, 0)) pos.x += dx * much
+    if (free(pos.x, pos.z + dz * much, 0, Math.sign(dz) * 0.3)) pos.z += dz * much
+    ch.group.rotation.y = this.eyes.on ? yaw + Math.PI : Math.atan2(dx, dz)
   }
 
   // --- Hearth defence ---
@@ -2400,7 +2718,7 @@ export class AreaViewport {
     }
     if (nightOf(st.clock, this.rules) !== this.night) this.setNight(nightOf(st.clock, this.rules))
     if (this.breath.active) {
-      const moving = this.path.length > 0 || !!this.combat || !this.nearHearth()
+      const moving = this.going || !!this.combat || !this.nearHearth()
       if (moving) {
         this.breath.stop()
         this.say(this.words('stillness')('breaks'))
@@ -2874,6 +3192,11 @@ export class AreaViewport {
     const me = new THREE.Vector3(p.x, this.up(p.x, p.z), p.z).project(cam)
     const at = spread(
       cues.map((c) => {
+        // through the eyes, what is ahead is at the top and what is behind at the bottom
+        if (this.eyes.on) {
+          const aside = this.eyes.aside(Math.cos(c.angle), Math.sin(c.angle))
+          return edgePoint(Math.sin(aside), -Math.cos(aside), w, h)
+        }
         const q = new THREE.Vector3(p.x + Math.cos(c.angle) * 10, this.up(p.x, p.z), p.z + Math.sin(c.angle) * 10).project(cam)
         return edgePoint(q.x - me.x, me.y - q.y, w, h)
       }),
@@ -3118,6 +3441,7 @@ export class AreaViewport {
   }
 
   private step(dt: number): void {
+    const busy = this.stepBusy()
     if (this.playing) this.stepCharacter(dt)
     this.loopTime += dt
     if (this.playing && this.combat) this.stepCombat(Math.min(dt, 0.1))
@@ -3126,11 +3450,13 @@ export class AreaViewport {
     if (this.playing && this.story) this.stepBodyFrame(dt)
     this.stepCompanion(dt)
     this.stand(dt)
-    this.orbit.step(dt, this.input)
+    if (this.eyes.on) this.stepEyes(dt, busy)
+    else this.orbit.step(dt, this.input)
     this.stepAir(dt)
     this.stepBrush()
     this.stepThing()
-    if (this.playing && this.walk) {
+    if (this.eyes.on) this.renderer.canvas.style.cursor = 'grab'
+    else if (this.playing && this.walk) {
       // The context cursor: a hand where the ground may be walked to
       const g = this.groundAt(this.input.pointerX, this.input.pointerY)
       const ok = g && this.walk.walkable(...this.walk.cellOf({ x: g.x, z: g.z }))
@@ -3267,7 +3593,8 @@ export class AreaViewport {
       v.y += 2.4
       v.project(this.orbit.camera)
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1
-      n.label.style.display = visible ? 'block' : 'none'
+      // through the eyes, only who is looked at has their name over them
+      n.label.style.display = visible && (!this.eyes.on || this.looked?.id === n.label.dataset.npc) ? 'block' : 'none'
       n.label.style.left = `${((v.x + 1) / 2) * w}px`
       n.label.style.top = `${((1 - v.y) / 2) * h}px`
     }
@@ -3292,8 +3619,10 @@ export class AreaViewport {
       ? this.storyHints()
       : this.playing && this.combat
       ? this.words('hints')('fighting')
+      : this.playing && this.eyes.on
+      ? this.words('hints')('eyes')
       : this.playing
-      ? 'Playing · click the ground to walk there · click a person to talk · click a door to go through · Esc to stop walking'
+      ? this.keys.say('Playing · click the ground or use the keys to walk · click a person to talk · click a door to go through · {key.view} for first person · {key.keys}: keys')
       : this.brush
       ? 'Drag over the land to shape it · right-drag to turn the view · Esc to stop'
       : this.thingTool
@@ -3318,7 +3647,7 @@ export class AreaViewport {
     const near = this.nearHearth()
     const { rest } = this.tale.play
     const all = [
-      words('story'),
+      words(this.eyes.on ? 'eyes' : 'story'),
       near && rest && this.ready(rest.step) && words('rest'),
       this.tale.open('herbal', done) && words('herbal'),
       near && this.tale.open('stillness', done) && words('stillness'),
@@ -3344,6 +3673,15 @@ export class AreaViewport {
     this.fitShadow()
     const night = this.lighting === 'night'
     this.scenery.step(performance.now() / 1000, night || !!this.set.interior, (night ? 0.16 : 1) * this.lit.bright) // a room's hearth burns by day too
+    // what would hide the player is seen through
+    const me = this.playing && !this.eyes.on && !this.set.interior ? this.character?.group.position : undefined
+    weather.seen.value.set(me?.x ?? 0, (me?.y ?? 0) + 1, me?.z ?? 0, me ? 4.5 : 0)
+    const inside = !!this.set.interior
+    this.ceiling.visible = this.eyes.on && inside
+    if (this.sky) {
+      this.sky.group.visible = this.eyes.on && !inside
+      this.sky.follow(this.orbit.camera)
+    }
     this.renderer.render(this.scene, this.orbit.camera)
     this.lastInfo = this.renderer.info()
     this.placeLabels()
@@ -3386,32 +3724,6 @@ function hash(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
   return h >>> 0
-}
-
-// A moon's disc with its lit part, drawn on a canvas: the dark disc, then
-// the lit half on its side, then the terminator's ellipse adding to it
-// (gibbous) or taking from it (crescent)
-function drawPhase(c: HTMLCanvasElement, m: MoonPhase, tint: string): void {
-  const g = c.getContext('2d')
-  if (!g) return
-  const r = c.width / 2 - 1
-  const cx = c.width / 2
-  g.clearRect(0, 0, c.width, c.height)
-  g.fillStyle = 'rgba(255,255,255,0.10)'
-  g.beginPath()
-  g.arc(cx, cx, r, 0, Math.PI * 2)
-  g.fill()
-  if (m.lit < 0.01) return
-  const right = m.waxing
-  const k = Math.abs(1 - 2 * m.lit) * r // the terminator ellipse's half width
-  g.fillStyle = tint
-  g.beginPath()
-  // the lit half: from top to bottom round the lit side
-  g.arc(cx, cx, r, -Math.PI / 2, Math.PI / 2, !right)
-  // back up along the terminator: bulging into the dark side when more than half is lit
-  const gibbous = m.lit > 0.5
-  g.ellipse(cx, cx, k, r, 0, Math.PI / 2, -Math.PI / 2, gibbous ? !right : right)
-  g.fill()
 }
 
 function phaseName(m: MoonPhase): string {

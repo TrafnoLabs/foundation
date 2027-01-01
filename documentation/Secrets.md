@@ -60,7 +60,7 @@ Every script reads secret values from **stdin**, never from arguments, so they n
 | Script | Does |
 |---|---|
 | `vault-dev.sh` | Starts a local dev Vault (a container, or the `vault` binary in `-dev` mode) and prints the `VAULT_ADDR` to export. For development only. |
-| `init.sh` | Enables the KV v2 mount and writes the `foundation-server` policy (read the bootstrap bundle; read and write `config/*`). Creates the `foundation` AppRole, with a short SecretID TTL and single-use SecretIDs. Idempotent. |
+| `init.sh` | Enables the KV v2 mount and writes the `foundation-server` policy (read the bootstrap bundle; read and write `config/*`). Creates the `foundation` AppRole, with a short SecretID TTL and single-use SecretIDs. Idempotent. Two servers can share one Vault: run it for each with its own `FOUNDATION_VAULT_MOUNT` and `FOUNDATION_VAULT_ROLE`; the policy is `<role>-server` (`FOUNDATION_VAULT_POLICY` names another), so neither reads the other's secrets. |
 | `set.sh <name>` | Writes one secret, read from stdin, e.g. `set.sh server/db-key`. |
 | `list.sh [prefix]` | Lists names, versions and update times only. |
 | `rotate-db-key.sh` | Generates a new database secret key and re-seals every stored secret under it (through `cli secrets rekey`). |
