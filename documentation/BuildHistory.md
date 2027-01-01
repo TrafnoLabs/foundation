@@ -3538,3 +3538,7 @@ Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-2* and *60k-3
 
 ### Forge 099-160: the rich-text toolbar stays in view
 Built 2026-12-31 ([MarkdownEditor.md](MarkdownEditor.md) › *Changed in forge 099-160*). `RichTextView.tsx`; `scrolls: false` on `mui.stack` and `mui.box`. Walk: Forge's `099-160.cjs`.
+
+### Forge 099-164: invites through the tenant's own mail connection
+
+Invites through a tenant's own connection (`inviteConnection`) were always refused, since the message had no From address; `sendTenantMail` (`wiring/nexusinvites.go`) now takes it from the connection, and refuses a person's own. The setting is a picker (`"widget": "connection:mail.transport@1"`). A settings schema with that widget may say what its empty choice does with `none`; left out, it reads *The first that works*. Later parts must: give `mail.transport@1` a `from` on every send.
