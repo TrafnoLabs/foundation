@@ -472,6 +472,17 @@ Built 2026-12-27 (`features/manuscript/story/link.go`, `features/manuscript/shar
 
 Tested by `TestTheBookAsEpub`, `TestReadingLink` and `TestReadingLinkOfAFile` (`manuscript/app/link_test.go`), and `TestPlaceInANewText` in the reader.
 
+## Changed in forge 81n-5: a link for anybody, and chapters added to it
+
+Built 2027-01-01.
+
+- **`msLink.many`** marks a link for anybody who has it. Its pages keep place and look in the reader's own browser (`reader.InBrowser`, [Reader.md](Reader.md)), so its readers do not move each other, and the server keeps nothing of them. Without it a link is for one person, as all were before. `manuscript.link.make` and `manuscript.link.set` take it; the address stays the same.
+- Of a link for anybody its owner sees `openedAt` alone. It is kept once an hour however many read at once: the command's id is the link and the hour.
+- **Chapters are added to a link** with `manuscript.link.text` and a longer `chapters`, from a copy of the same ones. `story.links` gives `contents`, the book's parts and chapters with `sent`, and `next`, the first chapter with words after the last one sent. An empty `chapters` is the whole book, so a page never sends none.
+- A link with only some chapters says under its last page that more will be at the same address (`reader.Visit.Last`).
+
+Tested by `TestReadingLinkForAnybody`.
+
 ## Built in forge 81d-2: publishing a book as an EPUB
 
 Built 2026-12-27 (`features/manuscript/story/edition.go`, `edition_nodes.go`, `features/manuscript/share/preview.go`, `features/text/epub/edition.go`, `features/text/bookcover`). What makes a finished book of a manuscript is an **edition**; nothing done to one changes the manuscript.

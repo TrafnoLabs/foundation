@@ -26,8 +26,8 @@ import (
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 )
 
-// A book for one reader (forge 81n-4): a copy of it as an EPUB, which a
-// reading link shows in the browser to somebody with no account. The link's
+// A book to read by a link (forge 81n-4, 81n-5): a copy of it as an EPUB,
+// which the link shows in the browser to somebody with no account. The link's
 // pages are manuscript/share's.
 const (
 	ReadingCopyID = "manuscript.readingCopy"
@@ -257,6 +257,40 @@ type LinkView struct {
 	SentAt   string   `json:"sentAt"` // when its text was made
 	Newer    bool     `json:"newer"`  // the book was written on since
 	Gone     bool     `json:"gone"`   // the book is not there any more, or closed to the caller
+	Many     bool     `json:"many"`   // for anybody: each browser keeps its own place, and nobody is told how far it is
+	// Contents is what of the book can be sent, and Next the chapter after
+	// the last one its readers have; both only while the link works.
+	Contents []LinkChapter `json:"contents"`
+	Next     *LinkChapter  `json:"next"`
+}
+
+// LinkChapter is a part or chapter of the book of a link.
+type LinkChapter struct {
+	OutChapter
+	Sent bool `json:"sent"` // its readers have it
+}
+
+// sent is the book's parts and chapters with which of them a link has, and
+// the written chapter that comes next.
+func (b *bookOut) sent(only []string) ([]LinkChapter, *LinkChapter) {
+	has := map[string]bool{}
+	for _, s := range b.wanted(only) {
+		has[s.ID] = true
+	}
+	out := []LinkChapter{}
+	last := -1
+	for i, c := range b.parts() {
+		out = append(out, LinkChapter{OutChapter: c, Sent: has[c.ID]})
+		if has[c.ID] {
+			last = i
+		}
+	}
+	for _, c := range out[last+1:] {
+		if c.Kind != manuscript.KindPart && c.Words > 0 {
+			return out, &c
+		}
+	}
+	return out, nil
 }
 
 func when(v any) time.Time {
@@ -287,7 +321,7 @@ func linksView(args features.ServiceArgs, d Deps, book string) (*LinksView, erro
 		percent, _ := r["percent"].(float64)
 		words, _ := r["words"].(float64)
 		l := LinkView{ID: str(r["_id"]), Book: of, Title: str(r["title"]), To: str(r["to"]), From: str(r["from"]), Chapters: strs(r["chapters"]), Words: int(words),
-			Download: r["download"] == true, Ended: r["ended"] == true, OpenedAt: str(r["openedAt"]), Percent: int(percent), SentAt: str(r["sentAt"])}
+			Download: r["download"] == true, Ended: r["ended"] == true, OpenedAt: str(r["openedAt"]), Percent: int(percent), SentAt: str(r["sentAt"]), Many: r["many"] == true, Contents: []LinkChapter{}}
 		if base != "" {
 			l.URL = base + LinkPath + str(r["token"])
 		}
@@ -302,6 +336,9 @@ func linksView(args features.ServiceArgs, d Deps, book string) (*LinksView, erro
 			l.Gone = b == nil
 			if b != nil {
 				l.Newer = b.savedAfter(when(r["sentAt"]), l.Chapters)
+				if !l.Ended {
+					l.Contents, l.Next = b.sent(l.Chapters)
+				}
 			}
 		}
 		v.Links = append(v.Links, l)
@@ -331,7 +368,7 @@ func contributeLinks(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: LinksQuery, Source: manuscript.AppID},
 		Title:       "Reading links",
-		Description: "The caller's reading links, each a copy of a book that one person reads in a browser with no account: {from (how the caller signs a new one), links: [{id, book, title, to, from, url, chapters (ids; empty for the whole book), words, download, ended, openedAt, percent (how far its reader is), sentAt (when its text was made), newer (the book was written on since), gone}]}, the newest first, those taken back last. For how far is my reader. Only the caller's own; params {book?}.",
+		Description: "The caller's reading links, each a copy of a book that one person, or anybody who has the link, reads in a browser with no account: {from (how the caller signs a new one), links: [{id, book, title, to, from, url, chapters (ids; empty for the whole book), words, download, ended, openedAt, percent (how far its reader is), sentAt (when its text was made), newer (the book was written on since), gone, many (for anybody: no one reader, so no percent), contents (the book's parts and chapters, each with sent), next (the chapter after the last one sent, or null)}]}, the newest first, those taken back last. For how far is my reader. Only the caller's own; params {book?}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"Only a book's, by its page id; every link when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
 		Model:       live.ModelNever,

@@ -1,2 +1,2 @@
 
-**Reading links** (forge 81n-4, `documentation/Manuscript.md`): a book is given to somebody without an account only as a copy, made by *Copy book for a reader* and shown at `/b/<token>` from its `msLink`; a feature that replaces what a person is reading sets `reader.Visit.Book`, so that they stay at their paragraph.
+**Reading links** (forge 81n-4, `documentation/Manuscript.md`): a book is given to somebody without an account only as a copy, made by *Copy book for a reader* and shown at `/b/<token>` from its `msLink`; a link for anybody (`many`, forge 81n-5) keeps the place in the reader's browser, never on the server; a feature that replaces what a person is reading sets `reader.Visit.Book`, so that they stay at their paragraph.

@@ -141,6 +141,7 @@ var notPage = Refusal{Status: http.StatusNotFound, Message: "This book has no su
 
 // Welcome is the first thing somebody sees who was sent a book.
 type Welcome struct {
+	Many bool   // for anybody: it names no reader, and the browser keeps the place
 	To   string // whom it is for, or empty
 	From string // who sent it, or empty
 }
@@ -205,17 +206,17 @@ func (s *Server) start(c *gin.Context, v Visit, b *opened) {
 
 type pageData struct {
 	frame
-	N, Block    int
-	Chapter     string
-	HTML        template.HTML
-	Prev, Next  string
-	Percent     int
-	Before      int
-	Words       int
-	All         int
-	Found       bool
-	Quote       string // where a passage is quoted; empty where none is
-	Description string
+	N, Block   int
+	Chapter    string
+	HTML       template.HTML
+	Prev, Next string
+	Percent    int
+	Before     int
+	Words      int
+	All        int
+	Found      bool
+	Quote      string // where a passage is quoted; empty where none is
+	Last       string // what stands after the last page
 }
 
 func (s *Server) page(c *gin.Context, v Visit, b *opened) {
@@ -234,6 +235,8 @@ func (s *Server) page(c *gin.Context, v Visit, b *opened) {
 	}
 	if n+1 < len(b.Pages) {
 		d.Next = fmt.Sprintf("%s/p/%d", v.Base, n+1)
+	} else {
+		d.Last = v.Last
 	}
 	if v.Quote != nil {
 		d.Quote = fmt.Sprintf("%s/quote?page=%d", v.Base, n)
