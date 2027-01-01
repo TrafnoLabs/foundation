@@ -297,6 +297,18 @@ func (d Deps) knowledge(ctx context.Context, tenant uint64) bool {
 	return d.Knowledge != nil && d.Knowledge(ctx, tenant)
 }
 
+// tenants are those a person's programs may work in, each saying whether
+// programs may search there. A connection reaches all of them, not only the
+// one it starts in.
+func (d Deps) tenants(ctx context.Context, user uint64) ([]tenantDTO, error) {
+	list, err := d.Programs.Tenants(ctx, user)
+	out := []tenantDTO{}
+	for _, t := range list {
+		out = append(out, tenantDTO{strconv.FormatUint(t.ID, 10), t.Name, d.knowledge(ctx, t.ID)})
+	}
+	return out, err
+}
+
 func (s server) look(c *gin.Context) {
 	var a ask
 	args, ok := rest.Bind(c, &a)
@@ -307,14 +319,10 @@ func (s server) look(c *gin.Context) {
 	if !ok {
 		return
 	}
-	list, err := d.Programs.Tenants(c.Request.Context(), args.Principal.UserID)
+	tenants, err := d.tenants(c.Request.Context(), args.Principal.UserID)
 	if err != nil {
 		s.failed(c, err)
 		return
-	}
-	tenants := []tenantDTO{}
-	for _, t := range list {
-		tenants = append(tenants, tenantDTO{strconv.FormatUint(t.ID, 10), t.Name, d.knowledge(c.Request.Context(), t.ID)})
 	}
 	wide, err := wideRoles(args.Principal.UserID)
 	if err != nil {
@@ -376,9 +384,16 @@ func (s server) approve(c *gin.Context) {
 	}
 	if req.Allow {
 		ctx := c.Request.Context()
+		tenants, err := d.tenants(ctx, args.Principal.UserID)
+		if err != nil {
+			s.failed(c, err)
+			return
+		}
+		// Any tenant of theirs will do: MaySearch asks the one it searches
+		maySearch := req.Knowledge && slices.ContainsFunc(tenants, func(t tenantDTO) bool { return t.Knowledge })
 		code, err := d.Programs.Approve(ctx, identity.ProgramGrant{UserID: args.Principal.UserID, TenantID: req.TenantID, Client: k.Client, Name: k.Name,
 			Resource: d.Resource(c.Request), Changes: req.Changes, WithinTenant: !req.WideRoles,
-			Knowledge: req.Knowledge && d.knowledge(ctx, req.TenantID), Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI,
+			Knowledge: maySearch, Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI,
 			Since: args.Principal.Since})
 		if errors.Is(err, identity.ErrTenantAsksProgram) {
 			refuse(c, http.StatusForbidden, identity.NeedsSecondStep, "That tenant asks for two-factor sign-in. Set it up first, in Account › Security.")
@@ -392,7 +407,7 @@ func (s server) approve(c *gin.Context) {
 			s.failed(c, err)
 			return
 		}
-		log.With("userId", args.Principal.UserID, "tenantId", req.TenantID, "program", k.Name, "changes", req.Changes, "knowledge", req.Knowledge, "wideRoles", req.WideRoles).Info(ctx, "%s was connected", k.Name)
+		log.With("userId", args.Principal.UserID, "tenantId", req.TenantID, "program", k.Name, "changes", req.Changes, "knowledge", maySearch, "wideRoles", req.WideRoles).Info(ctx, "%s was connected", k.Name)
 		q.Set("code", code)
 	} else {
 		q.Set("error", "access_denied")
@@ -408,8 +423,6 @@ type programDTO struct {
 	TenantID  string `json:"tenantId"`
 	Changes   bool   `json:"changes"`
 	Knowledge bool   `json:"knowledge"`
-	// KnowledgeOff says that its tenant lets no program search
-	KnowledgeOff bool `json:"knowledgeOff"`
 	// Search is how it searches; nil is as the person's chat
 	Search       *knowledge.Settings `json:"search"`
 	WithinTenant bool                `json:"withinTenant"`
@@ -424,13 +437,18 @@ func (s server) list(c *gin.Context) {
 		s.failed(c, err)
 		return
 	}
+	tenants, err := d.tenants(c.Request.Context(), args.Principal.UserID)
+	if err != nil {
+		s.failed(c, err)
+		return
+	}
 	out := []programDTO{}
 	for _, p := range rows {
 		out = append(out, programDTO{ID: strconv.FormatUint(p.ID, 10), Name: p.Name, TenantID: strconv.FormatUint(p.TenantID, 10), Changes: p.Changes,
-			Knowledge: p.Knowledge, KnowledgeOff: !d.knowledge(c.Request.Context(), p.TenantID), Search: knowledge.ParseSettings(p.Search), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
+			Knowledge: p.Knowledge, Search: knowledge.ParseSettings(p.Search), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
 	}
 	o := offered.Load()
-	resp := gin.H{"programs": out, "enabled": o != nil && d.Enabled(c.Request.Context())}
+	resp := gin.H{"programs": out, "tenants": tenants, "enabled": o != nil && d.Enabled(c.Request.Context())}
 	if at := d.Resource(c.Request); at != "" {
 		resp["address"] = at
 	}

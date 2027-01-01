@@ -20,6 +20,7 @@ import {
   Typography,
 } from '@mui/material'
 import { Programs, type LookResponse, type ProgramAsk } from '../services/Programs.ts'
+import { searchesIn } from '../editors/account/searchesIn.ts'
 import { Identity } from '../services/Identity.ts'
 import { withSecondStep } from '../session/secondStep/needed.ts'
 import { useSession } from '../session/session.ts'
@@ -70,14 +71,14 @@ function Connect() {
       .catch((err: Error) => setError(err.message))
   }, [ask, here])
 
-  const tenant = program?.tenants.find((t) => t.id === tenantId)
+  const where = searchesIn(program?.tenants ?? [], tenantId)
 
   const answer = async (allow: boolean) => {
     setBusy(true)
     setError(undefined)
     try {
       const { redirect } = await withSecondStep(
-        () => Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes, knowledge: knowledge && !!tenant?.knowledge, wideRoles }),
+        () => Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes, knowledge: knowledge && where.any, wideRoles }),
         'That tenant asks for two-factor sign-in, of the programs you connect too. The program is connected once this is done.',
       )
       window.location.assign(redirect)
@@ -164,14 +165,14 @@ function Connect() {
                     <Box>
                       <Tick
                         id="connect-search"
-                        checked={knowledge && !!tenant?.knowledge}
-                        disabled={!tenant?.knowledge}
+                        checked={knowledge && where.any}
+                        disabled={!where.any}
                         onChange={setKnowledge}
                         label="Search my Libraries and Chronicles"
                         help={
-                          tenant?.knowledge
-                            ? `${program.name} finds what you wrote and saved, and your memory in Axiom, when you ask it something.`
-                            : `${tenant?.name ?? 'This tenant'} does not let programs search. Someone who administers it can allow it in Settings › AI › Connected programs.`
+                          where.any
+                            ? `${program.name} finds what you wrote and saved, and your memory in Axiom, when you ask it something. ${where.text}`
+                            : where.text
                         }
                       />
                       {program.wideRoles.length > 0 && (
