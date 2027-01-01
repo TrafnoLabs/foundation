@@ -192,3 +192,12 @@ An entry can be made and changed by a command, so a change can be previewed, app
 ## Changed in forge 77h-4: an entry deleted by a command
 
 **`chronicle.entry.delete`** `{entry}` deletes one of the person's own entries, and can be taken back (`chronicle.entry.putBack`), which makes it again with its id, parent and links. It is refused where the entry is shared, has full context, has others under it, or is kept by an application: those are deleted in Axiom, where the person sees what goes with them. Test: `go test ./features/chronicle/entries`.
+
+## Changed in forge 099-181: the entries beneath one, and lists that follow
+
+An entry with many others under it showed only its own fields, and the **Context** view a list of cut-off titles that changed only with *Refresh*.
+
+- **The entry editor shows what is beneath** (`frontend/common/src/chronicle/EntriesBeneath.tsx`, the tree in `beneath.ts`): above the fields, every entry under this one, as deep as it goes, each with its short summary. A click reads its full summary in place, as formatted Markdown; the button beside it opens the entry in a tab of its own. A search finds by title and summary and keeps the entries a match is under. *New entry here* starts one with this entry as its parent. An entry with nothing beneath looks as before. The tree scrolls by itself, so the fields stay within reach.
+- **`chronicle.revision`** `{}` → `{revision}` is a live query whose answer changes when what this person may read in Chronicle does (`features/chronicle/entries/revision.go`). It holds a digest and no text, and is closed to models. The browser's store (`chronicleStore.ts`) follows it and loads the entries again, so an entry made in another window, by chat or by a connected program appears by itself. Changes close together are answered once, after 300 ms.
+- **`chronicle.Changes` tells of a person's own memory too**, with an empty `Scope`. Whoever follows it for a project's entries asks `chronicle.IsProject(c.Scope)` first, as story bibles do. `chronicle.MemoryIn` takes the `Changes`, so that what a graph writes is heard as well.
+- Tests: `go test ./features/chronicle/...`; `beneath.test.ts`. Walk: forge `documentation/walks/099-181.cjs`.
