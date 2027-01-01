@@ -60,6 +60,12 @@ export class Renderer {
     }
   }
 
+  // Draws with a share of the full resolution each way
+  setShare(share: number): void {
+    this.three.setPixelRatio(Math.min(window.devicePixelRatio, 2) * share)
+    this.resize()
+  }
+
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     this.three.render(scene, camera)
   }

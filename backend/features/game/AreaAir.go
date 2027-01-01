@@ -27,6 +27,7 @@ const (
   "sight":{"type":"number","minimum":5,"maximum":5000,"description":"How many metres one sees: 25 is thick fog, 80 is mist; left out, there is none"},
   "falls":{"type":"string","enum":["rain","snow"],"description":"What falls"},
   "much":{"type":"number","minimum":0,"maximum":1,"description":"How much of it, 0.5 when left out"},
+  "lies":{"type":"number","minimum":0,"maximum":1,"description":"How much snow lies on the ground, the roofs and the trees, whether or not any falls: 0.3 is a first dusting, 1 is deep; left out, there is none"},
   "wind":{"type":"number","minimum":0,"maximum":50,"description":"Metres a second, which slants what falls: 3 is a breeze, 20 a gale"},
   "windFrom":{"type":"string","enum":["north","northeast","east","southeast","south","southwest","west","northwest"],"description":"Where the wind comes from; west when left out"}}}`
 	noWeatherInside = "neither rain, snow, wind nor fog comes into a room: only light, bright and sky go with one"
@@ -39,7 +40,7 @@ func airWrong(air []story.Air, set *PieceSet) string {
 	}
 	if set.Interior {
 		for _, a := range air {
-			if a.Falls != "" || a.Wind != 0 || a.Sight != 0 {
+			if a.Falls != "" || a.Wind != 0 || a.Sight != 0 || a.Lies != nil {
 				return noWeatherInside
 			}
 		}
@@ -50,7 +51,7 @@ func airWrong(air []story.Air, set *PieceSet) string {
 func contributeAreaAir(register func(live.Command, areaDecide), alive func(live.Decision, GameArea, bool) (*PieceSet, []live.Problem)) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.setAir"}, Title: "Set the light and weather of an area",
-		Description: "Sets an area's light and weather whole: a list, of which the first entry that holds is what is seen there, between two hours, while a condition of the story holds, or always. So put what the story brings, such as a storm, before what comes every morning. An entry changes the light, the sky, how far one sees through fog, and rain or snow with the wind; what it leaves out stays as usual. Without any, an area is lit by the hour alone. Give the entries there are too (game.describeArea), or they go.",
+		Description: "Sets an area's light and weather whole: a list, of which the first entry that holds is what is seen there, between two hours, while a condition of the story holds, or always. So put what the story brings, such as a storm, before what comes every morning. An entry changes the light, the sky, how far one sees through fog, rain or snow with the wind, and the snow that lies; what it leaves out stays as usual. Without any, an area is lit by the hour alone. Give the entries there are too (game.describeArea), or they go.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"air":{` + airSchema + `,"description":"Every entry, the one that comes first of those that hold is seen; [] for none"}},"required":["air"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"air":[{"title":"The storm","when":"done.storm","sky":"#4a525c","bright":0.5,"falls":"rain","much":0.9,"wind":14,"windFrom":"southwest"},{"title":"Morning fog","from":5,"to":10,"sky":"#c9d2d6","light":"#ffe9cf","bright":0.8,"sight":35}]}`),
 			json.RawMessage(`{"air":[]}`)},
