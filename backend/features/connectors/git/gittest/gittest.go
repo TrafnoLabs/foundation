@@ -20,7 +20,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -344,8 +343,10 @@ func newRepo() *repo {
 		protected: map[string]bool{}, faults: map[string]*fault{}, checks: map[string][]git.Check{}, wake: make(chan struct{})}
 }
 
-func (s *Server) repo(tenant uint64, conn string) *repo {
-	k := strconv.FormatUint(tenant, 10) + "." + conn
+// repo is a connection's own repository. A connection is the same one in
+// every tenant it is in: one carried to another tenant finds its
+// repositories there, as it does at a real host.
+func (s *Server) repo(k string) *repo {
 	r := s.repos[k]
 	if r == nil {
 		r = newRepo()
@@ -432,7 +433,7 @@ func (s *Server) Impl() adapter.Impl {
 		}
 		_ = json.Unmarshal(conn.Settings, &st)
 		s.mu.Lock()
-		r := s.repo(ctx.Tenant(), conn.ID)
+		r := s.repo(conn.ID)
 		if st.DefaultBranch != "" && len(r.refs) == 0 {
 			if b, err := git.BranchName(st.DefaultBranch); err == nil {
 				r.def = b
@@ -469,7 +470,7 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 	repoDef, _ := git.RepoContract().Event(git.EventPush)
 	for {
 		x.s.mu.Lock()
-		r := x.s.repo(x.tenant, x.conn)
+		r := x.s.repo(x.conn)
 		x.s.seed(r)
 		pending := append([]event(nil), r.events[min(from, len(r.events)):]...)
 		wake := r.wake

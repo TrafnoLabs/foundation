@@ -44,6 +44,17 @@
       }
     },
     {
+      "id": "pictures",
+      "name": "Pictures",
+      "type": "list",
+      "description": "Pictures shown under it",
+      "items": {
+        "id": "picture",
+        "name": "Picture",
+        "type": "file"
+      }
+    },
+    {
       "id": "createdAt",
       "name": "Created",
       "type": "createdAt",

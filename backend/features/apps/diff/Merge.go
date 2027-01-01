@@ -95,6 +95,9 @@ func keysFor(typ string) keyOf {
 	case "prefab":
 		return prefabKeys
 	}
+	if k, ok := declaredKind(typ); ok {
+		return declaredKeys(k)
+	}
 	return genericKeys
 }
 
@@ -386,7 +389,7 @@ func Definition(typ string, raw json.RawMessage) map[string]any { return definit
 // WithDefinition is a draft state with its definition replaced by def.
 func WithDefinition(typ string, state json.RawMessage, def map[string]any) (json.RawMessage, error) {
 	var v map[string]any
-	if bare[typ] && json.Unmarshal(state, &v) == nil {
+	if kept, ok := isBare(typ); ok && json.Unmarshal(state, &v) == nil {
 		out := maps.Clone(def)
 		for _, k := range kept {
 			if was, ok := v[k]; ok {

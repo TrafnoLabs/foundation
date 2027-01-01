@@ -29,6 +29,9 @@ var plain = map[string]string{
 // PartName is what a part is called: its own name, else its id.
 func PartName(typ, id string, states ...json.RawMessage) string {
 	kind := map[string]string{"prefab": "Page part", "graph": "Blueprint", "entity": "Record type", "app": "Application"}[typ]
+	if k, ok := declaredKind(typ); ok {
+		kind = k.Name
+	}
 	for _, raw := range states {
 		def := definition(typ, raw)
 		for _, k := range []string{"title", "name"} {
@@ -257,6 +260,11 @@ func cut(s string) string {
 
 // Say is one change of a part in words.
 func Say(typ, id string, c Change) string {
+	if k, ok := declaredKind(typ); ok && k.Say != nil {
+		if s := k.Say(id, c); s != "" {
+			return s
+		}
+	}
 	where := Where(typ, id, c.Path)
 	if where == "" {
 		switch c.Kind {

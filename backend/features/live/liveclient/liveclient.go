@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -152,6 +153,33 @@ func (c *Client) Post(ctx context.Context, path string, body any) ([]byte, error
 // PostFile sends a file's bytes as the body to /api/v1<path>.
 func (c *Client) PostFile(ctx context.Context, path string, file []byte) ([]byte, error) {
 	return c.signed(ctx, func() ([]byte, error) { return c.postBytes(ctx, path, "application/octet-stream", file) })
+}
+
+// Upload keeps a file for an entity type's file fields and gives the
+// reference a record command then sets.
+func (c *Client) Upload(ctx context.Context, entity, name string, file []byte) (json.RawMessage, error) {
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	_ = form.WriteField("entity", entity)
+	part, err := form.CreateFormFile("file", name)
+	if err == nil {
+		_, err = part.Write(file)
+	}
+	if err == nil {
+		err = form.Close()
+	}
+	if err != nil {
+		return nil, err
+	}
+	out, err := c.signed(ctx, func() ([]byte, error) {
+		return c.postBytes(ctx, "/records/files/upload", form.FormDataContentType(), body.Bytes())
+	})
+	if err != nil {
+		return nil, err
+	}
+	var got struct{ File json.RawMessage }
+	err = json.Unmarshal(out, &got)
+	return got.File, err
 }
 
 // Get reads /api/v1<path>.

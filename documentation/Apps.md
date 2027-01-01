@@ -1144,3 +1144,25 @@ Not done here: the draft's part list (`app.describe`) names only the three built
 A server that does not know `Version.Parts` or a document's `other` ignores them, and a version or document without them is as before.
 
 Tests: `go test ./features/apps/installs -run TestPartsOfARegisteredKind`, with a stand-in kind registered by the test.
+
+### On a branch, and in an update (forge 98m-5, 98m-6)
+
+A part of a feature's own kind is changed on a branch of its app, merged, taken back and updated as the app's other parts are, once its feature does two things:
+
+- **Its projector is `Branchable`**, with `NoBranch` on the commands that are main's alone.
+- **It calls `diff.Declare(type, diff.Kind{…})`** from its wiring (`features/apps/diff/Declare.go`). The type's state is then its definition, as a game's is, with its owner at the top (`owner: "app:<id>"`), and the kind says:
+  - `Kept`: the fields that are only kept about a part. A diff leaves them out, and a merge, a discard and taking a commit back leave them as they are where the state lands (`branches.Rekept`).
+  - `Keys`: the field each of its lists of objects is keyed by, so a merge joins two lists item by item.
+  - `Strip` and `Landed`: what is kept inside the definition (a counter on each item of a list) is taken out of a diff, and put right in a state about to be written.
+  - `Name` and `Say`: what a part is called, and one change of it in words, for a review of an update or a change.
+
+What follows from a declaration, with no more code:
+
+- A branch of the app may change the part, and no other app's (`branches.ownerOf` reads a top-level owner).
+- Main has no uncommitted change when only what is kept about a part moved.
+- An approval of a merge counts the part as logic, as a graph is.
+- `app.merge.resolve`, `app.discard` and the commit queries take any part type.
+- `updates.Take` merges a package's part with what the tenant changed. What the tenant took of it is what the server itself last did to it, since such a part is not published.
+- `replay.DeclareSections(command, {argument: path})` lets a command's argument that replaces a value whole be merged with what is there when a change is done again.
+
+Tests: `go test ./features/apps/diff -run TestDeclaredKind`, and `go test ./features/apps/installs -run 'TestPartOfARegisteredKindOnABranch|TestUpdateBringsAPartOfARegisteredKind'`.

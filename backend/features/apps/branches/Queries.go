@@ -251,7 +251,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.partAt", Source: "apps"}, Title: "A part at a commit",
 		Description: "One part of an app as a commit froze it, read-only: {commit, type, id, seq, value}, value its draft's state then (a prefab's, graph's, entity type's or the manifest's view, as prefab.describe, cognition.graph, entity.describe or app.describe give a draft), or null when the commit does not hold it. A commit never changes, so the snapshot is all.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id (app.history)"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"}},"required":["commit","type","id"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id (app.history)"},"type":{"type":"string","description":"The part's type: app, prefab, graph, entity, or another kind of part the app owns"},"id":{"type":"string","description":"The part's id"}},"required":["commit","type","id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"commit":"tasks-c01M8D1GHEX9QY","type":"prefab","id":"myTasks"}`)},
 		Action:      "app.read",
 		Resource: func(p features.Principal, raw json.RawMessage) string {

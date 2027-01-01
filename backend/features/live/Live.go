@@ -114,7 +114,9 @@ const ActorMove = "move"
 
 // Moved tells whether the event only brought or took away what is moved
 // between tenants.
-func (e Event) Moved() bool { return e.Actor == ActorMove && e.UserID == 0 && e.AgentID == 0 }
+func (e Event) Moved() bool {
+	return e.Carried || e.Actor == ActorMove && e.UserID == 0 && e.AgentID == 0
+}
 
 // Event is a committed fact, as stored in the stream.
 type Event struct {
@@ -137,6 +139,10 @@ type Event struct {
 	OnBehalfOf uint64    `json:"onBehalfOf,string,omitempty"`
 	TenantID   uint64    `json:"tenantId,string"`
 	Time       time.Time `json:"time"`
+	// Carried is set on an event that was copied as it was from another
+	// tenant, with its user and its time, when what it is about moved here
+	// (forge 393m). No command sets it.
+	Carried bool `json:"carried,omitempty"`
 	// Batch is set on each event of a commit of several: they were
 	// committed together, as one atomic batch.
 	Batch *Batch `json:"batch,omitempty"`

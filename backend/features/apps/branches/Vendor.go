@@ -454,9 +454,11 @@ func (r *reader) takenOf(ctx context.Context, tenant uint64, app string, now []D
 	return out, nil
 }
 
-// served tells whether the server published a part with the event.
-func served(e live.Event) bool {
-	return e.Type == EventServed && e.UserID == 0 && e.AgentID == 0
+// served tells whether the server published a part of type typ with the
+// event. A part of a feature's own kind (diff.Declare) is not published:
+// what the server itself last did to it is what it put there.
+func served(typ string, e live.Event) bool {
+	return (e.Type == EventServed || diff.Declared(typ)) && e.UserID == 0 && e.AgentID == 0
 }
 
 // EventServed is the event a part's publishing leaves on its target.
@@ -478,12 +480,12 @@ func (r *reader) lastServed(ctx context.Context, tenant uint64, t live.Target) (
 		return 0, err
 	}
 	var last live.Event
-	if err := json.Unmarshal(msg.Data, &last); err == nil && served(last) {
+	if err := json.Unmarshal(msg.Data, &last); err == nil && served(t.Type, last) {
 		return msg.Sequence, nil
 	}
 	var seq uint64
 	err = p.History(ctx, tenant, t, func(e live.Event) bool {
-		if served(e) {
+		if served(t.Type, e) {
 			seq = e.Seq
 		}
 		return true
