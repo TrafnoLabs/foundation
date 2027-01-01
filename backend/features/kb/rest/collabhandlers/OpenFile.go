@@ -41,6 +41,17 @@ func (ch *CollabHandler) DeleteFile(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
 
+// SaveText handles POST /api/v1/kb/collab/files/text.
+func (ch *CollabHandler) SaveText(c *gin.Context) {
+	var req collabdto.SaveTextRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := ch.service.SaveText(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), collabdto.SaveTextResponseFrom(resp))
+}
+
 // OpenDoc handles POST /api/v1/collab/docs/open.
 func (ch *CollabHandler) OpenDoc(c *gin.Context) {
 	var req collabdto.OpenDocRequest

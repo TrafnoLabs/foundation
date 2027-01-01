@@ -17,6 +17,7 @@ func (ch *CollabHandler) Register(router gin.IRouter, service collabservice.Serv
 	group.POST("/files/open", ch.OpenFile)
 	group.POST("/files/rename", ch.RenameFile)
 	group.POST("/files/delete", ch.DeleteFile)
+	group.POST("/files/text", ch.SaveText)
 }
 
 // RegisterDocs registers POST /collab/docs/open, which every tenant may
