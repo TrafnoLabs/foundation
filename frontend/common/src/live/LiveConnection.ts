@@ -87,6 +87,8 @@ export interface Delta {
 export interface SubscriptionHandlers {
   onSnapshot(data: unknown, pos: Position): void
   onChange(delta: Delta, pos: Position): void
+  // A query that is not there yet, or not for this person yet, may still
+  // give its snapshot after this: see askAgain
   onError?(error: ServiceError): void
 }
 
@@ -122,6 +124,7 @@ interface Subscription {
   tenant?: string
   pos: Position
   handlers: SubscriptionHandlers
+  refused?: boolean // the server had no such query, or not for this person
 }
 
 interface Call {
@@ -287,6 +290,16 @@ export class LiveConnection {
     this.send({ type: 'subscribe', sub, query, params, tenant: tenant || undefined, trace: newTraceId() })
     return () => {
       if (this.subs.delete(sub)) this.send({ type: 'unsubscribe', sub })
+    }
+  }
+
+  // Opens the queries again that the server refused: an app that was just
+  // installed or updated may have them now, or the person may now read
+  // them. A window open since before would else miss them until it is loaded
+  // again (forge 099-172).
+  askAgain() {
+    for (const [sub, s] of this.subs) {
+      if (s.refused) this.send({ type: 'subscribe', sub, query: s.query, params: s.params, tenant: s.tenant, trace: newTraceId() })
     }
   }
 
@@ -548,6 +561,7 @@ export class LiveConnection {
       case 'change': {
         const s = this.subs.get(String(frame.sub))
         if (!s) return
+        s.refused = false
         const pos = (frame.pos as Position) ?? {}
         for (const [k, v] of Object.entries(pos)) if (v > (s.pos[k] ?? 0)) s.pos[k] = v
         if (frame.type === 'snapshot') s.handlers.onSnapshot(frame.data, pos)
@@ -557,8 +571,11 @@ export class LiveConnection {
       case 'subError': {
         const s = this.subs.get(String(frame.sub))
         if (!s) return
-        this.subs.delete(String(frame.sub))
         const err = new ServiceError(Number(frame.code), String(frame.message), frame.errorCode as string | undefined)
+        if (mayComeLater(err)) {
+          if (s.refused) return // asked again, and still not there
+          s.refused = true
+        } else this.subs.delete(String(frame.sub))
         logger.fromError(err).With('query', s.query).warn('subscription to %s failed', s.query)
         s.handlers.onError?.(err)
         return
@@ -588,6 +605,12 @@ export class LiveConnection {
     const channel = new DataView(msg.buffer, msg.byteOffset).getUint32(0)
     this.channels.get(channel)?.(msg.subarray(4))
   }
+}
+
+// Whether a query refused now may open once an app or the person's access
+// changes
+function mayComeLater(err: ServiceError): boolean {
+  return err.errorCode === 'unknown_query' || err.status === 403
 }
 
 // The window's live connection
