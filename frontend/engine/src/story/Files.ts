@@ -31,6 +31,7 @@ export class GameFiles implements PartFiles {
 
   model(id: string): THREE.Object3D {
     const g = new THREE.Group()
+    g.userData.file = true // filled in when the file is here: whoever joins shapes keeps it
     this.wait(this.read(this.models, id, (bytes) => modelOf(bytes))).then(
       (m) => {
         if (!this.gone) g.add(share(clone(m)))

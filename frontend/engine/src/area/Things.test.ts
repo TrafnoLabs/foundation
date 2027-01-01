@@ -115,3 +115,14 @@ test('the mark round one is turned as it is', () => {
   assert.ok(Math.abs(Math.hypot(c[1].x - c[0].x, c[1].z - c[0].z) - 4) < 1e-6)
   assert.ok(Math.abs(Math.hypot(c[2].x - c[1].x, c[2].z - c[1].z) - 3) < 1e-6)
 })
+
+test('a model that is only a file keeps its place until the file is here', () => {
+  const files = new GameFiles(() => new Promise(() => {})) // still on its way
+  files.setAssets({ tower: { id: 'tower', type: 'glb', sha256: 'aa' } })
+  const t = new Things(files, () => {})
+  t.setModels({ tower: { id: 'tower', parts: [{ asset: 'tower' }] } })
+  t.sync(things({ model: 'tower', x: 5, z: 5 }), () => 0)
+  let kept = 0
+  t.group.traverse((o) => (kept += o.userData.file ? 1 : 0))
+  assert.equal(kept, 1, 'what the file fills in stands in the area')
+})
