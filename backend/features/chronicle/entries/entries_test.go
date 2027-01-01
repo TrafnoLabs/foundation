@@ -28,6 +28,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/nats-io/nats.go/jetstream"
+	"gorm.io/gorm"
 )
 
 // index is the entries table in memory.
@@ -80,11 +81,13 @@ func (embedder) Describe(embedservice.DescribeArgs) embedservice.DescribeRespons
 }
 
 type stack struct {
-	t     *testing.T
-	s     chronicleservice.Service
-	index *index
-	deps  changes.Deps
-	bus   *bus.Bus
+	t       *testing.T
+	s       chronicleservice.Service
+	index   *index
+	deps    changes.Deps
+	bus     *bus.Bus
+	gdb     *gorm.DB
+	changes *chronicle.Changes
 }
 
 func user(id uint64) features.ServiceArgs {
@@ -99,15 +102,15 @@ func start(t *testing.T) *stack {
 	if err := db.Migrate(gdb, append(chronicle.Models(), conversation.Models()...)...); err != nil {
 		t.Fatal(err)
 	}
-	f := &stack{t: t, index: &index{rows: map[uint64]chronicle.Row{}}}
-	f.s = chronicleimpl.CreateService(chronicleimpl.WithDB(gdb), chronicleimpl.WithStore(f.index), chronicleimpl.WithEmbedder(embedder{}))
+	f := &stack{t: t, index: &index{rows: map[uint64]chronicle.Row{}}, gdb: gdb, changes: chronicle.NewChanges()}
+	f.s = chronicleimpl.CreateService(chronicleimpl.WithDB(gdb), chronicleimpl.WithStore(f.index), chronicleimpl.WithEmbedder(embedder{}), chronicleimpl.WithChanges(f.changes))
 	reg := extensions.NewRegistry()
 	var d entries.Deps
 	entries.Contribute(reg, func() entries.Deps { return d })
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
 	t.Cleanup(p.Close)
-	d = entries.Deps{Entries: f.s, Projections: p}
+	d = entries.Deps{Entries: f.s, Projections: p, Changes: f.changes}
 	f.bus = bus.New(p)
 	f.deps = changes.Deps{Bus: f.bus, Reg: reg, Records: data.Deps{Projections: p, Bus: f.bus}, Areas: map[live.Area]changes.Area{live.AreaMemory: entries.Area(func() entries.Deps { return d })},
 		JetStream: func(ctx context.Context, tenant uint64) (jetstream.JetStream, error) {
@@ -184,6 +187,7 @@ type m = map[string]any
 // The service is one for the process, so both share it.
 func TestEntries(t *testing.T) {
 	f := start(t)
+	defer testRevision(t, f) // the service is one for the whole run
 	t.Run("remember", func(t *testing.T) { remember(t, f) })
 	t.Run("refused", func(t *testing.T) { refuses(t, f) })
 	t.Run("deleted", func(t *testing.T) { deletes(t, f) })

@@ -20,6 +20,7 @@ import {
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { ancestorsOf, inputOf, refreshChronicles, typeOf, useChronicles } from '../../chronicle/chronicleStore.ts'
+import EntriesBeneath from '../../chronicle/EntriesBeneath.tsx'
 import ShareChronicleDialog from '../../chronicle/ShareChronicleDialog.tsx'
 import { userIdOf } from '../../session/permissions.ts'
 import { useSession } from '../../session/session.ts'
@@ -206,7 +207,7 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
   )
 
   const type = typeOf(types, form.type)
-  const active = entries.filter((e) => e.status === 'active')
+  const active = useMemo(() => entries.filter((e) => e.status === 'active'), [entries])
   // An entry cannot move under itself or its own descendants
   const parents = useMemo(
     () => active.filter((e) => e.id !== entry?.id && !(entry && ancestorsOf(active, e.id).includes(entry.id))),
@@ -323,6 +324,16 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
             entry={entry}
             onClose={() => setSharing(false)}
             onChanged={(e) => setEntry((old) => (old ? { ...old, shared: e.shared } : old))}
+          />
+        )}
+
+        {entry && (
+          <EntriesBeneath
+            root={entry.id}
+            entries={active}
+            types={types}
+            onOpen={(e) => registry.edit(new ChronicleObject(e))}
+            onNew={mine && !entry.scope && entry.status === 'active' ? () => registry.edit(new ChronicleObject({ type: entry.type, parentId: entry.id })) : undefined}
           />
         )}
 

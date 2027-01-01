@@ -1,8 +1,10 @@
 // The browser's copy of the principal's Chronicle entries, links and entry
 // types, shared by the Chronicles view, the entry editor and the chat.
-// Loaded on first use; refresh() after anything changes them.
+// Loaded on first use, and again whenever they changed (chronicle.revision),
+// whoever changed them; refreshChronicles() after a change of one's own.
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { useQuery } from '../live/index.ts'
 import { log } from '../logging/index.ts'
 import { Chronicle, type Entry, type EntryInput, type EntryType, type Link } from '../services/Chronicle.ts'
 
@@ -19,6 +21,8 @@ export interface ChronicleState {
 let state: ChronicleState = { loaded: false, entries: [], links: [], types: [] }
 const listeners = new Set<() => void>()
 let loading: Promise<void> | undefined
+// The revision the entries were last read for
+let revision: string | undefined
 
 function set(next: Partial<ChronicleState>) {
   state = { ...state, ...next }
@@ -46,12 +50,27 @@ export function refreshChronicles(): Promise<void> {
   return loading
 }
 
+// Reads them again for a new revision, after a read that is under way, which
+// may have begun before the change
+function follow(next: string) {
+  if (next === revision) return
+  revision = next
+  void (async () => {
+    await loading
+    await refreshChronicles()
+  })()
+}
+
 // The entries, links and types, loaded on first use
 export function useChronicles(): ChronicleState {
   const current = useSyncExternalStore(subscribe, () => state)
   useEffect(() => {
     if (!state.loaded) void refreshChronicles()
   }, [])
+  const told = useQuery<{ revision: string }>('chronicle.revision').data?.revision
+  useEffect(() => {
+    if (told) follow(told)
+  }, [told])
   return current
 }
 

@@ -78,6 +78,7 @@ func (s *service) Share(args chronicleservice.ShareArgs) chronicleservice.ShareR
 	for _, id := range copies {
 		s.index(args.ServiceArgs, id)
 	}
+	s.changed(entry.TenantID, entry.ID, entry.Scope)
 	resp.Entry = entry
 	return resp
 }

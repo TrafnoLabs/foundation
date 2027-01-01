@@ -73,12 +73,12 @@ func (s *service) links(args features.ServiceArgs) *gorm.DB {
 	return chronicle.LinksOf(s.db.WithContext(args.Context()), args.Principal, chronicle.ReadableProjects(args.Context(), args.Principal))
 }
 
-// changed tells those who have the bibles of scopes open that an entry, or
-// with 0 a type, changed.
+// changed tells those who have the bibles of scopes, or with "" their own
+// Chronicles, open that an entry, or with 0 a type, changed.
 func (s *service) changed(tenant, entry uint64, scopes ...string) {
 	seen := map[string]bool{}
 	for _, scope := range scopes {
-		if chronicle.IsProject(scope) && !seen[scope] {
+		if (scope == "" || chronicle.IsProject(scope)) && !seen[scope] {
 			seen[scope] = true
 			s.changes.Publish(chronicle.Changed{TenantID: tenant, Scope: scope, EntryID: entry})
 		}

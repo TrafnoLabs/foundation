@@ -1196,7 +1196,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		chronicleToolDeps = chronicletools.Deps{Retrieval: retrievalService, Entries: chronicleService}
 		agentDeps = toolsnodes.Deps{Calls: conversation.CallsIn(gdb), Chat: chatService, Config: configService, Registry: registry}
 		chronicleDeps = chroniclecontext.Deps{
-			Steps: chroniclesteps.Steps{Memory: chronicle.MemoryIn(gdb), Chat: chatService, Config: configService, Retriever: func() retrievalservice.Service { return retrievalService }},
+			Steps: chroniclesteps.Steps{Memory: chronicle.MemoryIn(gdb, chronicleChanges), Chat: chatService, Config: configService, Retriever: func() retrievalservice.Service { return retrievalService }},
 		}
 		chronicleNodeDeps = chroniclenodes.Deps{Steps: chronicleDeps.Steps, Entries: chronicleService}
 		configLive, chatLive, conversationLive, collabLive = configService, chatService, conversationService, collabService
