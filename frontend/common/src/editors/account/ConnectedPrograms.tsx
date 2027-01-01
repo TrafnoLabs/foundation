@@ -6,6 +6,7 @@ import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx
 import { searchesIn } from './searchesIn.ts'
 import { ProgramSearchSettings } from './ProgramSearchSettings.tsx'
 import { ProgramWorkBoard } from './ProgramWorkBoard.tsx'
+import { ProgramNotesPlace } from './ProgramNotesPlace.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
 // The programs, such as Claude, the user let work in Axiom as them (forge
@@ -100,6 +101,7 @@ function ConnectedPrograms() {
                 <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />
               )}
               <ProgramWorkBoard program={p} keep={(work) => void change(() => Programs.work({ id: p.id, work }))} />
+              <ProgramNotesPlace program={p} keep={(place) => void change(async () => Programs.notes({ id: p.id, notes: place && (await place()) }))} />
             </ListItem>
           )
         })}

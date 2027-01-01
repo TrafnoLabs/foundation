@@ -54,6 +54,14 @@ export interface ProgramWork {
   project: string
 }
 
+// Where a program keeps what it learned and wrote without asking each time:
+// under a Chronicle, and in a Library
+export interface ProgramNotes {
+  tenantId: string
+  chronicle: string
+  library: string
+}
+
 export interface ConnectedProgram {
   id: string
   name: string
@@ -62,6 +70,7 @@ export interface ConnectedProgram {
   knowledge: boolean
   search: ProgramSearch | null // null is as the person's chat
   work: ProgramWork | null // null is nowhere: it asks for every change
+  notes: ProgramNotes | null // null is nowhere
   withinTenant: boolean // without the person's roles over the whole deployment
   connectedAt: string // RFC 3339
   lastUsedAt?: string
@@ -103,6 +112,11 @@ export const Programs = {
   // with confirm_needed (useConfirmIdentity)
   async work(request: { id: string; work: ProgramWork | null }): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/programs/work', request)).data
+  },
+
+  // Where it keeps its notes, as work
+  async notes(request: { id: string; notes: ProgramNotes | null }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/programs/notes', request)).data
   },
 
   async disconnect(id: string): Promise<ResponseStatus> {

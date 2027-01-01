@@ -298,3 +298,7 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 - **It is a rule of these commands**, not of the record: `record.update` by someone who may change the task still sets its status. A new command that changes a task's status must ask the same (the node `held` in each).
 - **`tasks.project.addPlanning`** (the target a project) adds the statuses *Planning* and *Planned*, both To do, before the first status that is not to do, and leaves out one that is there. `tasks.status.remove` takes one away.
 - Test: `start_test.go`.
+
+## Changed in forge 77h-5: work that goes quiet
+
+**`tasksProject.quietAfter`** (*Say when work goes quiet, after minutes*, empty by default) is after how many minutes without a change a task in a status of the category Doing counts as quiet. It is a wish a view keeps to: the library sends nothing and changes nothing. A change is one of the task, its steps or its comments. `tasks.project.copy` keeps it. Tasks' board shows it (Forge `TaskboardApp.md`).

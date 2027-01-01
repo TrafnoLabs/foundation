@@ -2,6 +2,8 @@ package collabservice
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"time"
 
@@ -22,6 +24,10 @@ type Service interface {
 	// rooms save the file. An added file's are volumeservice's.
 	RenameFile(args RenameFileArgs) RenameFileResponse
 	DeleteFile(args DeleteFileArgs) DeleteFileResponse
+	// SaveText gives a markdown file another text whole, when it is still as
+	// it was last seen (forge 77h-4: a document a program keeps). Open, its
+	// writer does it, so that everyone there sees it.
+	SaveText(args SaveTextArgs) SaveTextResponse
 	// OpenDoc returns the room of a document of a kind (Documents.go): a
 	// record's markdown field. Its FileID is joined as a file's is.
 	OpenDoc(args OpenDocArgs) OpenFileResponse
@@ -91,6 +97,30 @@ type RenameFileArgs struct {
 type RenameFileResponse struct {
 	Common features.ServiceResponse
 	Name   string // the name it was given, without its extension
+}
+
+// SaveTextArgs is a file's new text, and the version (TextVersion) of the one
+// it replaces.
+type SaveTextArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath
+	Text string
+	Was  string
+}
+
+// SaveTextResponse says with Saved whether the file holds the text. When it
+// was not as last seen, it is left alone and Version is what it holds.
+type SaveTextResponse struct {
+	Common  features.ServiceResponse
+	Saved   bool
+	Version string
+	Live    bool // through the editor that has it open
+}
+
+// TextVersion names a file's text.
+func TextVersion(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:16])
 }
 
 type DeleteFileArgs struct {
