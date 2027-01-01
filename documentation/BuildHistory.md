@@ -3549,9 +3549,30 @@ Invites through a tenant's own connection (`inviteConnection`) were always refus
 ### Forge 099-165 and 099-166: where a program searches, and a router that is the server
 Built 2026-12-31 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 099-165*). A connected program may be let search when any of its person's tenants allows it. `wiring.RoutesAll` gives features a router that is still an `http.Handler`, the whole server, which a feature that works within the process needs; keep it so when adding a check for every public route. Tests: `go test ./features/identity/programs ./features/wiring`.
 
+### Forge 77h-1: a project a program may write in
+Built 2027-01-01 ([MultiTenant.md](MultiTenant.md) › *Changed in forge 77h-1*). `ConnectedProgram.Work` is the one project of Tasks where a connected program may show its own work without asking each time, chosen by the person in Account › Security. Tests: `go test ./features/identity ./features/identity/programs`.
+
 ### Two deployments on one Vault (forge 23p)
 `scripts/secrets/init.sh` writes a policy of its own for each role (`<role>-server`), where a second role used to get the first one's rewritten for its mount. `$FOUNDATION_GUEST_HOST` sets the default guest host of a deployment ([MultiTenant.md](MultiTenant.md)). A deployment that sets neither works as before.
 
 ### Forge 98m-1: parts of other kinds
 
 Built 2027-01-01 ([Apps.md](Apps.md) › *Parts of other kinds*). A feature registers a kind of part with `apps.PartKinds`, and `app.publish` pins its parts (`apps.Version.Parts`), a document carries them (`other` in each group of parts), the check reads them and an import plans and writes them. The built-in kinds are unchanged. Keep an event type free of dots: a kind's events are subjects too. Tests: `go test ./features/apps/installs -run TestPartsOfARegisteredKind`.
+
+### Forge 77h-3: pictures in a comment
+Built 2027-01-01 ([Tasks.md](Tasks.md) › *Changed in forge 77h-3*). `taskComment.pictures`, and `liveclient.Client.Upload`. Tests: `go test ./features/tasks ./features/live/liveclient`.
+
+### Forge 98m-5 and 98m-6: a part of a feature's own kind on a branch and in an update
+
+Built 2027-01-01 ([Apps.md](Apps.md) › *On a branch, and in an update*). A feature declares its part type with `diff.Declare`, and the app's branches, merges, approvals, taking back and updates treat it as they treat a prefab, a graph and an entity type.
+
+What later parts must do because of it:
+
+- **A type that is declared has its state as its definition**: its owner is the top-level `owner`, and every field that is not the definition is in `Kept` (or handled by `Strip` and `Landed`).
+- **`branches.Rekept` is where a state lands**: a new way to write a part's state on a branch goes through it, so what is kept stays.
+- **A command's schema does not list part types**: `app.merge.resolve`, `app.discard` and the queries take any type an app owns.
+- **What a tenant took of a declared part** is read from the server's own last event on it (`branches.served`); a feature whose server changes such a part for another reason than putting the package in must say so there.
+- Keep `TestDeclaredKind`, `TestPartOfARegisteredKindOnABranch` and `TestUpdateBringsAPartOfARegisteredKind` passing.
+
+### Forge 393m: moving games to another tenant
+Built 2027-01-01 ([GameMove.md](GameMove.md)): `features/game/move` copies the events of games, as they were, to another tenant of the person who asks, with their files and connections, and erases them where they were, as a phased entry in JetStream that any process goes on with. It added `live.Event.Carried`, and `CopyTo` and `Delete` of `features/game/files`. The Git test server keeps its repositories by the connection's id alone, so that a connection carried to another tenant finds them.
