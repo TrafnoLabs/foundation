@@ -62,7 +62,7 @@ func NotReady(boot *Bootstrap) http.HandlerFunc {
 
 const sealedPage = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="5"><title>Server sealed</title>
+<meta http-equiv="refresh" content="5"><title>Axiom is locked</title>
 <style>
 :root { color-scheme: light dark; --bg: #fafafa; --fg: #222; --muted: #666 }
 @media (prefers-color-scheme: dark) { :root { --bg: #161616; --fg: #eee; --muted: #aaa } }
@@ -71,6 +71,6 @@ main { max-width: 32rem; padding: 1rem }
 p { color: var(--muted) }
 code { font-size: 0.9em }
 </style></head>
-<body><main><h1>The server is sealed</h1>
-<p>It keeps its secrets in Vault and is waiting for an operator to unseal it with <code>backend/scripts/secrets/unseal.sh</code>. This page reloads by itself.</p>
+<body><main><h1>Axiom is locked</h1>
+<p>It starts locked and opens once it is handed its keys. A hosted Axiom gets them by itself, usually within a few minutes of a restart, and this page reloads by itself. If nothing has changed after ten minutes, an administrator can unlock it with <code>backend/scripts/secrets/unseal.sh</code>.</p>
 </main></body></html>`
