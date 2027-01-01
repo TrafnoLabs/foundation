@@ -141,6 +141,38 @@ func TestAppProjector(t *testing.T) {
 	if got := f.count(p3, "ann"); got != 20 {
 		t.Errorf("after the drop ann's tasks count %d", got)
 	}
+
+	// After a restart its generation goes on though nobody reads it (forge 099-178)
+	f.p.Close()
+	p3.Close()
+	time.Sleep(100 * time.Millisecond) // their consumers have stopped
+	p4 := project.New(f.p.JetStream(), f.reg)
+	t.Cleanup(p4.Close)
+	p4.SetResolver(installs.ProjectorResolver(func() installs.Deps { d := *f.install; d.Projections = p4; return d }))
+	name := "prj_" + strings.TrimPrefix(buckets()[0], "PRJ_1_")
+	target := live.Target{Area: live.AreaRecords, Type: "task", ID: "late"}
+	raw, _ := json.Marshal(live.Event{Type: "created", TenantID: features.LocalTenantID, Target: target})
+	if _, err := f.p.JetStream().Publish(context.Background(), target.Subject(features.LocalTenantID, "created"), raw); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func() int {
+		c, err := f.p.JetStream().Consumer(context.Background(), live.StreamName(features.LocalTenantID, live.AreaRecords), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return int(c.CachedInfo().NumPending) + c.CachedInfo().NumAckPending
+	}
+	if n := waiting(); n != 1 {
+		t.Fatalf("%d events wait for the app's projector, want 1", n)
+	}
+	if err := p4.ResumeAll(context.Background(), features.LocalTenantID); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(10 * time.Second); waiting() > 0; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the app's projector still has an event waiting")
+		}
+	}
 }
 
 // eph collects an ephemeral subscription's result.
