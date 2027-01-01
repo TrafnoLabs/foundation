@@ -82,7 +82,7 @@ What was decided while building, beyond the answers to questions 2 to 5.
   - the Volumes command is hidden.
 
 **Frontend**
-- `src/session/session.ts` keeps the session. It refreshes a minute before expiry and when a tab wakes, and the http client's `setUnauthorizedHandler` refreshes once on a 401 and retries.
+- `src/session/session.ts` keeps the session. It refreshes a minute before expiry and when a tab wakes, and the http client's `setUnauthorizedHandler` refreshes once on a 401 and retries. Renewing does not say whose the session is, so a 401 that comes before the browser knows (a request made while the page opens) has the whole session read instead (`renew.ts`, forge 099-179); only what the server calls single-user mode is shown as that.
 - `RequireSession` guards `/workbench`, sending the browser to `/login?next=…`, and starts log forwarding once there is a session.
 - `/login` signs in, and `/setup` (or `/login` while there are no accounts) sets up. Both load the next page afresh.
 - The **account menu** at the foot of the side bar shows who is signed in. It holds *Account…*, *Theme*, *About Axiom…* and *Sign out*; tenants are switched from the workspace menu above it since forge 89j ([Workspaces.md](Workspaces.md#changed-in-forge-89j)). In single-user mode it offers *Set up accounts…*. ***About Axiom…*** (`src/about/`, forge 89m) shows the version, the day it was released, the server and who develops Axiom; it offers a reload when the server has another build than the page, and *Copy details* copies what helps with a problem and nothing about the person. Outside a release it says *Development version*.
