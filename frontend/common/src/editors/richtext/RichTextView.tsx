@@ -9,10 +9,12 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useEditor, type Editor } from '@tiptap/react'
+import { TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCursor from '@tiptap/extension-collaboration-cursor'
 import {
-  Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select, Snackbar,
+  Autocomplete, Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select, Snackbar,
   Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material'
 import FormatBoldIcon from '@mui/icons-material/FormatBold'
@@ -60,6 +62,8 @@ import { BlockChrome, blockCss, type BlockCommand } from './BlockChrome.tsx'
 import { slashItems, type SlashItem } from './blockOps.ts'
 import { hrefOfBlock } from './blockNodes.ts'
 import { enteredLink, pressedLink } from './linkPress.ts'
+import { followLink, linkableHeadings, typedAddress } from './followLink.ts'
+import { LinkHint } from './LinkHint.tsx'
 import { HeaderFooterDialog, PageSetupDialog, Ruler, printDocument, usePageSetup } from './PageView.tsx'
 import { FindHighlight, findKey } from './findHighlight.ts'
 import { PictureDialog } from './PictureDialog.tsx'
@@ -115,7 +119,8 @@ export interface RichTextViewProps {
   maxHeight?: number
   label?: string
   // A link was opened (Ctrl or ⌘ and click, or any click while read-only):
-  // true when it was handled, else it opens in a new browser tab
+  // true when it was handled, else it opens in a new browser tab. A link to a
+  // heading of the document (#opening-hours) goes there and is not told
   onLink?(href: string, text: string): boolean | Promise<boolean>
   // The selection settled
   onSelection?(s: RichTextSelection): void
@@ -169,9 +174,13 @@ export function RichTextView(p: RichTextViewProps) {
   const locked = p.readOnly || !state.loaded || state.status === 'closed'
   const onLink = useRef(p.onLink)
   onLink.current = p.onLink
-  const follow = (href: string, text = ''): boolean => {
-    void Promise.resolve(onLink.current?.(href, text) ?? false).then((handled) => {
-      if (!handled && /^https?:|^mailto:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
+  const [nowhere, setNowhere] = useState('')
+  const follow = (view: EditorView, href: string, text = ''): boolean => {
+    void followLink(view, href, text, {
+      onLink: onLink.current,
+      // Where it is typed in, the cursor goes along
+      onHeading: (h) => view.editable && view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, h.pos + 1))),
+      problem: setNowhere,
     })
     return true
   }
@@ -248,7 +257,7 @@ export function RichTextView(p: RichTextViewProps) {
       handleClickOn(view, _pos, node, _nodePos, event, direct) {
         const href = direct ? hrefOfBlock(node.type.name, node.attrs) : undefined
         if (!href || (view.editable && event.detail > 1)) return false
-        return follow(href, String(node.attrs.title ?? node.attrs.name ?? ''))
+        return follow(view, href, String(node.attrs.title ?? node.attrs.name ?? ''))
       },
       handleClick(view, pos, event) {
         const href = pressedLink(event.target)
@@ -258,7 +267,7 @@ export function RichTextView(p: RichTextViewProps) {
           return false
         }
         if (!href || !(event.ctrlKey || event.metaKey || !view.editable)) return false
-        return follow(href)
+        return follow(view, href)
       },
       // Enter on a link of a page nobody may type in
       handleDOMEvents: {
@@ -266,7 +275,7 @@ export function RichTextView(p: RichTextViewProps) {
           const href = view.editable ? undefined : enteredLink(event)
           if (!href) return false
           event.preventDefault()
-          return follow(href)
+          return follow(view, href)
         },
       },
     },
@@ -565,6 +574,8 @@ export function RichTextView(p: RichTextViewProps) {
         </Box>
         {!(p.quiet && p.readOnly) && <StatusBar editor={editor} state={state} readOnly={p.readOnly} pages={paged ? layout?.pages : undefined} />}
       </Box>
+      {editor && <LinkHint editor={editor} />}
+      <Snackbar open={!!nowhere} autoHideDuration={6000} onClose={() => setNowhere('')} message={nowhere} />
       {p.mode === 'page' && <PageSetupDialog doc={session.doc} open={setupOpen} onClose={() => setSetupOpen(false)} />}
       {p.mode === 'page' && (
         <HeaderFooterDialog doc={session.doc} open={!!headersOpen} start={headersOpen || undefined} readOnly={locked} onClose={() => setHeadersOpen(false)} />
@@ -730,7 +741,7 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
 }) {
   useEditorTick(editor)
   const chain = () => editor.chain().focus()
-  const [ask, setAsk] = useState<HTMLElement>()
+  const [ask, setAsk] = useState(false)
   const [picture, setPicture] = useState(false)
   const [problem, setProblem] = useState('')
   // a picture pressed twice, or one dropped or pasted that could not be taken
@@ -795,7 +806,7 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
       <ToolButton title="Numbered list" active={editor.isActive('orderedList')} disabled={disabled} onClick={() => chain().toggleOrderedList().run()}><FormatListNumberedIcon fontSize="small" /></ToolButton>
       <ToolButton title="Check list" active={editor.isActive('taskList')} disabled={disabled} onClick={() => chain().toggleTaskList().run()}><ChecklistIcon fontSize="small" /></ToolButton>
       {sep}
-      <ToolButton title="Link" active={editor.isActive('link')} disabled={disabled} onClick={() => setAsk(document.activeElement as HTMLElement)}><LinkIcon fontSize="small" /></ToolButton>
+      <ToolButton title="Link" active={editor.isActive('link')} disabled={disabled} onClick={() => setAsk(true)}><LinkIcon fontSize="small" /></ToolButton>
       <ToolButton title={editor.isActive('image') ? 'Change the picture' : 'Picture'} active={editor.isActive('image')} disabled={disabled} onClick={() => setPicture(true)}><ImageIcon fontSize="small" /></ToolButton>
       {!compact && <ToolButton title={inTable ? 'Add a row below' : 'Table'} disabled={disabled}
         onClick={() => (inTable ? chain().addRowAfter().run() : chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}><TableChartIcon fontSize="small" /></ToolButton>}
@@ -852,26 +863,40 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
           }}>None</Button>
         </Stack>
       </Popover>
-      {ask && <AskUrl editor={editor} anchor={ask} onClose={() => setAsk(undefined)} />}
+      {ask && <AskUrl editor={editor} onClose={() => setAsk(false)} />}
       {picture && <PictureDialog editor={editor} onClose={() => setPicture(false)} />}
       <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem('')} message={problem} />
     </Stack>
   )
 }
 
-// Asks for a link's address
-function AskUrl({ editor, anchor, onClose }: { editor: Editor; anchor: HTMLElement; onClose(): void }) {
+// Asks for a link's address, or a heading of the document to go to
+function AskUrl({ editor, onClose }: { editor: Editor; onClose(): void }) {
+  // Under the words it is for
+  const [at] = useState(() => editor.view.coordsAtPos(editor.state.selection.from))
   const [url, setUrl] = useState(String(editor.getAttributes('link').href ?? ''))
+  const places = useMemo(() => linkableHeadings(editor.state.doc), [editor])
   const apply = () => {
     const chain = editor.chain().focus()
-    if (url) chain.extendMarkRange('link').setLink({ href: url }).run()
+    const href = typedAddress(url)
+    const words = places.find((h) => h.href === href)?.text ?? href
+    // With nothing selected, the link is written where the cursor is
+    if (href && editor.state.selection.empty && !editor.isActive('link')) chain.insertContent({ type: 'text', text: words, marks: [{ type: 'link', attrs: { href } }] }).unsetMark('link').run()
+    else if (href) chain.extendMarkRange('link').setLink({ href }).run()
     else chain.extendMarkRange('link').unsetLink().run()
     onClose()
   }
   return (
-    <Popover open anchorEl={anchor} onClose={onClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}>
+    <Popover open anchorReference="anchorPosition" anchorPosition={{ top: at.bottom + 4, left: at.left }} onClose={onClose}>
       <Stack spacing={1} sx={{ p: 1.5, width: 340 }} component="form" onSubmit={(e) => (e.preventDefault(), apply())}>
-        <TextField size="small" autoFocus label="Link (https: or workbench:)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <Autocomplete freeSolo size="small" options={places} inputValue={url} onInputChange={(_e, v) => setUrl(v)}
+          getOptionLabel={(h) => (typeof h === 'string' ? h : h.href)}
+          filterOptions={(list, { inputValue }) => {
+            const words = inputValue.replace(/^#/, '').trim().toLowerCase()
+            return list.filter((h) => h.text.toLowerCase().includes(words) || h.href.includes(words))
+          }}
+          renderOption={({ key: _key, ...props }, h) => <Box component="li" {...props} key={h.href} style={{ paddingLeft: 8 + h.level * 12 }}>{h.text}</Box>}
+          renderInput={(params) => <TextField {...params} autoFocus label={places.length > 0 ? 'Address, or a heading of this document' : 'Address'} placeholder="https://" />} />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
           {editor.isActive('link') && <Button size="small" color="error" onClick={() => (setUrl(''), editor.chain().focus().extendMarkRange('link').unsetLink().run(), onClose())}>Remove</Button>}
           <Button size="small" onClick={onClose}>Cancel</Button>

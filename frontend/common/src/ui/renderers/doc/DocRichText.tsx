@@ -10,12 +10,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Box, Typography } from '@mui/material'
 import { EditorContent, useEditor } from '@tiptap/react'
+import type { EditorView } from '@tiptap/pm/view'
 import { Collab } from '../../../services/Collab.ts'
 import { useCollabSession, useCollabState } from '../../../editors/markdown/collab/useCollabSession.ts'
 import { richTextContent } from '../../../editors/richtext/content.ts'
 import { contentSx } from '../../../editors/richtext/contentSx.ts'
 import { baseExtensions } from '../../../editors/richtext/extensions.ts'
 import { enteredLink, pressedLink } from '../../../editors/richtext/linkPress.ts'
+import { followLink } from '../../../editors/richtext/followLink.ts'
 import { RichTextView, type RichTextMode, type RichTextSelection } from '../../../editors/richtext/RichTextView.tsx'
 import { defaultStyles } from '../../../editors/richtext/styles.ts'
 import type { SlashItem } from '../../../editors/richtext/blockOps.ts'
@@ -189,19 +191,17 @@ function roomOf(v: unknown): { kind: string; ref: Record<string, unknown> } | un
 function StaticRichText({ value, minHeight, maxHeight, onLink }: { value: Record<string, unknown>; minHeight?: number; maxHeight?: number; onLink?(href: string): boolean | Promise<boolean> }) {
   const follow = useRef(onLink)
   follow.current = onLink
-  const press = (href: string | undefined): boolean => {
+  const press = (view: EditorView, href: string | undefined): boolean => {
     if (!href) return false
-    void Promise.resolve(follow.current?.(href) ?? false).then((handled) => {
-      if (!handled && /^https?:|^mailto:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
-    })
+    void followLink(view, href, '', { onLink: follow.current })
     return true
   }
   const editor = useEditor({
     extensions: baseExtensions(), editable: false, content: value,
     editorProps: {
       // A link opens what it names: through onLink, else an outside page in a new tab
-      handleClick: (_view, _pos, event) => press(pressedLink(event.target)),
-      handleDOMEvents: { click: (_view, event) => press(enteredLink(event)) && (event.preventDefault(), true) },
+      handleClick: (view, _pos, event) => press(view, pressedLink(event.target)),
+      handleDOMEvents: { click: (view, event) => press(view, enteredLink(event)) && (event.preventDefault(), true) },
     },
   }, [])
   const key = JSON.stringify(value)
