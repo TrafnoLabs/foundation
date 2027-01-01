@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-project-addPlanning",
   "name": "tasks.project.addPlanning",
-  "description": "Gives a project (the target) the statuses Planning and Planned, after its last to-do status: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove.",
+  "description": "Gives a project (the target) the statuses Planning and Planned, before the first that is not to do: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "project.addPlanning",
     "title": "Add Planning and Planned",
-    "description": "Gives a project (the target) the statuses Planning and Planned, after its last to-do status: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove.",
+    "description": "Gives a project (the target) the statuses Planning and Planned, before the first that is not to do: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove.",
     "args": {
       "type": "object",
       "properties": {}
@@ -77,7 +77,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(findLast(statuses ?? [], #.category == \"todo\")?.rank ?? \"\")"
+        "expr": "let next = string(find(statuses ?? [], #.rank != nil \u0026\u0026 #.category != \"todo\")?.rank ?? \"~\"); string(findLast(statuses ?? [], #.rank != nil \u0026\u0026 string(#.rank) \u003c next)?.rank ?? \"\")"
       }
     },
     {
@@ -89,7 +89,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(find(statuses ?? [], string(#.rank) \u003e after)?.rank ?? \"\")"
+        "expr": "string(find(statuses ?? [], #.rank != nil \u0026\u0026 string(#.rank) \u003e after)?.rank ?? \"\")"
       }
     },
     {

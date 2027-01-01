@@ -296,5 +296,5 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 
 - **`tasksProject.adminsStart`** (*Only admins start tasks*, off by default): only the project's administrators, and a Tasks manager, take a task out of a status of the category To do. For everybody else `tasks.task.move`, `.update`, `.complete` and `.create`, `tasks.project.changeTasks` and `.importTasks` are refused, with the reason. An agent never may, whatever its role. The app itself may, so that a tracker stays in step. What is started goes on as before, and may be put back. `tasks.project.copy` keeps it.
 - **It is a rule of these commands**, not of the record: `record.update` by someone who may change the task still sets its status. A new command that changes a task's status must ask the same (the node `held` in each).
-- **`tasks.project.addPlanning`** (the target a project) adds the statuses *Planning* and *Planned*, both To do, after the last status that is to do, and leaves out one that is there. `tasks.status.remove` takes one away.
+- **`tasks.project.addPlanning`** (the target a project) adds the statuses *Planning* and *Planned*, both To do, before the first status that is not to do, and leaves out one that is there. `tasks.status.remove` takes one away.
 - Test: `start_test.go`.

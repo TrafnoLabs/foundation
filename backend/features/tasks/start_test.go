@@ -19,7 +19,10 @@ func TestOnlyAdminsStartTasks(t *testing.T) {
 	web := f.newProject(owner, "Website relaunch", []string{fmt.Sprint(alice)}, nil)
 	eventually(t, "Alice a member", 10*time.Second, func() bool { return has(alice, "member", web) })
 
-	// Planning and Planned come between To do and Doing, once
+	// Planning and Planned come between To do and Doing, once, whatever else
+	// is to do further on
+	f.okOn(owner, "record.create", tasks.EntityStatus, "88001", map[string]any{"entity": tasks.EntityStatus, "values": map[string]any{"project": web, "name": "Blocked", "category": "todo"}})
+	f.settle()
 	f.okOn(owner, "tasks.project.addPlanning", tasks.EntityStatus, web, map[string]any{})
 	f.settle()
 	ws := f.statuses(web)
