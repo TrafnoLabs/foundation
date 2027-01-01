@@ -5,8 +5,10 @@ import type { LandGround } from './Land.ts'
 import { laidBy, type Lies } from './LandMesh.ts'
 import { groundMap, type GroundMap, type Laid } from './GroundMap.ts'
 import { Heights, lightMap, numbers, type Lamp } from './LightMap.ts'
-import { groundMaterial, solidMaterial, weather, wildMaterial } from './Look.ts'
-import { isBare, madeOf, MEADOW, wildGrowth } from './Models.ts'
+import { clearOf, groundMaterial, solidMaterial, weather, wildMaterial } from './Look.ts'
+import { Folk, type Cell } from './Folk.ts'
+import { wildGrowth } from './Models.ts'
+import { coverOf, madeOf, MEADOW } from './Parts.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
 import { Weld, type Made } from './Weld.ts'
 
@@ -33,6 +35,7 @@ export interface Standing {
   things: THREE.Object3D
   lamps: readonly Lamp[]
   smoke: readonly THREE.Vector3[]
+  streets: readonly Cell[] // where a town's people walk
 }
 
 export class Scenery {
@@ -42,12 +45,14 @@ export class Scenery {
   private ground: THREE.Mesh | null = null
   private map: { key: string; map: GroundMap; material: THREE.Material } | null = null
   private welds: Weld[] = []
+  private readonly stretches = new Map<string, { of: string; weld: Weld; mesh?: THREE.Mesh }>()
   private readonly halos = new Halos()
   private readonly smoke = new Smoke()
+  readonly folk = new Folk()
 
   constructor() {
     this.wild.receiveShadow = true
-    this.group.add(this.solid, this.wild, this.halos.mesh, this.smoke.mesh, this.sky)
+    this.group.add(this.solid, this.wild, this.halos.mesh, this.smoke.mesh, this.folk.group, this.sky)
   }
 
   // The ground's material, for the land of an area that has some
@@ -57,9 +62,7 @@ export class Scenery {
 
   // Everything again: what stands, the ground and the light
   draw(s: Standing): void {
-    for (const m of this.solid.children as THREE.Mesh[]) m.geometry.dispose()
-    this.solid.clear()
-    const welds = new Map<string, Weld>()
+    const stretches = new Map<string, { meshes: THREE.Mesh[]; of: string }>()
     const laid: Laid[] = []
     for (const piece of s.pieces) {
       piece.updateMatrixWorld(true)
@@ -73,21 +76,42 @@ export class Scenery {
         if (o.userData.laid) return
         const e = o.matrixWorld.elements
         const key = `${Math.floor(e[12] / STRETCH)} ${Math.floor(e[14] / STRETCH)}`
-        let w = welds.get(key)
-        if (!w) welds.set(key, (w = new Weld()))
-        w.add(o, madeOf(o))
+        let to = stretches.get(key)
+        if (!to) stretches.set(key, (to = { meshes: [], of: '' }))
+        to.meshes.push(o)
+        to.of += `${o.id} ${o.geometry.id} ${e[12]} ${e[13]} ${e[14]} ${e[0]} ${e[2]},`
       })
     }
-    this.welds = [...welds.values()].filter((w) => w.size)
-    for (const w of this.welds) {
-      const mesh = new THREE.Mesh(w.geometry(), solidMaterial())
-      mesh.castShadow = mesh.receiveShadow = true
-      this.solid.add(mesh)
+    // A stretch where nothing changed stays as it is, so that moving one piece
+    // of a town does not make the whole town again
+    for (const [key, w] of this.stretches) {
+      if (stretches.get(key)?.of === w.of) continue
+      this.stretches.delete(key)
+      if (!w.mesh) continue
+      w.mesh.geometry.dispose()
+      this.solid.remove(w.mesh)
     }
+    for (const [key, { meshes, of }] of stretches) {
+      if (this.stretches.has(key)) continue
+      const weld = new Weld()
+      for (const o of meshes) weld.add(o, madeOf(o))
+      let mesh: THREE.Mesh | undefined
+      if (weld.size) {
+        const made = (mesh = new THREE.Mesh(weld.geometry(), solidMaterial()))
+        made.castShadow = weld.casts > 0
+        made.receiveShadow = true
+        made.onBeforeShadow = () => made.geometry.setDrawRange(0, weld.casts)
+        made.onAfterShadow = () => made.geometry.setDrawRange(0, Infinity)
+        this.solid.add(made)
+      }
+      this.stretches.set(key, { of, weld, mesh })
+    }
+    this.welds = [...this.stretches.values()].map((w) => w.weld).filter((w) => w.size)
     this.drawGround(s, [...laid, ...this.slabs])
     this.light(s)
     this.smoke.set(s.smoke)
     this.grow(s)
+    this.folk.set(s.streets, (x, z) => this.standsAt(x, z) < (s.land?.at(x, z) ?? 0) + 0.4, (x, z) => s.land?.at(x, z) ?? 0)
   }
 
   // What lay on the land and was taken off its pieces when they were put on it
@@ -147,7 +171,7 @@ export class Scenery {
     const key = JSON.stringify([s.width, s.depth, !!s.land, laid])
     if (this.map?.key !== key) {
       this.forgetMap()
-      const map = groundMap(s.width, s.depth, MARGIN, MEADOW, laid, isBare)
+      const map = groundMap(s.width, s.depth, MARGIN, MEADOW, laid, coverOf)
       this.map = { key, map, material: groundMaterial(map, !!s.land) }
     }
     this.showGround(s.land ? null : s)
@@ -205,6 +229,7 @@ export class Scenery {
 
   // Each frame: fires are never still
   step(seconds: number, lit: boolean, bright: number): void {
+    this.folk.step(seconds, lit)
     const f = 1 + 0.045 * Math.sin(seconds * 9.1) + 0.035 * Math.sin(seconds * 13.7 + 1) + 0.03 * Math.sin(seconds * 4.3 + 2)
     this.sky.flicker = f
     this.sky.lit = lit ? 1 : 0
@@ -218,6 +243,7 @@ export class Scenery {
     this.forgetMap()
     for (const t of [...this.old, this.sky.lamps, this.sky.toLamp]) t.dispose()
     this.halos.mesh.geometry.dispose()
+    this.folk.dispose()
     this.smoke.mesh.geometry.dispose()
   }
 }
@@ -316,6 +342,7 @@ class Smoke {
     const lean: any = age.mul(age).mul(5).add(age)
     const middle = (attribute('position', 'vec3') as any).add(vec3((weather.wind.x as any).mul(lean).add(sin(age.mul(7).add(seed.mul(6.3))).mul(0.25)), up, (weather.wind.y as any).mul(lean)))
     m.positionNode = facing(middle, age.mul(2.6).add(0.6))
+    m.maskNode = clearOf()
     const far = uv().sub(0.5).length().mul(2)
     m.colorNode = mix(color(0x6a6762), color(0xb9bcc2), age).mul(this.bright)
     m.opacityNode = (smoothstep(1, 0.1, far) as any).mul(smoothstep(0, 0.12, age)).mul(float(1).sub(age)).mul(0.34)

@@ -5,7 +5,9 @@ import { Pace } from '../render/Pace.ts'
 import { layerOf, SIZE, surfaceNames, tileOf } from '../render/Surfaces.ts'
 import { groundMap, holds } from './GroundMap.ts'
 import { Heights, lightMap, type Lamp } from './LightMap.ts'
-import { buildModel, isBare, madeOf } from './Models.ts'
+import { Folk } from './Folk.ts'
+import { buildModel } from './Models.ts'
+import { coverOf, madeOf } from './Parts.ts'
 import { Weld } from './Weld.ts'
 
 test('a surface goes on from one tile to the next', () => {
@@ -47,12 +49,12 @@ test('a wall stops a lamp, and two lamps light more than one', () => {
 test('the ground shows what was laid last, and where it is bare', () => {
   const road = { color: 0x102030, over: 2, outline: [[4, 0], [6, 0], [6, 10], [4, 10]] as [number, number][] }
   const yard = { color: 0x405060, over: 1, outline: [[0, 0], [10, 0], [10, 5], [0, 5]] as [number, number][] }
-  const g = groundMap(10, 10, 2, 0x708090, [road, yard], (c) => c === 0x102030)
+  const g = groundMap(10, 10, 2, 0x708090, [road, yard], (c) => (c === 0x102030 ? 'cobbles' : c === 0x405060 ? 'earth' : 'grown'))
   const at = (x: number, z: number) => Array.from(g.texels.slice((Math.floor((z + 2) * 4) * g.w + Math.floor((x + 2) * 4)) * 4).slice(0, 4))
   assert.deepEqual(at(5, 2), [0x10, 0x20, 0x30, 255])
-  assert.deepEqual(at(1, 2), [0x40, 0x50, 0x60, 0])
+  assert.deepEqual(at(1, 2), [0x40, 0x50, 0x60, 128])
   assert.deepEqual(at(1, 8), [0x70, 0x80, 0x90, 0])
-  const big = groundMap(900, 300, 28, 0, [], isBare)
+  const big = groundMap(900, 300, 28, 0, [], coverOf)
   assert.ok(big.w <= 1024 && big.d <= 1024)
   assert.ok(holds(road.outline, 5, 5) && holds([...road.outline].reverse(), 5, 5) && !holds(road.outline, 7, 5))
 })
@@ -75,12 +77,14 @@ test('pieces are made one, turned outward and each of its surface', () => {
   const g = weld.geometry()
   const made = g.getAttribute('made')
   const normal = g.getAttribute('normal')
-  let slopes = 0
+  const at = g.getAttribute('position')
+  const [up, down]: number[][] = [[], []]
   for (let i = 0; i < made.count; i++) {
     if (made.getX(i) !== layerOf('thatch') || Math.abs(normal.getY(i)) < 0.3) continue
-    slopes += Math.sign(normal.getY(i))
+    ;(normal.getY(i) > 0 ? up : down).push(at.getY(i))
   }
-  assert.ok(slopes > 0, 'a roof looks up')
+  const mean = (a: number[]) => a.reduce((x, y) => x + y) / a.length
+  assert.ok(mean(up) > mean(down) + 0.1, 'a roof looks up, and is thick')
 })
 
 test('a slow machine draws fewer pixels, and a quick one all of them', () => {
@@ -105,4 +109,46 @@ test('trees stand where they always did', () => {
   // the ways of every area laid out go round them
   const at = (buildModel('copse', 2, 2, 5).userData.blockers as number[][]).map((r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2].map((v) => Math.round(v * 100) / 100))
   assert.deepEqual(at, [[0.76, -2.98], [-0.27, -0.07], [-1.28, -1.85], [1.55, -1.84], [-0.52, -1.5], [-1.57, 2.94], [2.01, 2.6]])
+})
+
+test('the houses of a town are whole, each its own, and leave its alleys open', () => {
+  for (const model of ['street', 'townhouse', 'tallhouse', 'shop', 'row', 'archway', 'alley', 'tavern', 'market', 'fountain', 'towngate']) {
+    const [w, d] = model === 'tavern' ? [2, 2] : model === 'row' || model === 'archway' ? [2, 1] : [1, 1]
+    const shape = (seed: number) => {
+      const g = buildModel(model, w, d, 10, seed)
+      g.updateMatrixWorld(true)
+      return g
+    }
+    const g = shape(3)
+    const size = new THREE.Box3().setFromObject(g)
+    // nothing of it stands on a neighbour's ground, but for eaves and signs
+    assert.ok(size.max.x <= w * 5 + 0.8 && size.min.x >= -w * 5 - 0.8 && size.max.z <= d * 5 + 1.2 && size.min.z >= -d * 5 - 1.2, `${model} ${JSON.stringify(size)}`)
+    for (const [x1, z1, x2, z2] of (g.userData.blockers ?? []) as number[][]) assert.ok(x1 < x2 && z1 < z2 && x1 >= -w * 5 && x2 <= w * 5, model)
+    const key = (o: THREE.Object3D) => JSON.stringify(new THREE.Box3().setFromObject(o)) + o.children.length
+    assert.equal(key(shape(3)), key(g), 'the same each time')
+    if (model === 'tallhouse') assert.notEqual(key(shape(4)), key(g))
+    // one walks through from south to north
+    if (model === 'alley' || model === 'archway') assert.ok((g.userData.blockers as number[][]).every((r) => r[0] >= 1.5 || r[2] <= -1.5), `${model} is closed`)
+  }
+})
+
+test('people walk the streets, never through what stands there', () => {
+  const folk = new Folk()
+  const clear = (x: number, z: number) => Math.hypot(x - 15, z - 5) > 2
+  folk.set([0, 1, 2].map((i) => ({ x: 5 + i * 10, z: 5, size: 10 })), clear, () => 0)
+  assert.ok(folk.count > 0)
+  const at = new THREE.Matrix4()
+  const first: number[] = []
+  let moved = 0
+  for (let t = 0; t < 400; t++) {
+    folk.step(t * 0.1, false)
+    for (let i = 0; i < folk.count; i++) {
+      ;(folk.group.children[0] as THREE.InstancedMesh).getMatrixAt(i, at)
+      const [x, z] = [at.elements[12], at.elements[14]]
+      assert.ok(clear(x, z) && x > 0 && x < 30 && z > 0 && z < 10)
+      first[i] ??= x
+      moved = Math.max(moved, Math.abs(x - first[i]))
+    }
+  }
+  assert.ok(moved > 3)
 })

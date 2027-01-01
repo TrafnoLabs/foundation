@@ -15,6 +15,7 @@ In a deployment that packages the `gamebuilder` application, everything under `g
 | `core/Loop.ts` | The fixed-step loop: simulation at 60 Hz, rendering every frame with the interpolation `alpha`, frame and work times |
 | `render/Renderer.ts` | `Renderer.create(canvas, {forceWebGL})`: three.js `WebGPURenderer`, which falls back to WebGL 2 by itself; `backend` says which (`webgpu` or `webgl2`), `screenshot()` and `info()` (draw calls, triangles) |
 | `input/Input.ts` | Keyboard and mouse, pointer lock on click, presses per step, the wheel. Keys count only while the pointer is locked or the canvas has focus, so a panel beside the view can be typed in |
+| `input/Keys.ts`, `input/KeysPage.ts` | Which key does what in an area, as actions in contexts, and the page where a player changes them (*Keys a player can change*) |
 | `camera/FlyCamera.ts` | WASD, Space up, C down, Shift faster, mouse look |
 | `debug/StatsOverlay.ts` | The frame-time overlay |
 | `voxel/` | The voxel world below |
@@ -76,13 +77,52 @@ A story game is laid out as areas, edited together and walked at night or by day
 An area is made of few, simple shapes, and is to look well and run on a computer without a graphics card of its own. So what can be worked out once is, when an area is laid out or changed, and a pixel's work is a few looks into small textures. `area/Scenery.ts` holds it together.
 
 - **Pieces are welded**: everything that stands still in a stretch of 40 m is one mesh of one material (`area/Weld.ts`). A corner keeps its color, its surface, how it glows and how far it sways. A mesh of a model says what it is made of in `userData.made`; without it its color in the palette decides (`madeOf`).
-- **Surfaces** are made in code (`render/Surfaces.ts`), 15 small tiles from grass to snow in one texture. A tile makes a color lighter and darker, so any color can be stone. It is laid on by the way a face looks, and wood runs along its longest side: no shape needs unwrapping.
-- **The ground** is one small picture of what each piece lays (`area/GroundMap.ts`), whose borders the shader makes ragged. Where nothing is laid is meadow. Grass, flowers and stones grow on what is not bare, at most 4000, in the same places each time.
+- **Surfaces** are made in code (`render/Surfaces.ts`), 16 small tiles from grass to snow in one texture. A tile makes a color lighter and darker, so any color can be stone. It is laid on by the way a face looks, and wood runs along its longest side: no shape needs unwrapping.
+- **The ground** is one small picture of what each piece lays (`area/GroundMap.ts`), whose borders the shader makes ragged. Where nothing is laid is meadow. Grass, flowers and stones grow on what is neither earth nor paved, at most 4000, in the same places each time.
 - **Lamps** are worked out once into a picture of how much light comes to each place and from where (`area/LightMap.ts`), walls in their way counted, so any number of them costs the same. The same picture darkens corners. `render/SkyLight.ts` is the light that reads it. In a room part of a lamp's light comes round what stands in its way.
 - **One light casts shadows**, the sun or the brighter moon, about what the camera looks at.
 - **What moves by itself** is moved by the shader: leaves, grass and barley with the wind of the area's air, flames, halos, smoke from the chimneys a model names (`userData.smoke`), and water.
 - **The picture gives way, not the game** (`render/Pace.ts`): when frames come late it is drawn with fewer pixels, down to half each way, and with more again when there is time. The readout of a frame (`stats`) tells the share.
-- **How a piece looks takes nothing from its stream of chance**: what stands in a walker's way is placed by the same numbers whatever the look (`apart` in `area/Models.ts`), so a new look moves no tree in an area already laid out.
+- **How a piece looks takes nothing from its stream of chance**: what stands in a walker's way is placed by the same numbers whatever the look (`apart` in `area/Parts.ts`), so a new look moves no tree in an area already laid out.
+- **Moving one piece makes only its own stretch again**: a stretch whose meshes are the same, and where they were, keeps its mesh.
+
+### Houses and a town (forge 395d)
+
+The farmland set can be a town too: `street`, `townhouse`, `tallhouse`, `shop`, `row` (two houses wall to wall), `archway` (a house over a way through), `alley`, `tavern` (with a door), `market`, `fountain` and `towngate`. A new kind of edge, `paved`, is what they have in common; it meets a road, and grass.
+
+- **Half-timbered**: plaster between dark beams, posts at the corners, a beam at each floor and crossed beams in the panels, on a foot of stone, each floor standing out a little over the one below. Two and three stories; roofs of straw, tile or slate. What a model is made of is in `area/Parts.ts` (`timbers`, `casement`, `roof`, `door`, the palette), the town's pieces in `area/Town.ts`; `house()` there draws them all from a few measures and the piece's seed, so no two are alike and each is the same every time. The farmhouse and the barn are made of the same parts.
+- **Ways stay open**: a house blocks its own ground only, and an alley and an archway are walked through from end to end. In an area with its own land the houses stand level.
+- **Ground** is `grown`, `earth` or `cobbles` (`coverOf` a color), and nothing grows on the last two.
+- **Seeing in among houses**: in play, what stands between the camera and the player opens up round them (`clearOf` in `area/Look.ts`), while its shadow stays. In the editor nothing does.
+- **Townspeople** (`area/Folk.ts`) stroll on cells whose model says `userData.street`, at most 90 by day and a sixth of them at night, in a few draws. They are only seen: nobody is stopped by them or talks to them, no story hangs on them, and each player sees their own.
+- **Small things cast no shadow**: what lies flush on a wall, such as a beam or a window (`flush`), is left out of the shadow's drawing. A town of 120 pieces is about 180 000 triangles, of which 40 000 cast a shadow.
+
+**Tests**: `area/Look.test.ts`: every piece of a town keeps to its ground and is the same each time, alleys are open, people keep clear of what stands.
+
+### Through the player's eyes (forge 395e)
+
+In play an area is seen from above or in first person, and V changes between them (`seeThroughEyes`). It is one area, one camera and one way of playing: walking, talking, going through a door and fighting are the same code whichever way it is seen.
+
+- **Looking** (`area/Eyes.ts`): the eyes are 1.68 m up. The mouse is caught and turns them; Escape lets it go and a click catches it again. Where a page may not catch it, dragging turns them and a click that did not drag is a click. Going from one view to the other keeps the way one looks, and so does going through a door, which looks into the area.
+- **Walking** by W A S D and the arrows works in both views, relative to the view, along whatever is in the way and never nearer to it than 30 cm. It lets go of a path that was clicked, and of what was to be done at its end. In a fight the player goes where they want and strikes what is in reach.
+- **What one looks at** (`lookedAt`): the nearest to the middle of the view of the foes within 14 m, the people within 10 and the doors within 9 that no wall hides. The dot in the middle becomes a gold ring, and a click or Space attacks, walks up and talks, or goes through. Only who is looked at has their name over them.
+- **Something open**, such as a talk, the herbal or the map, lets the mouse go and stops walking; closing it catches the mouse again (`busy`).
+- **One's own body** is not drawn, but its shadow is: it is on a layer only the lights' shadow cameras see. Falling snow, the fog and the shadow are about the eyes.
+- **The sky** (`area/Sky.ts`) is drawn only in first person, since from above one looks down: a dome with the sun, clouds that go with the area's wind, far hills, and by night stars and both moons where their light comes from, with their phases. A room gets a ceiling of boards and beams there.
+- **Cost**: from the ground fewer pieces are in view, and a town is drawn with about half the triangles it takes from above.
+
+**Tests**: `area/Eyes.test.ts`. Forge's `scripts/playthrough/sample.mjs --eyes` plays the sample story from its first step to its last in first person, talking and attacking by looking and pressing a changed key.
+
+### Keys a player can change (forge 396)
+
+What a player can do is an **action** and the actions had together are a **context** (`input/Keys.ts`, `ACTIONS` and `CONTEXTS`): playing, seeing through the player's eyes, fighting, and the view from above. The view says which contexts hold now (`holdKeys`), and a key goes to the highest one that has it: the left arrow walks left from above and looks left in first person. Every action comes with one or two keys, and a player may give it others, a side button of the mouse too.
+
+- **Nothing in `AreaViewport` reads a key by its letter** in play. A new thing to do by key is an entry of `ACTIONS` and a case of `act`, or `keys.isDown` when it lasts while held, and its name goes into `backend/features/game/story/keys.json`, which `Keys.test.ts` holds to the list. Editing an area keeps its fixed keys: Delete, Escape, R and Alt with the arrows.
+- **By place, not by letter**: a key is kept by where it is on the keyboard (`KeyW`), and shown by what stands on it there where the browser tells.
+- **The page** (`input/KeysPage.ts`, O or the button *Keys*) waits for the key an action is to have. A key that another action of the same context had is taken from it, and the page says from which. One action, or all, can be had back as they came. Escape, the mouse's first and second button and the browser's own keys (F1, F5, F11, F12) cannot be given.
+- **Kept with the person** in the setting `game.keys` (`features/wiring/gamekeys.go`, user scope): theirs in every game and on every computer. The viewport is given them (`keys`, `setKeys`) and tells of a change (`onKeys`); it keeps nothing itself. Only the actions that were changed are in it, so a better key for the rest reaches everybody.
+- **Texts name a key by what it does**: `{key.herbal}` in any text of a game, and in the engine's own, is the key the player has for it. A file that names one that is none is refused, with the list (`story/Keys.go`). A letter written into a text is wrong as soon as somebody changes that key.
+- Worlds (`voxel/VoxelViewport.ts`) still have fixed keys.
 
 ### Light and weather of an area (forge 394g-5)
 
