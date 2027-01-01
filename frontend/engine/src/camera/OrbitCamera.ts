@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu'
 import type { Input } from '../input/Input.ts'
+import { Keys } from '../input/Keys.ts'
 
 // A top-down orbit camera for the story game's areas: it
 // looks down at a target on the ground from a distance, turned by yaw and
 // tilted by pitch. The right button drags to turn, the middle button or
-// W A S D (and the arrows) pan, Q and E turn, the wheel zooms.
+// the keys pan, other keys turn, the wheel zooms.
 export class OrbitCamera {
   readonly camera: THREE.PerspectiveCamera
   readonly target = new THREE.Vector3()
@@ -14,7 +15,9 @@ export class OrbitCamera {
   minDistance = 12
   maxDistance = 400
   panSpeed = 1.1 // distance-relative units per second
-  // W A S D and the arrows pan (off while the camera follows a character)
+  // Which keys those are
+  keys = new Keys()
+  // Keys pan (off while the camera follows a character)
   keyPan = true
   // How high the ground is at a point, where there is any that could hide the
   // target: the camera stays over it
@@ -45,14 +48,13 @@ export class OrbitCamera {
     this.dragging = btn
     this.lastX = x
     this.lastY = y
-    const k = (code: string) => (input.isDown(code) ? 1 : 0)
-    const right = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft')
-    const fwd = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown')
+    const right = this.keys.axis(input, 'panLeft', 'panRight')
+    const fwd = this.keys.axis(input, 'panBack', 'panForward')
     if (this.keyPan && (right || fwd)) {
-      const s = this.distance * this.panSpeed * dt * (input.isDown('ShiftLeft') ? 2.5 : 1)
+      const s = this.distance * this.panSpeed * dt * (this.keys.isDown(input, 'panFast') ? 2.5 : 1)
       this.pan(right * s, fwd * s)
     }
-    this.yaw += (k('KeyE') - k('KeyQ')) * 1.6 * dt
+    this.yaw += this.keys.axis(input, 'turnLeft', 'turnRight') * 1.6 * dt
     const wheel = input.takeWheel()
     if (wheel) this.distance = Math.max(this.minDistance, Math.min(this.maxDistance, this.distance * (wheel > 0 ? 1.12 : 1 / 1.12)))
     this.apply()

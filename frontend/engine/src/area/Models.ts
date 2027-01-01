@@ -123,6 +123,17 @@ export function interiorShell(W: number, D: number): THREE.Group {
   return g
 }
 
+// What is over a room, for whoever stands in it: boards on beams. From above
+// one looks in where it would be.
+export function interiorCeiling(W: number, D: number): THREE.Group {
+  const g = new THREE.Group()
+  g.add(box(W, 0.12, D, palette.plank, W / 2, 2.95, D / 2))
+  const n = Math.max(2, Math.round(W / 1.6))
+  for (let i = 0; i < n; i++) g.add(box(0.2, 0.22, D, palette.timber, ((i + 0.5) / n) * W, 2.74, D / 2))
+  g.traverse((o) => (o.castShadow = o.receiveShadow = false))
+  return g
+}
+
 export function buildModel(model: string, w: number, d: number, cell: number, seed = 1): THREE.Group {
   const W = w * cell
   const D = d * cell

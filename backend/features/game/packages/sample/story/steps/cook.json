@@ -1,5 +1,5 @@
 {
-  "how": "Stand by a hearth and press C.",
+  "how": "Stand by a hearth and press {key.cook}.",
   "id": "cook",
   "title": "A hot pot"
 }

@@ -35,14 +35,14 @@
     "title": "At the hearth",
     "needs": "({herb}: {held})",
     "far": "Stand by a hearth to cook",
-    "close": "Press C or click outside a dish to close."
+    "close": "Press {key.cook} or click outside a dish to close."
   },
   "herbal": {
     "title": "What was gathered",
     "held": "{herb} ({held})",
     "missing": "{herb} (not found yet)",
     "unknown": "…",
-    "close": "Click or press K to close."
+    "close": "Click or press {key.herbal} to close."
   },
   "sleep": {
     "restFar": "Stand by the hearth to rest",
@@ -66,7 +66,7 @@
   "notes": {
     "empty": "Nothing to write down yet.",
     "title": "My notes",
-    "about": "Click two notes that belong together. N closes.",
+    "about": "Click two notes that belong together. {key.notes} closes.",
     "person": "People",
     "place": "Places",
     "evidence": "Evidence",
@@ -123,7 +123,7 @@
     "tomorrow": "Tomorrow",
     "later": "In {nights} nights",
     "foot": "◆ what the pool holds that night",
-    "close": "press M to close"
+    "close": "press {key.almanac} to close"
   },
   "fight": {
     "one": "A foe.",
@@ -176,19 +176,20 @@
   },
   "hints": {
     "talking": "Pick an answer · 1 to 9 · Esc to end the talk",
-    "story": "The story · click to walk, talk or go through a door · J hides the steps",
-    "rest": "R to rest by the hearth",
-    "herbal": "K: the herbal",
-    "stillness": "B: stillness",
-    "cook": "C: cook",
-    "almanac": "M: the almanac",
-    "sleep": "R: sleep",
-    "notes": "N: notes",
-    "people": "I: people and places",
-    "map": "L: the map",
-    "focus": "hold F to focus your senses",
+    "story": "The story · click to walk, talk or go through a door · {key.steps} hides the steps · {key.view} for first person · {key.keys}: keys",
+    "eyes": "Look with the mouse · {key.forward} {key.left} {key.back} {key.right} to walk · click or {key.act} to talk, go in or attack · {key.view} for the view from above · {key.keys}: keys",
+    "rest": "{key.rest} to rest by the hearth",
+    "herbal": "{key.herbal}: the herbal",
+    "stillness": "{key.stillness}: stillness",
+    "cook": "{key.cook}: cook",
+    "almanac": "{key.almanac}: the almanac",
+    "sleep": "{key.rest}: sleep",
+    "notes": "{key.notes}: notes",
+    "people": "{key.people}: people and places",
+    "map": "{key.map}: the map",
+    "focus": "hold {key.focus} to focus your senses",
     "focusing": "focusing: your senses sharpen",
-    "fighting": "Fighting · click a foe to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away"
+    "fighting": "Fighting · click a foe to attack it · {key.strike} Strike · {key.pivot} Pivot · {key.guard} Guard · click the ground to back away"
   },
   "goals": {
     "count": "{title}: {done} of {steps}",
