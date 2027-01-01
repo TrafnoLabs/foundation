@@ -30,9 +30,15 @@ function set(next: MeResponse | undefined) {
 // Keeps the permissions current from here on, until the user changes
 function follow() {
   unfollow ??= live.subscribe('authz.me', {}, {
-    onSnapshot: (data) => set(data as MeResponse),
+    onSnapshot: (data) => {
+      set(data as MeResponse)
+      live.askAgain() // for queries they may read now
+    },
     onChange: () => {},
-    onError: () => (unfollow = undefined), // the next load tries again
+    onError: () => {
+      unfollow?.()
+      unfollow = undefined // the next load tries again
+    },
   })
 }
 
