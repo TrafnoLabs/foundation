@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -310,6 +311,48 @@ func TestConnect(t *testing.T) {
 		t.Errorf("as the chat again: %d %+v", status, searches())
 	}
 
+	// Where it keeps its own work without asking: one project, of a tenant of
+	// its person's, set by them alone and never for one that only looks
+	keeps := func(id any, v any) (int, any) {
+		t.Helper()
+		status, out := post("/api/v1/identity/programs/work", map[string]any{"id": id, "work": v}, true)
+		return status, out["errorCode"]
+	}
+	board := map[string]any{"tenantId": "5", "project": "board-1"}
+	worker := identity.ConnectedProgram{UserID: 7, TenantID: 5, Name: "Claude", CodeHash: "worker", Changes: true}
+	if err := gdb.Create(&worker).Error; err != nil {
+		t.Fatal(err)
+	}
+	wid := strconv.FormatUint(worker.ID, 10)
+	kept := func() *Work {
+		t.Helper()
+		var row identity.ConnectedProgram
+		if err := gdb.First(&row, worker.ID).Error; err != nil {
+			t.Fatal(err)
+		}
+		return ParseWork(row.Work)
+	}
+	if status, _ := keeps(wid, board); status != 200 || kept() == nil || *kept() != (Work{5, "board-1"}) {
+		t.Errorf("kept: %d %+v", status, kept())
+	}
+	for what, c := range map[string]struct {
+		id, work any
+		status   int
+	}{
+		"one that only looks":     {strconv.FormatUint(other.ID, 10), board, 404},
+		"another's":               {"99", board, 404},
+		"a tenant not theirs":     {wid, map[string]any{"tenantId": "77", "project": "board-1"}, 403},
+		"something not a project": {wid, map[string]any{"tenantId": "5", "project": "a b"}, 400},
+		"no project":              {wid, map[string]any{"tenantId": "5"}, 400},
+	} {
+		if status, code := keeps(c.id, c.work); status != c.status {
+			t.Errorf("%s: %d %v", what, status, code)
+		}
+	}
+	if w := kept(); w == nil || w.Project != "board-1" {
+		t.Errorf("after the refusals: %+v", w)
+	}
+
 	// With a second step, allowing it asks who they are, stopping it does not
 	now := time.Now()
 	if err := gdb.Create(&identity.Factor{UserID: 7, Kind: identity.FactorApp, ConfirmedAt: &now}).Error; err != nil {
@@ -320,6 +363,12 @@ func TestConnect(t *testing.T) {
 	}
 	if status, _ := allow(false); status != 200 {
 		t.Errorf("stopped, unconfirmed: %d", status)
+	}
+	if status, code := keeps(wid, map[string]any{"tenantId": "5", "project": "board-2"}); status != 403 || code != "confirm_needed" || kept().Project != "board-1" {
+		t.Errorf("another project, unconfirmed: %d %v", status, code)
+	}
+	if status, _ := keeps(wid, nil); status != 200 || kept() != nil {
+		t.Errorf("nowhere, unconfirmed: %d %+v", status, kept())
 	}
 
 	// Turned off, nothing works; turned on again, it does

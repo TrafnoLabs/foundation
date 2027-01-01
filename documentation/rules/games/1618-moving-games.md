@@ -1,0 +1,1 @@
+**A new kind of event in a game** (forge 393m, `documentation/GameMove.md`): an event type that belongs to a game, an area or a world is added to the lists in `features/game/move/Copy.go` and to `scope.holds`, and one that names another event's sequence or a file to `names`, `carried` or `hashes`. Otherwise it stays behind when the game is moved to another tenant.

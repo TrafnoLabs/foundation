@@ -557,7 +557,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.resolve", Source: "apps"}, Title: "Resolve a merge conflict",
 		Description: "Resolves one conflict of a merge: the path takes ours (the target's), theirs (the source's), base (the common ancestor's) or a value given (null removes it); the part's candidate is merged again with every resolution it holds.",
-		Args:        json.RawMessage(`{"type":"object","properties":{"merge":{"type":"string","description":"The merge's id"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"},"path":{"type":"string","description":"The conflict's path, as the merge lists it"},"take":{"type":"string","enum":["ours","theirs","base","value"],"description":"What the path takes"},"value":{"description":"With take value: the value it takes"}},"required":["merge","type","id","path","take"]}`),
+		Args:        json.RawMessage(`{"type":"object","properties":{"merge":{"type":"string","description":"The merge's id"},"type":{"type":"string","description":"The part's type: app, prefab, graph, entity, or another kind of part the app owns"},"id":{"type":"string","description":"The part's id"},"path":{"type":"string","description":"The conflict's path, as the merge lists it"},"take":{"type":"string","enum":["ours","theirs","base","value"],"description":"What the path takes"},"value":{"description":"With take value: the value it takes"}},"required":["merge","type","id","path","take"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"merge":"tasks-m123","type":"entity","id":"order","path":"entity:order.fields.limit.type","take":"theirs"}`)},
 		Events:      []string{EventMergeUpdated}, Action: "app.write",
 	}, byMerge, func(d live.Decision, m Merge, has bool) ([]live.NewEvent, []live.Problem) {
@@ -748,7 +748,9 @@ func Rekept(typ string, state, now json.RawMessage) (json.RawMessage, error) {
 			return nil, err
 		}
 	}
-	for _, k := range []string{"published", "publishedRev", "versions", "createdBy"} {
+	// A part of a feature's own kind keeps what its feature says is kept
+	// about it (diff.Declare)
+	for _, k := range append([]string{"published", "publishedRev", "versions", "createdBy"}, diff.KeptOf(typ)...) {
 		delete(s, k)
 		if v, ok := n[k]; ok {
 			s[k] = v
@@ -762,6 +764,7 @@ func Rekept(typ string, state, now json.RawMessage) (json.RawMessage, error) {
 			def["version"] = was["version"]
 		}
 	}
+	diff.Landed(typ, s, n)
 	return json.Marshal(s)
 }
 

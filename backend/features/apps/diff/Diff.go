@@ -69,7 +69,11 @@ func Part(typ, id string, before, after json.RawMessage) []Change {
 	case "app":
 		d.walk(root, a, b, manifestKeys)
 	default:
-		d.walk(root, a, b, nil)
+		if k, ok := declaredKind(typ); ok {
+			d.walk(root, a, b, declaredKeys(k))
+		} else {
+			d.walk(root, a, b, nil)
+		}
 	}
 	return d.out
 }
@@ -97,12 +101,15 @@ func definition(typ string, raw json.RawMessage) map[string]any {
 	if json.Unmarshal(raw, &v) != nil || v["$removed"] == true {
 		return nil
 	}
-	if bare[typ] {
+	if kept, ok := isBare(typ); ok {
 		if v["deleted"] == true {
 			return nil
 		}
 		for _, k := range kept {
 			delete(v, k)
+		}
+		if k, ok := declaredKind(typ); ok && k.Strip != nil {
+			k.Strip(v)
 		}
 		return v
 	}

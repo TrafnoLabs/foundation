@@ -137,3 +137,40 @@ func (s Store) Has(ctx context.Context, tenant uint64, hash string) (bool, error
 	}
 	return err == nil, log.Wrap(err)
 }
+
+// CopyTo copies a file to another tenant's, as it is; false when it is not
+// kept here. One that is there already is left alone.
+func (s Store) CopyTo(ctx context.Context, from, to uint64, hash string) (bool, error) {
+	r, kept, ok, err := s.Open(ctx, from, hash)
+	if err != nil || !ok {
+		return false, err
+	}
+	defer r.Close()
+	if have, err := s.Has(ctx, to, hash); err != nil || have {
+		return have, err
+	}
+	if err := trial.Room(ctx, to, kept.Size); err != nil {
+		return false, err
+	}
+	b, err := s.bucket(ctx, to)
+	if err != nil {
+		return false, err
+	}
+	_, err = b.Put(ctx, jetstream.ObjectMeta{Name: hash, Metadata: map[string]string{metaType: kept.Type}}, r)
+	return err == nil, log.Wrap(err)
+}
+
+// Delete takes a file away for good: for one nothing names any more.
+func (s Store) Delete(ctx context.Context, tenant uint64, hash string) error {
+	if !hashed.MatchString(hash) {
+		return nil
+	}
+	b, err := s.bucket(ctx, tenant)
+	if err != nil {
+		return err
+	}
+	if err := b.Delete(ctx, hash); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
+		return log.Wrap(err)
+	}
+	return nil
+}

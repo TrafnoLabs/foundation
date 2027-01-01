@@ -226,13 +226,16 @@ func (r *reader) PartAt(ctx context.Context, tenant uint64, commit string, t liv
 
 // ownerOf is a part's owner as its draft holds it.
 func ownerOf(raw json.RawMessage) string {
+	// A part whose state is its definition (diff.Declare) names its owner
+	// itself
 	var d struct {
+		Owner                 string
 		Prefab, Graph, Entity struct{ Owner string }
 	}
 	if json.Unmarshal(raw, &d) != nil {
 		return ""
 	}
-	return d.Prefab.Owner + d.Graph.Owner + d.Entity.Owner
+	return d.Owner + d.Prefab.Owner + d.Graph.Owner + d.Entity.Owner
 }
 
 // Base is the live.branching hook's Base: a part as branch b's head
@@ -431,7 +434,8 @@ func (r *reader) Changes(ctx context.Context, tenant uint64, b live.Branch, head
 // byState as its definition alone, whatever its versions and times.
 func (r *reader) same(ctx context.Context, tenant uint64, prev PartRef, d Draft, byState bool) bool {
 	v, err := r.at(ctx, tenant, live.Target{Area: live.AreaDefinitions, Type: prev.Type, ID: prev.Target}, prev.Seq)
-	if err == nil && byState {
+	// A part of a feature's own kind says itself what is only kept about it
+	if err == nil && (byState || diff.Declared(d.Type)) {
 		return len(diff.Part(d.Type, d.ID, v, d.Value)) == 0
 	}
 	return err == nil && Equal(v, d.Value)

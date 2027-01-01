@@ -47,6 +47,13 @@ export interface ProgramSearch {
   sources: Record<string, boolean> // library, chronicle, records
 }
 
+// Where a program keeps its own work without asking each time: a project of
+// the Tasks app
+export interface ProgramWork {
+  tenantId: string
+  project: string
+}
+
 export interface ConnectedProgram {
   id: string
   name: string
@@ -54,6 +61,7 @@ export interface ConnectedProgram {
   changes: boolean
   knowledge: boolean
   search: ProgramSearch | null // null is as the person's chat
+  work: ProgramWork | null // null is nowhere: it asks for every change
   withinTenant: boolean // without the person's roles over the whole deployment
   connectedAt: string // RFC 3339
   lastUsedAt?: string
@@ -89,6 +97,12 @@ export const Programs = {
   // How it searches; null is as the person's chat
   async search(request: { id: string; search: ProgramSearch | null }): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/programs/search', request)).data
+  },
+
+  // Where it keeps its own work; null is nowhere. Letting it may be answered
+  // with confirm_needed (useConfirmIdentity)
+  async work(request: { id: string; work: ProgramWork | null }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/programs/work', request)).data
   },
 
   async disconnect(id: string): Promise<ResponseStatus> {

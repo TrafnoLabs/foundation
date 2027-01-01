@@ -3,6 +3,7 @@ package branches
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"slices"
 	"strings"
 
@@ -43,9 +44,16 @@ func KindsOf(c Commit) []string {
 	_ = json.Unmarshal(c.Structured, &pd)
 	seen := map[string]bool{}
 	byType := map[string]string{"entity": KindEntities, "prefab": KindPages, "graph": KindGraphs, "app": KindPages}
+	// A part of a feature's own kind is logic, approved as graphs are
+	kindOf := func(typ string) string {
+		if k, ok := byType[typ]; ok || !diff.Declared(typ) {
+			return k
+		}
+		return KindGraphs
+	}
 	if len(pd) == 0 {
 		for _, p := range c.Parts {
-			seen[byType[p.Type]] = true
+			seen[kindOf(p.Type)] = true
 		}
 	}
 	for _, d := range pd {
@@ -58,7 +66,7 @@ func KindsOf(c Commit) []string {
 			}
 			switch {
 			case rest == "":
-				seen[byType[d.Type]] = true
+				seen[kindOf(d.Type)] = true
 			case d.Type == "entity" && field == "access":
 				seen[KindAccess] = true
 			case d.Type == "app":
@@ -73,7 +81,7 @@ func KindsOf(c Commit) []string {
 					seen[KindPages] = true
 				}
 			default:
-				seen[byType[d.Type]] = true
+				seen[kindOf(d.Type)] = true
 			}
 		}
 	}

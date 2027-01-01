@@ -348,7 +348,7 @@ func TestProgramColumns(t *testing.T) {
 		}
 	}
 	var n int64
-	if err := gdb.Table("connected_programs").Where("within_tenant = ? AND knowledge = ? AND search = ?", false, false, "").Count(&n).Error; err != nil || n != 2 {
+	if err := gdb.Table("connected_programs").Where("within_tenant = ? AND knowledge = ? AND search = ? AND work = ?", false, false, "", "").Count(&n).Error; err != nil || n != 2 {
 		t.Errorf("%d rows, %v", n, err)
 	}
 }
