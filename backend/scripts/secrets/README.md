@@ -12,7 +12,7 @@ Shared by every script here: the mount and role names, `need_vault` (checks the 
 
 ### `init.sh`
 
-Prepares Vault for the server. Safe to run again. It enables the KV v2 mount, writes the `foundation-server` policy (read the bootstrap bundle `server/*`; read and write `config/*` and the other server secrets, and the deployment's NATS keys under `nats/*`), enables AppRole with single-use SecretIDs, and creates `server/db-key` unless it exists. It prints the role ID for `serve --vault-role-id`.
+Prepares Vault for the server. Safe to run again. It enables the KV v2 mount, writes the `foundation-server` policy (read the bootstrap bundle `server/*`; read and write `config/*` and the other server secrets, and the deployment's NATS keys under `nats/*`), enables AppRole with single-use SecretIDs, and creates `server/db-key` unless it exists. It prints the role ID for `serve --vault-role-id`. The policy is `<role>-server`, so a second server with its own `FOUNDATION_VAULT_MOUNT` and `FOUNDATION_VAULT_ROLE` can use the same Vault (`FOUNDATION_VAULT_POLICY` names another policy).
 
 ```sh
 export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=<your token>
