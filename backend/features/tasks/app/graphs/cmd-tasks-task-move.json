@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-move",
   "name": "tasks.task.move",
-  "description": "Moves a task (the target) to a status of its project, between the tasks it was dropped between (after: the one above, before: the one below; both left out puts it last). A move to a done status sets when it was completed; a move out of one clears it.",
+  "description": "Moves a task (the target) to a status of its project, between the tasks it was dropped between (after: the one above, before: the one below; both left out puts it last). A move to a done status sets when it was completed; a move out of one clears it. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.move",
     "title": "Move a task",
-    "description": "Moves a task (the target) to a status of its project, between the tasks it was dropped between (after: the one above, before: the one below; both left out puts it last). A move to a done status sets when it was completed; a move out of one clears it.",
+    "description": "Moves a task (the target) to a status of its project, between the tasks it was dropped between (after: the one above, before: the one below; both left out puts it last). A move to a done status sets when it was completed; a move out of one clears it. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses.",
     "args": {
       "type": "object",
       "properties": {
@@ -114,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nlet t = state;\nlet done = st?.category == \"done\";\nlet tail = first(rows ?? []);\nlet after = string(a.after ?? \"\");\nlet before = string(a.before ?? \"\");\nlet atEnd = after == \"\" \u0026\u0026 before == \"\";\n{problem: t == nil ? \"there is no task \" + target : st == nil ? \"there is no status \" + sid : string(st.project) != string(t.project) ? \"that status is another project's\" : \"\",\n after: atEnd ? (tail == nil || tail._id == target ? \"\" : tail._id) : after, before: before,\n set: fromPairs(concat([[\"status\", st?._id], [\"completedAt\", done ? (t?.completedAt ?? clock) : nil]], done || t?.outAt == nil ? [] : [[\"outAt\", nil], [\"outIn\", nil]]))}"
+        "expr": "let a = args;\nlet t = state;\nlet done = st?.category == \"done\";\nlet tail = first(rows ?? []);\nlet after = string(a.after ?? \"\");\nlet before = string(a.before ?? \"\");\nlet atEnd = after == \"\" \u0026\u0026 before == \"\";\n{problem: t == nil ? \"there is no task \" + target : st == nil ? \"there is no status \" + sid : string(st.project) != string(t.project) ? \"that status is another project's\" : held \u0026\u0026 was?.category == \"todo\" \u0026\u0026 st.category != \"todo\" ? \"only an administrator of the project starts its tasks: ask one to move it out of \" + string(was.name) : \"\",\n after: atEnd ? (tail == nil || tail._id == target ? \"\" : tail._id) : after, before: before,\n set: fromPairs(concat([[\"status\", st?._id], [\"completedAt\", done ? (t?.completedAt ?? clock) : nil]], done || t?.outAt == nil ? [] : [[\"outAt\", nil], [\"outIn\", nil]]))}"
       }
     },
     {
@@ -203,6 +203,84 @@
       "config": {
         "entity": "taskItem",
         "field": "rank"
+      }
+    },
+    {
+      "id": "ofProject",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.project ?? \"none\")"
+      }
+    },
+    {
+      "id": "who",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "itsProject",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "tasksProject",
+        "quiet": true
+      }
+    },
+    {
+      "id": "runs",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "role": "manager"
+      }
+    },
+    {
+      "id": "held",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(p?.adminsStart ?? false) \u0026\u0026 kind != \"app\" \u0026\u0026 !(kind == \"user\" \u0026\u0026 (manages || me in map(p?.admins ?? [], string(#))))"
+      }
+    },
+    {
+      "id": "wasIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.status ?? \"none\")"
+      }
+    },
+    {
+      "id": "was",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "tasksStatus"
       }
     }
   ],
@@ -455,6 +533,116 @@
       "to": {
         "node": "move",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ofProject",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "ofProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "itsProject",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runs",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "itsProject",
+        "pin": "record"
+      },
+      "to": {
+        "node": "held",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "held",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "user"
+      },
+      "to": {
+        "node": "held",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "has"
+      },
+      "to": {
+        "node": "held",
+        "pin": "manages"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "wasIn",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "wasIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "was"
       }
     }
   ]

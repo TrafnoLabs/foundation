@@ -353,6 +353,62 @@ func TestConnect(t *testing.T) {
 		t.Errorf("after the refusals: %+v", w)
 	}
 
+	// Where it keeps its notes, the same way
+	jots := func(id any, v any) (int, any) {
+		t.Helper()
+		status, out := post("/api/v1/identity/programs/notes", map[string]any{"id": id, "notes": v}, true)
+		return status, out["errorCode"]
+	}
+	shelf := map[string]any{"tenantId": "5", "chronicle": "11", "library": "12"}
+	noted := func() *Notes {
+		t.Helper()
+		var row identity.ConnectedProgram
+		if err := gdb.First(&row, worker.ID).Error; err != nil {
+			t.Fatal(err)
+		}
+		return ParseNotes(row.Notes)
+	}
+	if status, _ := jots(wid, shelf); status != 200 || noted() == nil || *noted() != (Notes{5, 11, 12}) {
+		t.Errorf("notes: %d %+v", status, noted())
+	}
+	for what, c := range map[string]struct {
+		id, notes any
+		status    int
+	}{
+		"one that only looks": {strconv.FormatUint(other.ID, 10), shelf, 404},
+		"a tenant not theirs": {wid, map[string]any{"tenantId": "77", "chronicle": "11", "library": "12"}, 403},
+		"no Library":          {wid, map[string]any{"tenantId": "5", "chronicle": "11", "library": "0"}, 400},
+	} {
+		if status, code := jots(c.id, c.notes); status != c.status {
+			t.Errorf("notes, %s: %d %v", what, status, code)
+		}
+	}
+	// What it keeps there is remembered under a name, once
+	programs := identity.Programs{DB: gdb}
+	ctx := context.Background()
+	note := identity.ProgramNote{UserID: 7, TenantID: 5, Place: "chronicle:11", Name: "rules", Ref: "21"}
+	first, err := programs.SaveNote(ctx, note)
+	if err != nil || first.Ref != "21" {
+		t.Fatalf("first: %+v %v", first, err)
+	}
+	note.Ref = "22"
+	if again, err := programs.SaveNote(ctx, note); err != nil || again.Ref != "21" || again.ID != first.ID {
+		t.Errorf("at once: %+v %v", again, err)
+	}
+	first.Hash = "h"
+	if _, err := programs.SaveNote(ctx, *first); err != nil {
+		t.Error(err)
+	}
+	if now, err := programs.Note(ctx, 7, 5, "chronicle:11", "rules"); err != nil || now == nil || now.Hash != "h" {
+		t.Errorf("kept: %+v %v", now, err)
+	}
+	if err := programs.ForgetNote(ctx, first.ID); err != nil {
+		t.Error(err)
+	}
+	if now, err := programs.Note(ctx, 7, 5, "chronicle:11", "rules"); err != nil || now != nil {
+		t.Errorf("forgotten: %+v %v", now, err)
+	}
+
 	// With a second step, allowing it asks who they are, stopping it does not
 	now := time.Now()
 	if err := gdb.Create(&identity.Factor{UserID: 7, Kind: identity.FactorApp, ConfirmedAt: &now}).Error; err != nil {
@@ -366,6 +422,12 @@ func TestConnect(t *testing.T) {
 	}
 	if status, code := keeps(wid, map[string]any{"tenantId": "5", "project": "board-2"}); status != 403 || code != "confirm_needed" || kept().Project != "board-1" {
 		t.Errorf("another project, unconfirmed: %d %v", status, code)
+	}
+	if status, code := jots(wid, shelf); status != 403 || code != "confirm_needed" {
+		t.Errorf("notes, unconfirmed: %d %v", status, code)
+	}
+	if status, _ := jots(wid, nil); status != 200 || noted() != nil {
+		t.Errorf("notes nowhere, unconfirmed: %d %+v", status, noted())
 	}
 	if status, _ := keeps(wid, nil); status != 200 || kept() != nil {
 		t.Errorf("nowhere, unconfirmed: %d %+v", status, kept())

@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-complete",
   "name": "tasks.task.complete",
-  "description": "Completes a task (the target): it moves last into its project's first done status, with when it was completed. Does nothing for a task already in a done status.",
+  "description": "Completes a task (the target): it moves last into its project's first done status, with when it was completed. Does nothing for a task already in a done status. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.complete",
     "title": "Complete a task",
-    "description": "Completes a task (the target): it moves last into its project's first done status, with when it was completed. Does nothing for a task already in a done status.",
+    "description": "Completes a task (the target): it moves last into its project's first done status, with when it was completed. Does nothing for a task already in a done status. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses.",
     "args": {
       "type": "object",
       "properties": {}
@@ -110,7 +110,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let t = state;\nlet cur = find(statuses ?? [], #._id == string(t?.status ?? \"\"));\nlet done = find(statuses ?? [], #.category == \"done\");\nlet tail = first(rows ?? []);\n{problem: t == nil ? \"there is no task \" + target : done == nil ? \"the project has no done status\" : \"\",\n already: (cur?.category ?? \"\") == \"done\",\n after: tail == nil || tail._id == target ? \"\" : tail._id,\n set: {status: done?._id, completedAt: t?.completedAt ?? clock}}"
+        "expr": "let t = state;\nlet cur = find(statuses ?? [], #._id == string(t?.status ?? \"\"));\nlet done = find(statuses ?? [], #.category == \"done\");\nlet tail = first(rows ?? []);\n{problem: t == nil ? \"there is no task \" + target : done == nil ? \"the project has no done status\" : held \u0026\u0026 cur?.category == \"todo\" ? \"only an administrator of the project starts its tasks: ask one to move it out of \" + string(cur.name) : \"\",\n already: (cur?.category ?? \"\") == \"done\",\n after: tail == nil || tail._id == target ? \"\" : tail._id,\n set: {status: done?._id, completedAt: t?.completedAt ?? clock}}"
       }
     },
     {
@@ -220,6 +220,61 @@
       "config": {
         "entity": "taskItem",
         "field": "rank"
+      }
+    },
+    {
+      "id": "ofProject",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.project ?? \"none\")"
+      }
+    },
+    {
+      "id": "who",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "itsProject",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "tasksProject",
+        "quiet": true
+      }
+    },
+    {
+      "id": "runs",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "role": "manager"
+      }
+    },
+    {
+      "id": "held",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(p?.adminsStart ?? false) \u0026\u0026 kind != \"app\" \u0026\u0026 !(kind == \"user\" \u0026\u0026 (manages || me in map(p?.admins ?? [], string(#))))"
       }
     }
   ],
@@ -482,6 +537,86 @@
       "to": {
         "node": "move",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ofProject",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "ofProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "itsProject",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runs",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "itsProject",
+        "pin": "record"
+      },
+      "to": {
+        "node": "held",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "held",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "user"
+      },
+      "to": {
+        "node": "held",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "has"
+      },
+      "to": {
+        "node": "held",
+        "pin": "manages"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "held"
       }
     }
   ]

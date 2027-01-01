@@ -126,3 +126,7 @@ Each asks for `volume.read` every time, also for a picture that is kept already;
 - **Tests**: `kb/live/files_test.go`, `collabservice/impl/RenameFile_test.go`, `editors/files/files.test.ts`, and forge's walk `documentation/walks/089n.cjs` (two people, and a phone's width).
 
 The guides are called **Help** since then: the link an application shows, the settings section and the managed Library, *Axiom Help*. Ids (`documentation`, `axiom-docs`, `kb.documentation`) are as they were.
+
+## Changed in forge 77h-4: a text put in place of one seen before
+
+`POST /kb/collab/files/text {path, text, was}` (`collabservice.SaveText`) replaces the whole of a markdown file, but only while it still holds the version `was`, and answers `{saved, version}` with the version it holds now. A version is `collabservice.TextVersion` of the text. Where the file is open, the text goes through its shared room, so those who have it open see it and nobody's words are lost; a file nobody has open is written and indexed as by any save. A `was` no text has asks for the version and changes nothing. It needs the right to write the file. For a program that keeps a document up to date: on `saved: false` somebody changed it since, so read it again. Test: `go test ./features/kb/services/collabservice/impl -run TestSaveText`.
