@@ -38,6 +38,12 @@ An `.epub` may be attached to a message (`kind.EPUB`), and `chat.attachments` dr
 - A page tells its own place shortly after it opens, since the page before may still be telling where it was left.
 - One server of the reader per process (`wiring`'s `books`), shared by messages and links.
 
+## Changed in forge 81n-5: a place kept by the browser
+
+- **`Visit.Browser`** (`reader.InBrowser(c, bookPath, lookPath)`) keeps place and look in the cookies `reader_place` and `reader_look` in place of JetStream, for a book that anybody with its address reads. They are set by the server, `HttpOnly`, for 400 days from the last page read, and hold the same JSON, so a place still outlives a new text. What comes back in one is checked as any input: a page out of range begins the book again, and a look is made only of what is offered.
+- **`Visit.Last`** is said under the last page of the book. `Welcome.Many` is a first page that names no reader.
+- A reader still at the cover stays there when the text is replaced.
+
 ## Changed in forge 81n-2: talking about a passage
 
 - A `reader.Visit` may take **`Quote`**: *Talk about this* appears when words are selected, and a page of its own takes the passage and what the reader says, so it works with no script too. The words are found in the page before they are posted, never taken as the browser sent them.
