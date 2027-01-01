@@ -291,3 +291,10 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 
 ## Changed in forge 77i: a task a program works on
 `taskItem` has `shownBy` (the connected program that shows its work in the task, such as Claude), `shownState` (what it last said of it) and `shownAt` (when), with the index `byShown`. The tool that shows the work sets them each time, so a page can list what programs are doing now and say how long each has been quiet. Empty for every other task.
+
+## Changed in forge 77j: only administrators start tasks
+
+- **`tasksProject.adminsStart`** (*Only admins start tasks*, off by default): only the project's administrators, and a Tasks manager, take a task out of a status of the category To do. For everybody else `tasks.task.move`, `.update`, `.complete` and `.create`, `tasks.project.changeTasks` and `.importTasks` are refused, with the reason. An agent never may, whatever its role. The app itself may, so that a tracker stays in step. What is started goes on as before, and may be put back. `tasks.project.copy` keeps it.
+- **It is a rule of these commands**, not of the record: `record.update` by someone who may change the task still sets its status. A new command that changes a task's status must ask the same (the node `held` in each).
+- **`tasks.project.addPlanning`** (the target a project) adds the statuses *Planning* and *Planned*, both To do, after the last status that is to do, and leaves out one that is there. `tasks.status.remove` takes one away.
+- Test: `start_test.go`.

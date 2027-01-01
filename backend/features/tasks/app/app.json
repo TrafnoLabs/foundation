@@ -40,21 +40,21 @@
       "graph": "cmd-tasks-task-update",
       "action": "entity:taskItem.update",
       "title": "Change a task",
-      "description": "Changes the fields given of a task (the target): title, assignees, due, start, priority, milestone, labels; given a status of its project it moves there too."
+      "description": "Changes the fields given of a task (the target): title, assignees, due, start, priority, milestone, labels; given a status of its project it moves there too. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses."
     },
     {
       "type": "task.move",
       "graph": "cmd-tasks-task-move",
       "action": "entity:taskItem.update",
       "title": "Move a task",
-      "description": "Moves a task (the target) to a status of its project between the tasks it was dropped between (after, before), setting or clearing when it was completed."
+      "description": "Moves a task (the target) to a status of its project between the tasks it was dropped between (after, before), setting or clearing when it was completed. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses."
     },
     {
       "type": "task.complete",
       "graph": "cmd-tasks-task-complete",
       "action": "entity:taskItem.update",
       "title": "Complete a task",
-      "description": "Moves a task (the target) last into its project's first done status, with when it was completed."
+      "description": "Moves a task (the target) last into its project's first done status, with when it was completed. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses."
     },
     {
       "type": "task.accept",
@@ -187,7 +187,7 @@
       "graph": "cmd-tasks-project-changeTasks",
       "action": "entity:taskItem.update",
       "title": "Change many tasks at once",
-      "description": "Changes tasks of a project (the target) alike: args {tasks, set}, their ids, at most 500, and what to set: any of status (a status of the project; they go there, last), assignees (user ids, replacing them), due and start (YYYY-MM-DD, null for none), priority, milestone and labels (replacing them). What is left out stays as it is."
+      "description": "Changes tasks of a project (the target) alike: args {tasks, set}, their ids, at most 500, and what to set: any of status (a status of the project; they go there, last), assignees (user ids, replacing them), due and start (YYYY-MM-DD, null for none), priority, milestone and labels (replacing them). What is left out stays as it is. On a project whose administrators alone start tasks, only they take a task out of its to-do statuses."
     },
     {
       "type": "project.archiveTasks",
@@ -237,6 +237,13 @@
       "action": "entity:tasksProject.update",
       "title": "Bring a project's tasks in step with it",
       "description": "Run by the Tasks app after a project was archived, brought back or deleted: puts away, brings back or deletes the next of its tasks. Only the app may."
+    },
+    {
+      "type": "project.addPlanning",
+      "graph": "cmd-tasks-project-addPlanning",
+      "action": "entity:tasksStatus.create",
+      "title": "Add Planning and Planned",
+      "description": "Gives a project (the target) the statuses Planning and Planned, after its last to-do status: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove."
     },
     {
       "type": "status.remove",

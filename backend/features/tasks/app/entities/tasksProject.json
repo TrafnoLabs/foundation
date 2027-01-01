@@ -147,6 +147,12 @@
       ]
     },
     {
+      "id": "adminsStart",
+      "name": "Only admins start tasks",
+      "type": "bool",
+      "description": "Whether only the project's administrators take a task out of its to-do statuses, so that nobody else, an agent included, begins what is only planned"
+    },
+    {
       "id": "autoSchedule",
       "name": "Auto-schedule",
       "type": "bool",
