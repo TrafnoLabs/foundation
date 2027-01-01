@@ -401,7 +401,7 @@ func (d Deps) begin(ctx context.Context, s subject, next Move, conns []connectio
 		return err
 	}
 	// Whoever began it: an account moves once at a time
-	moves, _, err := all(ctx, kv, "")
+	moves, _, err := all(ctx, d.JetStream, kv, "")
 	if err != nil {
 		return err
 	}

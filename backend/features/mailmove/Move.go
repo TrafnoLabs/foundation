@@ -34,6 +34,8 @@ import (
 
 var log = logging.In("mailmove").Tags("mail")
 
+const bucketName = "mail_moves"
+
 // The Mail app's names this package knows; everything else of it is read
 // from its entity types.
 const (
@@ -180,9 +182,9 @@ func open(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, erro
 	if js == nil {
 		return nil, log.Code("moves_unavailable").Errorf("moves are not kept on this server")
 	}
-	kv, err := js.KeyValue(ctx, "mail_moves")
+	kv, err := js.KeyValue(ctx, bucketName)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		kv, err = js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: "mail_moves", History: 1,
+		kv, err = js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: bucketName, History: 1,
 			Description: "Mail accounts on their way to another tenant: <user>-<account>"}))
 	}
 	if err != nil {
@@ -233,13 +235,13 @@ func change(ctx context.Context, kv jetstream.KeyValue, k string, fn func(m *Mov
 
 // all are the moves whose key begins with prefix ("" for every one), the
 // newest first.
-func all(ctx context.Context, kv jetstream.KeyValue, prefix string) (map[string]Move, []string, error) {
-	l, err := kv.ListKeys(ctx)
+func all(ctx context.Context, js jetstream.JetStream, kv jetstream.KeyValue, prefix string) (map[string]Move, []string, error) {
+	l, err := natsd.Keys(ctx, js, bucketName)
 	if err != nil {
 		return nil, nil, log.Wrap(err)
 	}
 	out, keys := map[string]Move{}, []string{}
-	for k := range l.Keys() {
+	for _, k := range l {
 		if !strings.HasPrefix(k, prefix) {
 			continue
 		}

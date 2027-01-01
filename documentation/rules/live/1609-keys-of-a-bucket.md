@@ -1,0 +1,1 @@
+**Listing a KV bucket** (forge 099-167): jetstream's `ListKeys` leaves out a key that is written while it reads. Where something is decided from a key not being there, or a list is shown to people, list with `natsd.Keys`.

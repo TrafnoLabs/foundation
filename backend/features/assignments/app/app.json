@@ -12,7 +12,8 @@
     "asgBoard",
     "asgBoardVersion",
     "asgDiscussion",
-    "asgClaim"
+    "asgClaim",
+    "asgView"
   ],
   "commands": [
     {
@@ -523,7 +524,8 @@
         "entity:asgBoard.*",
         "entity:asgBoardVersion.*",
         "entity:asgDiscussion.*",
-        "entity:asgClaim.*"
+        "entity:asgClaim.*",
+        "entity:asgView.*"
       ]
     },
     {
@@ -554,7 +556,11 @@
         "entity:asgDiscussion.update",
         "entity:asgClaim.read",
         "entity:asgClaim.create",
-        "entity:asgClaim.update"
+        "entity:asgClaim.update",
+        "entity:asgView.read",
+        "entity:asgView.create",
+        "entity:asgView.update",
+        "entity:asgView.delete"
       ]
     },
     {

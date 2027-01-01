@@ -76,6 +76,7 @@ import StorageIcon from '@mui/icons-material/Storage'
 import ZoomOutIcon from '@mui/icons-material/ZoomOut'
 import FindReplaceIcon from '@mui/icons-material/FindReplace'
 import FullscreenIcon from '@mui/icons-material/Fullscreen'
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 // Infrastructure (forge 20g)
 import DashboardIcon from '@mui/icons-material/Dashboard'
@@ -536,6 +537,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   zoom_out: ZoomOutIcon,
   find_replace: FindReplaceIcon,
   fullscreen: FullscreenIcon,
+  fullscreen_exit: FullscreenExitIcon,
   more_horiz: MoreHorizIcon,
   restart_alt: RestartAltIcon,
   play_circle: PlayCircleIcon,

@@ -81,7 +81,7 @@ func Mine(args features.ServiceArgs, d Deps) ([]Shown, error) {
 	if err != nil {
 		return nil, err
 	}
-	moves, err := all(ctx, kv, strconv.FormatUint(p.UserID, 10)+"-")
+	moves, err := all(ctx, d.JetStream, kv, strconv.FormatUint(p.UserID, 10)+"-")
 	if err != nil || len(moves) == 0 {
 		return out, err
 	}
