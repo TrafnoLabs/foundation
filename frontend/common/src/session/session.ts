@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { Identity, type Account, type SessionResponse } from '../services/Identity.ts'
+import { renew } from './renew.ts'
 import { withSecondStep } from './secondStep/needed.ts'
 import { setAgreementHandler, setUnauthorizedHandler } from '../services/http/client.ts'
 import { log } from '../logging/Logger.ts'
@@ -47,9 +48,12 @@ function expiryOf(resp: SessionResponse): number | undefined {
   return resp.expiresAt ? Date.parse(resp.expiresAt) : undefined
 }
 
-// Refreshes the session once at a time; false when it has ended
-async function refresh(): Promise<boolean> {
-  if (state.status === 'singleUser') return false
+// Refreshes the session, reading whose it is when that is not known yet;
+// false when it has ended
+const refresh = () => renew(state, () => session.load(), rotate)
+
+// Once at a time
+function rotate(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const resp = await Identity.refresh()
