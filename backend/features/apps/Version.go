@@ -42,6 +42,9 @@ type Version struct {
 	// commands' and queries', and those its prefabs name. A graph keeps
 	// only its last published version, so the app keeps its own.
 	Graphs map[string]cognition.Graph `json:"graphs"`
+	// Parts are the versions of its parts of the kinds features register
+	// (PartKinds), by kind and id.
+	Parts map[string]map[string]int `json:"parts,omitempty"`
 	// Seed are sample records, created at install into the app's own
 	// entity types that have none (forge iteration question 3).
 	Seed        Seed      `json:"seed,omitempty"`

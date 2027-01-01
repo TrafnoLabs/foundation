@@ -65,6 +65,11 @@ func publishSpec() spec {
 			if problems != nil {
 				return nil, problems
 			}
+			more, problems := c.pinKinds(&v)
+			if problems != nil {
+				return nil, problems
+			}
+			parts = append(parts, more...)
 			// The versions' projection and their copy into the tenant
 			// database run before the event lands
 			if _, _, err := c.deps.Projections.Get(c.Context(), c.Principal.TenantID, VersionProjector, VersionTargetType+".-"); err != nil {
@@ -325,6 +330,32 @@ func (c *decision) pin(m apps.Manifest) (apps.Version, []live.Problem) {
 	}
 	slices.SortFunc(problems, func(a, b live.Problem) int { return strings.Compare(a.Path, b.Path) })
 	return v, problems
+}
+
+// pinKinds asks every registered kind of part which of its parts the
+// version holds, at which version, and gives the events they add to the
+// publish.
+func (c *decision) pinKinds(v *apps.Version) ([]live.NewEvent, []live.Problem) {
+	var events []live.NewEvent
+	var problems []live.Problem
+	for _, k := range apps.PartKinds.All(c.reg) {
+		if k.Pin == nil {
+			continue
+		}
+		pinned := k.Pin(apps.Pinning{PartReader: apps.PartReader{Args: c.ServiceArgs, Get: c.published}, App: c.Target.ID, Manifest: v.Manifest, Graphs: v.Graphs})
+		for _, p := range pinned.Problems {
+			p.Path = "parts." + k.ID + "." + p.Path
+			problems = append(problems, p)
+		}
+		if len(pinned.Versions) > 0 {
+			if v.Parts == nil {
+				v.Parts = map[string]map[string]int{}
+			}
+			v.Parts[k.ID] = pinned.Versions
+		}
+		events = append(events, pinned.Events...)
+	}
+	return events, problems
 }
 
 // prefabEnv checks published prefabs against published ones only.

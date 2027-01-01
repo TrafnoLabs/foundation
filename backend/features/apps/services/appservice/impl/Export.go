@@ -121,6 +121,9 @@ func (x *exporter) document(seed bool) (apps.Document, error) {
 			}
 		}
 	}
+	if err := x.other(); err != nil {
+		return x.doc, err
+	}
 	used := apps.Used(x.doc, env(x.d.Registry))
 	x.doc.Primitives.Components, x.doc.Primitives.Nodes = used.Components, used.Nodes
 	if seed {
@@ -174,6 +177,38 @@ func (x *exporter) requiredQueries() {
 			x.doc.AppParts.Graphs = append(x.doc.AppParts.Graphs, part)
 		}
 	}
+}
+
+// other adds the version's parts of the registered kinds, each as its
+// kind reads it at the version pinned.
+func (x *exporter) other() error {
+	r := reader(x.args, x.d)
+	for _, kind := range slices.Sorted(maps.Keys(x.v.Parts)) {
+		k, ok := apps.PartKindOf(x.d.Registry, kind)
+		if !ok || k.Read == nil {
+			return log.Code("app_part_kind").With("kind", kind).Errorf("this server has no parts of the kind %q, which the app has", kind)
+		}
+		for _, id := range slices.Sorted(maps.Keys(x.v.Parts[kind])) {
+			p, err := k.Read(r, id, x.v.Parts[kind][id])
+			if err != nil {
+				return err
+			}
+			g := x.group(p.Owner)
+			if g.Other == nil {
+				g.Other = map[string][]apps.OtherPart{}
+			}
+			g.Other[kind] = append(g.Other[kind], p)
+		}
+	}
+	return nil
+}
+
+// reader is how a registered kind reads the principal's tenant.
+func reader(args features.ServiceArgs, d Deps) apps.PartReader {
+	return apps.PartReader{Args: args, Get: func(projector, key string, into any) bool {
+		raw, ok := get(args.Context(), d.Projections, args.Principal.TenantID, projector, key)
+		return ok && json.Unmarshal(raw, into) == nil
+	}}
 }
 
 // group is the document's group for a part's owner.

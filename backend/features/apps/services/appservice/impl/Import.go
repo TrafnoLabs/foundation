@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -93,6 +94,13 @@ func renamed(doc apps.Document, id string) apps.Document {
 	for i := range out.Parts.Entities {
 		out.Parts.Entities[i].Entity.Owner = own
 	}
+	// A part of a registered kind takes its owner from here, not from
+	// its definition
+	for kind := range out.Parts.Other {
+		for i := range out.Parts.Other[kind] {
+			out.Parts.Other[kind][i].Owner = own
+		}
+	}
 	rename := func(g string) string { return cmp.Or(ids[g], g) }
 	for _, ps := range []*apps.Parts{&out.Parts, &out.TenantParts, &out.AppParts} {
 		for i := range ps.Prefabs {
@@ -142,6 +150,11 @@ func partsOf(doc apps.Document) []docPart {
 		for _, p := range g.ps.Prefabs {
 			out = append(out, docPart{apps.PartPrefab, p.ID, g.name, p.Prefab.Name, p.Version, p.PublishedAt, p.Prefab.Owner, p.Prefab})
 		}
+		for _, kind := range slices.Sorted(maps.Keys(g.ps.Other)) {
+			for _, p := range g.ps.Other[kind] {
+				out = append(out, docPart{kind, p.ID, g.name, p.Name, p.Version, p.PublishedAt, p.Owner, p})
+			}
+		}
 	}
 	return out
 }
@@ -175,7 +188,15 @@ func (s *service) plan(a appservice.ImportArgs, d Deps, doc apps.Document) (apps
 	for _, p := range partsOf(doc) {
 		pp := appservice.PartPlan{Type: p.typ, ID: p.id, Group: p.group, Name: p.name, Status: appservice.PartNew,
 			Document: appservice.PartVersion{Owner: p.owner, Version: p.version, PublishedAt: p.publishedAt}}
-		if dr, ok := part(a.ServiceArgs, d, p.typ, p.id); ok {
+		if k, ok := apps.PartKindOf(d.Registry, p.typ); ok {
+			if here, ok := k.Have(reader(a.ServiceArgs, d), p.def.(apps.OtherPart)); ok {
+				pp.Target = &appservice.PartVersion{Owner: here.Owner, Version: here.Version, UpdatedAt: here.UpdatedAt}
+				pp.Status = appservice.PartDuplicate
+				if here.Same {
+					pp.Status = appservice.PartSame
+				}
+			}
+		} else if dr, ok := part(a.ServiceArgs, d, p.typ, p.id); ok {
 			var def struct{ Owner string }
 			_ = json.Unmarshal(dr.definition(), &def)
 			pp.Target = &appservice.PartVersion{Owner: def.Owner, Version: dr.Published, UpdatedAt: dr.UpdatedAt, Changed: dr.Rev != dr.PublishedRev}
@@ -321,6 +342,20 @@ func (im *importer) importAll() (int, error) {
 	}
 	if err := im.entities(); err != nil {
 		return 0, err
+	}
+	// Parts of the registered kinds, which graphs may name
+	for _, p := range partsOf(im.doc) {
+		k, ok := apps.PartKindOf(im.d.Registry, p.typ)
+		if !ok || k.Write == nil || !im.takes(p.typ, p.id) {
+			continue
+		}
+		err := k.Write(reader(im.args, im.d), p.def.(apps.OtherPart), func(command, target string, a any) (uint64, error) {
+			res, err := im.send(command, target, a)
+			return res.Seq, err
+		})
+		if err != nil {
+			return 0, err
+		}
 	}
 	for _, p := range partsOf(im.doc) {
 		if p.typ != apps.PartGraph || !im.takes(p.typ, p.id) {

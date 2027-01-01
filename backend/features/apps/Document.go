@@ -51,6 +51,9 @@ type Parts struct {
 	Prefabs  []PrefabPart `json:"prefabs"`
 	Graphs   []GraphPart  `json:"graphs"`
 	Entities []EntityPart `json:"entities"`
+	// Other are its parts of the kinds features register (PartKinds), by
+	// kind.
+	Other map[string][]OtherPart `json:"other,omitempty"`
 }
 
 // PrefabPart is a published prefab version in a document.
@@ -138,6 +141,8 @@ type DocumentEnv struct {
 	Query   func(name string) bool // a live query of the server
 	// Contract is a contract defined in Go (forge 07d).
 	Contract func(ref string) (connectors.Contract, bool)
+	// Kinds are the registered kinds of parts.
+	Kinds []PartKind
 }
 
 // CheckDocument is validation of a whole document plus the
@@ -177,6 +182,7 @@ func CheckDocument(d Document, env DocumentEnv) []live.Problem {
 		c.problems = append(c.problems, p)
 	}
 	c.seed()
+	c.checkOther()
 	slices.SortStableFunc(c.problems, func(a, b live.Problem) int { return strings.Compare(a.Path, b.Path) })
 	return c.problems
 }
