@@ -79,6 +79,12 @@ func (s *Server) store(ctx context.Context, tenant uint64, key string, v any) er
 
 func (s *Server) look(ctx context.Context, v Visit) Look {
 	l := firstLook()
+	if v.Browser != nil {
+		if !v.Browser.load(lookCookie, &l) {
+			return firstLook()
+		}
+		return l.clean()
+	}
 	if tokenRE.MatchString(v.Reader) {
 		s.load(ctx, features.GlobalTenantID, "look."+v.Reader, &l)
 	}
@@ -86,6 +92,10 @@ func (s *Server) look(ctx context.Context, v Visit) Look {
 }
 
 func (s *Server) keepLook(ctx context.Context, v Visit, l Look) error {
+	if v.Browser != nil {
+		v.Browser.store(lookCookie, v.Browser.look, l)
+		return nil
+	}
 	if !tokenRE.MatchString(v.Reader) {
 		return nil
 	}
@@ -105,8 +115,12 @@ func placeKey(v Visit, b *opened) (string, bool) {
 
 func (s *Server) place(ctx context.Context, v Visit, b *opened) (Place, bool) {
 	var p Place
-	key, ok := placeKey(v, b)
-	if !ok || !s.load(ctx, v.Tenant, key, &p) {
+	if v.Browser != nil {
+		if !v.Browser.load(placeCookie, &p) {
+			return Place{}, false
+		}
+		p.Block, p.Percent = max(p.Block, 0), min(max(p.Percent, 0), 100)
+	} else if key, ok := placeKey(v, b); !ok || !s.load(ctx, v.Tenant, key, &p) {
 		return Place{}, false
 	}
 	if p.Of != "" && p.Of != b.Key {
@@ -137,6 +151,9 @@ func (b *opened) text(page, block int) string {
 // paragraph, the nearest when several begin alike, else as far into the book
 // as it was.
 func (b *opened) moved(p Place) Place {
+	if p.Page == 0 && p.Block == 0 {
+		return p // still at the cover, which has no words to know it by
+	}
 	best, off := p, 101
 	for n, page := range b.Pages {
 		for k := range page.Blocks {
@@ -168,7 +185,7 @@ func (b *opened) moved(p Place) Place {
 // page has it, or below zero.
 func (s *Server) keepPlace(ctx context.Context, v Visit, b *opened, page, block, percent int) error {
 	key, ok := placeKey(v, b)
-	if !ok || page < 0 || page >= len(b.Pages) {
+	if !ok && v.Browser == nil || page < 0 || page >= len(b.Pages) {
 		return nil
 	}
 	p := Place{Page: page, Block: min(max(block, 0), max(len(b.Pages[page].Blocks)-1, 0)), At: s.now()}
@@ -176,7 +193,9 @@ func (s *Server) keepPlace(ctx context.Context, v Visit, b *opened, page, block,
 	if v.Book != "" {
 		p.Of, p.Text = b.Key, b.text(p.Page, p.Block)
 	}
-	if err := s.store(ctx, v.Tenant, key, p); err != nil {
+	if v.Browser != nil {
+		v.Browser.store(placeCookie, v.Browser.book, p)
+	} else if err := s.store(ctx, v.Tenant, key, p); err != nil {
 		return err
 	}
 	if v.Moved != nil {
