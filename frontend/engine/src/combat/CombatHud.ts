@@ -50,12 +50,13 @@ export class CombatHud {
     container.appendChild(this.el)
   }
 
-  show(on: boolean, words?: Say<'fight'>): void {
+  // Keys are the names of the keys for each stance
+  show(on: boolean, words?: Say<'fight'>, key?: (s: Stance) => string): void {
     this.el.style.display = on ? 'block' : 'none'
     if (words) {
       this.label.textContent = words('health')
       let n = 0
-      for (const [s, b] of this.buttons) b.textContent = `${++n} ${words(s)}`
+      for (const [s, b] of this.buttons) b.textContent = `${key?.(s) ?? ++n} ${words(s)}`
     }
     if (!on) this.log.replaceChildren()
   }

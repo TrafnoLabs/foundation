@@ -28,5 +28,6 @@ func DocumentEnvOf(reg *extensions.Registry) DocumentEnv {
 			return slices.ContainsFunc(live.Queries.All(reg), func(q live.Query) bool { return q.ID == name })
 		},
 		Contract: BuiltinContracts(reg),
+		Kinds:    PartKinds.All(reg),
 	}
 }
