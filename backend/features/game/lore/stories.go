@@ -117,7 +117,7 @@ func biblesRing(d Deps, tenant uint64, ring func()) (stop func()) {
 		return func() {}
 	}
 	return d.Changes.Subscribe(func(c chronicle.Changed) {
-		if c.TenantID == tenant {
+		if c.TenantID == tenant && chronicle.IsProject(c.Scope) {
 			ring()
 		}
 	})

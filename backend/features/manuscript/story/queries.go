@@ -275,7 +275,7 @@ func followIn(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps)
 	}
 	if d.Changes != nil {
 		defer d.Changes.Subscribe(func(c chronicle.Changed) {
-			if c.TenantID == args.Principal.TenantID {
+			if c.TenantID == args.Principal.TenantID && chronicle.IsProject(c.Scope) {
 				ring()
 			}
 		})()

@@ -14,6 +14,7 @@ func (e *Env) memory() entries.Deps {
 	if e == nil {
 		return d
 	}
+	d.Changes = e.ChronicleChanges
 	if e.Chronicle != nil {
 		d.Entries = e.Chronicle()
 	}
