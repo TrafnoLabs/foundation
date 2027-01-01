@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addressOf, headingLine, linkedFile, linkedPicture } from './links.ts'
+import { addressOf, headingAnchors, headingAt, headingLine, linkedFile, linkedPicture } from './links.ts'
 
 test('a relative link leads to a file of the Library', () => {
   const at = ['managed', 'axiom-docs', 'crm', 'getting-started']
@@ -24,4 +24,14 @@ test('an anchor leads to its heading', () => {
   assert.equal(headingLine(text, 'crm-reference'), 1)
   assert.equal(headingLine(text, 'who-may-do-what'), 7)
   assert.equal(headingLine(text, 'nothing'), undefined)
+  assert.equal(headingLine('# Hours\n## Hours\n', 'hours-1'), 2)
+})
+
+test('each heading has an anchor of its own, and a link names one', () => {
+  const list = ['Opening hours', 'Übersicht & Preise', 'Opening hours', ' ']
+  assert.deepEqual(headingAnchors(list), ['opening-hours', 'übersicht--preise', 'opening-hours-1', ''])
+  assert.equal(headingAt(list, '#Opening-Hours'), 0)
+  assert.equal(headingAt(list, '#opening-hours-1'), 2)
+  assert.equal(headingAt(list, '#%C3%BCbersicht--preise'), 1)
+  for (const href of ['#', '#closed', '#%E0']) assert.equal(headingAt(list, href), undefined, href)
 })
