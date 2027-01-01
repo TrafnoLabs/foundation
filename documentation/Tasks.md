@@ -288,3 +288,6 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 ## Changed in forge 77h-3: pictures in a comment
 
 `taskComment.pictures` is a list of files shown under the comment. Whoever may read the comment may open them, as with any record's files. `liveclient.Client.Upload` keeps a file for an entity type's file fields and gives the reference a command then sets.
+
+## Changed in forge 77i: a task a program works on
+`taskItem` has `shownBy` (the connected program that shows its work in the task, such as Claude), `shownState` (what it last said of it) and `shownAt` (when), with the index `byShown`. The tool that shows the work sets them each time, so a page can list what programs are doing now and say how long each has been quiet. Empty for every other task.

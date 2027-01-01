@@ -47,7 +47,7 @@ func Run(ctx context.Context, deps func() Deps, process string, every time.Durat
 			kv, err := open(ctx, js)
 			if err == nil {
 				var moves map[string]Move
-				if moves, _, err = all(ctx, kv, ""); err == nil {
+				if moves, _, err = all(ctx, js, kv, ""); err == nil {
 					for k, m := range moves {
 						if m.Phase == PhaseDone {
 							if now().Sub(m.Ended) > keepFor {

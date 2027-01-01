@@ -437,7 +437,7 @@ func Start(args features.ServiceArgs, d Deps, games []string, to uint64) (string
 	if err != nil {
 		return "", err
 	}
-	busy, err := all(ctx, kv, "")
+	busy, err := all(ctx, d.JetStream, kv, "")
 	if err != nil {
 		return "", err
 	}
