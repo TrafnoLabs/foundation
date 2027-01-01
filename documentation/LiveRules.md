@@ -43,3 +43,5 @@ Known to stand in the way, to be fixed before a second machine: a collaboration 
 
 
 **Changes a program may make to state a service keeps** (forge 77g-6, `documentation/Live.md` › *Changed in forge 77g-6*): give it commands that decide through the service with a dry run, events that carry what was and what becomes, a follower that writes them through the service, and an entry in `changes.Deps.Areas`, so that it is previewed, applied and taken back like anything else; `features/chronicle/entries` is the model.
+
+**Listing a KV bucket** (forge 099-167): jetstream's `ListKeys` leaves out a key that is written while it reads. Where something is decided from a key not being there, or a list is shown to people, list with `natsd.Keys`.
