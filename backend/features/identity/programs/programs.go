@@ -154,6 +154,7 @@ func Register(router gin.IRouter, deps func() Deps) {
 	own.POST("/list", s.list)
 	own.POST("/update", s.update)
 	own.POST("/search", s.search)
+	own.POST("/work", s.work)
 	own.POST("/disconnect", s.disconnect)
 }
 
@@ -424,10 +425,12 @@ type programDTO struct {
 	Changes   bool   `json:"changes"`
 	Knowledge bool   `json:"knowledge"`
 	// Search is how it searches; nil is as the person's chat
-	Search       *knowledge.Settings `json:"search"`
-	WithinTenant bool                `json:"withinTenant"`
-	ConnectedAt  time.Time           `json:"connectedAt"`
-	LastUsedAt   *time.Time          `json:"lastUsedAt,omitempty"`
+	Search *knowledge.Settings `json:"search"`
+	// Work is where it keeps its own work without asking; nil is nowhere
+	Work         *Work      `json:"work"`
+	WithinTenant bool       `json:"withinTenant"`
+	ConnectedAt  time.Time  `json:"connectedAt"`
+	LastUsedAt   *time.Time `json:"lastUsedAt,omitempty"`
 }
 
 func (s server) list(c *gin.Context) {
@@ -445,7 +448,7 @@ func (s server) list(c *gin.Context) {
 	out := []programDTO{}
 	for _, p := range rows {
 		out = append(out, programDTO{ID: strconv.FormatUint(p.ID, 10), Name: p.Name, TenantID: strconv.FormatUint(p.TenantID, 10), Changes: p.Changes,
-			Knowledge: p.Knowledge, Search: knowledge.ParseSettings(p.Search), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
+			Knowledge: p.Knowledge, Search: knowledge.ParseSettings(p.Search), Work: ParseWork(p.Work), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
 	}
 	o := offered.Load()
 	resp := gin.H{"programs": out, "tenants": tenants, "enabled": o != nil && d.Enabled(c.Request.Context())}

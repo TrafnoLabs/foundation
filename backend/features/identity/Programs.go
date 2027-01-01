@@ -39,6 +39,9 @@ type ConnectedProgram struct {
 	Knowledge bool `gorm:"not null;default:false"`
 	// Search is how it searches, as JSON; "" is as their chat.
 	Search string `gorm:"not null;default:''"`
+	// Work is where it keeps its own work without asking each time, as JSON
+	// (programs.Work); "" is nowhere, and then it asks for every change.
+	Work string `gorm:"not null;default:''"`
 	// The code it was approved with, as a hash, and what must come with it.
 	CodeHash    string    `gorm:"uniqueIndex;not null"`
 	CodeExpires time.Time `gorm:"not null"`
@@ -356,6 +359,17 @@ func (p Programs) AllowKnowledge(ctx context.Context, user, id uint64, allow boo
 // is as their chat does. False when it is not theirs.
 func (p Programs) SetSearch(ctx context.Context, user, id uint64, search string) (bool, error) {
 	res := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user).Update("search", search)
+	return res.RowsAffected > 0, res.Error
+}
+
+// SetWork keeps where one of a person's connections may keep its own work, as
+// JSON; "" is nowhere. False when it is not theirs, or may only look.
+func (p Programs) SetWork(ctx context.Context, user, id uint64, work string) (bool, error) {
+	tx := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user)
+	if work != "" {
+		tx = tx.Where("changes = ?", true)
+	}
+	res := tx.Update("work", work)
 	return res.RowsAffected > 0, res.Error
 }
 
