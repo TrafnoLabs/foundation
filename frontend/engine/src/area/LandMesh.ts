@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu'
 import type { LandGround } from './Land.ts'
 import type { Laid } from './GroundMap.ts'
 import { waterMaterial } from './Look.ts'
-import { material } from './Models.ts'
+import { material } from './Parts.ts'
 
 // How the land under an area is drawn (forge 394g-2): one mesh with the
 // ground's picture on it (395a), its edge cut down to the ground about it,

@@ -308,6 +308,7 @@ const SURFACES = {
       })
     },
   },
+  cobbles: { metres: 3, draw: (t) => blocks(t, 10, 9, { gap: 0.012, worn: 2.2, uneven: 0.35 }) },
 } satisfies Record<string, Surface>
 
 export type SurfaceName = keyof typeof SURFACES
