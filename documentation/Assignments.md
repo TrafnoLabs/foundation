@@ -189,3 +189,6 @@ An assignment keeps the workspace it was started in (`asgAssignment.workspace`),
 ## Changed in forge 099-125: *Agents waiting for you* in My day
 
 `assignments.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): questions agents ask the person, steps only they can do (not those that are a task already), changes held for their yes, and work stopped by its budget or time. `asgCall` has the index `by_status`, so that held changes are found without reading every call.
+
+## Changed in forge 77i: a person's view of agents at work
+`asgView` is how one person has the page that shows all agents at work: what they hid and what they see large. Its id is the person's user id, it is theirs alone (nobody else reads it, an administrator included), and it goes with them when a person's own things are exported or deleted. It changes nothing about the work. The page is Forge's.

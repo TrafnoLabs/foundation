@@ -49,6 +49,8 @@ const (
 	// Discussions and claims (forge 49e-2)
 	EntityDiscussion = "asgDiscussion"
 	EntityClaim      = "asgClaim"
+	// How each person has Agents at work (forge 77i)
+	EntityView = "asgView"
 )
 
 // Statuses of an assignment.
