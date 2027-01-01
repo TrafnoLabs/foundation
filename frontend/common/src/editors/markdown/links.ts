@@ -35,17 +35,45 @@ function beside(path: readonly string[], href: string, kinds: RegExp): string | 
   return out.join('/')
 }
 
-// The line (from 1) of the heading an anchor names, as GitHub and Hugo make
-// anchors: lower case, spaces as dashes, punctuation left out
+// The anchor of each heading, in order, as GitHub and Hugo make them: lower
+// case, spaces as dashes, punctuation left out, and -1, -2, … after a repeated one
+export function headingAnchors(headings: readonly string[]): string[] {
+  const seen = new Map<string, number>()
+  return headings.map((h) => {
+    const anchor = slug(h.trim())
+    const n = seen.get(anchor) ?? 0
+    seen.set(anchor, n + 1)
+    return n ? `${anchor}-${n}` : anchor
+  })
+}
+
+// Which of the headings a link such as #opening-hours names
+export function headingAt(headings: readonly string[], href: string): number | undefined {
+  let anchor = href.replace(/^#/, '')
+  try {
+    anchor = decodeURIComponent(anchor)
+  } catch {
+    // as it was written
+  }
+  const at = anchor ? headingAnchors(headings).indexOf(anchor.toLowerCase()) : -1
+  return at < 0 ? undefined : at
+}
+
+// The line (from 1) of the heading an anchor names
 export function headingLine(text: string, anchor: string): number | undefined {
   let fenced = false
+  const at: number[] = []
+  const found: string[] = []
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*(```|~~~)/.test(lines[i])) fenced = !fenced
     const heading = fenced ? undefined : /^#{1,6}\s+(.*?)\s*#*$/.exec(lines[i])?.[1]
-    if (heading !== undefined && slug(heading) === anchor.toLowerCase()) return i + 1
+    if (heading === undefined) continue
+    at.push(i + 1)
+    found.push(heading)
   }
-  return undefined
+  const n = headingAt(found, anchor)
+  return n === undefined ? undefined : at[n]
 }
 
 const slug = (heading: string) =>

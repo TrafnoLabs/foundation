@@ -13,7 +13,12 @@ interface TwilioCall {
 }
 
 interface TwilioDevice {
-  audio: { incoming(on?: boolean): boolean; disconnect(on?: boolean): boolean } | null
+  audio: {
+    incoming(on?: boolean): boolean
+    disconnect(on?: boolean): boolean
+    setInputDevice(id: string): Promise<void>
+    speakerDevices: { set(id: string): Promise<void> }
+  } | null
   register(): Promise<void>
   destroy(): void
   on(event: 'incoming', heard: (call: TwilioCall) => void): unknown
@@ -31,9 +36,10 @@ const patience = 15_000 // ms for Twilio to take the sign-in
 export async function joinTwilio(how: Joining, open: (token: string, options: Options) => TwilioDevice, ring: () => Tones): Promise<Joined> {
   let call: TwilioCall | undefined
   let muted = false
+  let microphone = how.microphone
   // Twilio stops the microphone it was given when a call ends; this one is
   // the line's, so it gets a copy
-  const device = open(how.token, { getUserMedia: () => Promise.resolve(how.microphone.clone()), logLevel: 'error' })
+  const device = open(how.token, { getUserMedia: () => Promise.resolve(microphone.clone()), logLevel: 'error' })
   let late: ReturnType<typeof setTimeout> | undefined
   try {
     await new Promise<void>((resolve, reject) => {
@@ -59,12 +65,26 @@ export async function joinTwilio(how: Joining, open: (token: string, options: Op
   // Its own ringing and hanging up are not played: the person is calling out
   device.audio?.incoming(false)
   device.audio?.disconnect(false)
+  // One that is not connected now leaves the computer's own
+  const speaker = (id: string) => void device.audio?.speakerDevices.set(id).catch(() => {})
+  if (how.speaker) speaker(how.speaker)
   const tones = ring()
   return {
     mute(on) {
       muted = on
       call?.mute(on)
     },
+    async microphone(stream) {
+      const before = microphone
+      microphone = stream // what Twilio asks for next
+      try {
+        await device.audio?.setInputDevice(stream.getAudioTracks()[0]?.getSettings().deviceId ?? 'default')
+      } catch (err) {
+        microphone = before
+        throw err
+      }
+    },
+    speaker: (id) => speaker(id ?? 'default'),
     heard: tones.heard, // the line is silent while the number rings
     leave() {
       tones.leave()

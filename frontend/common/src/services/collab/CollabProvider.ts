@@ -14,6 +14,7 @@ import type * as Y from 'yjs'
 import { live } from '../../live/LiveConnection.ts'
 import { log } from '../../logging/index.ts'
 import { answerFor } from './answer.ts'
+import { applyTogether } from './applyTogether.ts'
 
 const messageSync = 0
 const messageAwareness = 1
@@ -47,6 +48,7 @@ export interface Control {
 
 export interface CollabProviderEvents {
   onConnected(connected: boolean): void
+  // This browser has all the room's document
   onSynced(): void
   onControl(control: Control): void
   // The server closed the room for good, with the HTTP status (404: open
@@ -68,6 +70,9 @@ export class CollabProvider {
   // Every update through the room since joining it, until it asks for this
   // browser's document, which it does once it has sent its own
   private known?: Uint8Array[]
+  // Those of them still to be applied: the room sends every edit it keeps, one
+  // by one, and an editor that drew each would replay the document's history
+  private held: Uint8Array[] = []
   private attempts = 0
   private retryTimer?: ReturnType<typeof setTimeout>
   private destroyed = false
@@ -126,6 +131,7 @@ export class CollabProvider {
     const channel = live.openChannel((payload) => this.receive(payload))
     this.channel = channel
     this.known = []
+    this.held = []
     if (!live.send({ type: 'collab.join', channel: channel.id, fileId: this.fileId })) return // joined on reopen
     this.joined = true
     this.attempts = 0
@@ -173,20 +179,25 @@ export class CollabProvider {
         encoding.writeVarUint(encoder, messageSync)
         if (decoding.peekVarUint(decoder) === syncProtocol.messageYjsSyncStep1) {
           decoding.readVarUint(decoder)
+          // The room asks once it has sent all it keeps
+          applyTogether(this.doc, this.held, this, (err) => logger.Tags('room').warn('an update of the room cannot be read: %s', err))
+          this.held = []
           const answer = answerFor(this.doc, decoding.readVarUint8Array(decoder), this.known ?? [])
           this.known = undefined
           encoding.writeVarUint(encoder, syncProtocol.messageYjsSyncStep2)
           encoding.writeVarUint8Array(encoder, answer)
           this.channel?.send(encoding.toUint8Array(encoder))
+          this.events.onSynced()
           break
         }
         if (this.known) {
-          const copy = decoding.clone(decoder)
-          decoding.readVarUint(copy)
-          this.known.push(decoding.readVarUint8Array(copy))
+          decoding.readVarUint(decoder)
+          const update = decoding.readVarUint8Array(decoder)
+          this.known.push(update)
+          this.held.push(update)
+          break
         }
-        const subtype = syncProtocol.readSyncMessage(decoder, encoder, this.doc, this)
-        if (subtype === syncProtocol.messageYjsSyncStep2) this.events.onSynced()
+        syncProtocol.readSyncMessage(decoder, encoder, this.doc, this)
         break
       }
       case messageAwareness: {

@@ -15,7 +15,7 @@ function setup(refuse?: Error) {
       (token, options) => {
         void options.getUserMedia().then((s) => log.push(`open ${token} with ${String(s)}`))
         return {
-          audio: { incoming: (on) => log.push(`incoming ${on}`) > 0, disconnect: (on) => log.push(`disconnect ${on}`) > 0 },
+          audio: { incoming: (on) => log.push(`incoming ${on}`) > 0, disconnect: (on) => log.push(`disconnect ${on}`) > 0, setInputDevice: (id) => (id === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve(void log.push(`input ${id}`))), speakerDevices: { set: (id) => (log.push(`speaker ${id}`), Promise.reject(new Error('not connected'))) } },
           register: () => (refuse ? Promise.reject(refuse) : Promise.resolve()),
           destroy: () => log.push('destroy'),
           on: (event: string, heard: Heard) => (device[event] = heard),
@@ -53,4 +53,15 @@ test('the sound is lost by the call’s own error, not by a sign-in that ran out
   assert.ok(!log.some((l) => l.startsWith('lost')))
   call.error(new Error('gone'))
   assert.ok(log.at(-1)?.startsWith('lost The sound'))
+})
+
+test('another microphone and speaker during a call', async () => {
+  const { log, join } = setup()
+  const joined = await join()
+  const mic = (id: string) => ({ clone: () => id, getAudioTracks: () => [{ getSettings: () => ({ deviceId: id }) }] }) as unknown as MediaStream
+  await joined.microphone?.(mic('usb'))
+  await assert.rejects(joined.microphone?.(mic('bad')) ?? Promise.resolve())
+  joined.speaker?.('s1')
+  joined.speaker?.(undefined)
+  assert.deepEqual(log.slice(3), ['input usb', 'speaker s1', 'speaker default'])
 })
