@@ -1,0 +1,410 @@
+{
+  "id": "qry-staff-mySteps",
+  "name": "mySteps",
+  "description": "What the caller has to do for people who join, leave or change jobs: params {}. {toDo: [{id, title, note, kind, due, late, person, personName, own (it is for the caller), list (the checklist's name), for, day, checklist (its id; empty when the caller may not open it), forAdmins (it waits for any staff administrator)}], the earliest first, own: [{id, name, for, day, total, done, me (their id in the directory), steps: [{id, title, note, kind, due, state, late, mayTick}]}], the caller's own running checklists with their own steps}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "mySteps",
+    "title": "My steps",
+    "description": "What the caller has to do for people who join, leave or change jobs: params {}. {toDo: [{id, title, note, kind, due, late, person, personName, own (it is for the caller), list (the checklist's name), for, day, checklist (its id; empty when the caller may not open it), forAdmins (it waits for any staff administrator)}], the earliest first, own: [{id, name, for, day, total, done, me (their id in the directory), steps: [{id, title, note, kind, due, state, late, mayTick}]}], the caller's own running checklists with their own steps}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"state\", op: \"eq\", value: \"open\"}]}, sort: [{field: \"due\"}], limit: 2000}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.query",
+      "title": "What is still to do",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "ownQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}, {field: \"state\", op: \"eq\", value: \"active\"}]}, sort: [{field: \"day\"}], limit: 50}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "records.query",
+      "title": "The caller's own checklists",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "ownSQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"checklist\", op: \"in\", value: concat([\"none\"], map(ls ?? [], string(#._id)))}, sort: [{field: \"due\"}], limit: 2000}"
+      }
+    },
+    {
+      "id": "ownS",
+      "type": "records.query",
+      "title": "Their steps",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let names = fromPairs(map(people ?? [], [string(#._id), string(#.name)])); let users = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\"), [string(#.user), string(#.name)])); let mine = filter(open ?? [], #.stopped != true \u0026\u0026 (me != \"\" \u0026\u0026 string(#.doer ?? \"\") == me || may \u0026\u0026 string(#.doer ?? \"\") == \"\"));\n{toDo: map(mine, let d = #; let self = me != \"\" \u0026\u0026 string(find(people ?? [], string(#._id) == string(d.person))?.user ?? \"\") == me; {id: string(d._id), title: string(d.title), note: string(d.note ?? \"\"), kind: string(d.kind ?? \"do\"), due: string(d.due ?? \"\"), late: string(d.due ?? \"\") != \"\" \u0026\u0026 string(d.due) \u003c today, person: string(d.person), personName: string(names[string(d.person)] ?? \"somebody\"), own: self, list: string(d.list ?? \"\"), \"for\": string(d[\"for\"] ?? \"joining\"), day: string(d.day ?? \"\"), checklist: self || may || string(d.approver ?? \"\") == me ? string(d.checklist) : \"\", forAdmins: string(d.doer ?? \"\") == \"\"}),\n own: map(ls ?? [], let l = #; {id: string(l._id), name: string(l.name), \"for\": string(l[\"for\"] ?? \"joining\"), day: string(l.day ?? \"\"), total: int(l.total ?? 0), done: int(l.done ?? 0), me: string(l.person), steps: sortBy(map(filter(ss ?? [], string(#.checklist) == string(l._id) \u0026\u0026 string(#.doer ?? \"\") == me), ({id: string(#._id), title: string(#.title), note: string(#.note ?? \"\"), kind: string(#.kind ?? \"do\"), who: string(#.who ?? \"admins\"), named: string(#.named ?? \"\"), doer: string(#.doer ?? \"\"), doerName: string(#.doer ?? \"\") == \"\" ? \"\" : string(users[string(#.doer)] ?? \"Somebody\"), days: int(#.days ?? 0), due: string(#.due ?? \"\"), moved: #.moved == true, state: string(#.state ?? \"open\"), late: string(#.state ?? \"open\") == \"open\" \u0026\u0026 #.stopped != true \u0026\u0026 string(#.due ?? \"\") != \"\" \u0026\u0026 string(#.due) \u003c today, doneAt: string(#.doneAt ?? \"\"), doneByName: string(#.doneBy ?? \"\") == \"\" ? \"\" : string(users[string(#.doneBy)] ?? \"A staff administrator\"), mayTick: #.stopped != true \u0026\u0026 (may || me != \"\" \u0026\u0026 string(#.doer ?? \"\") == me), person: string(#.person), rank: int(#.rank ?? 0)})), #.due + string(1000 + #.rank))})}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ownQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ownQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ownSQ",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "ownSQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownS",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "ownS",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ss"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

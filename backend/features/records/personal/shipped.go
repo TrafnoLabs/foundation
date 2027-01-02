@@ -129,7 +129,7 @@ func ContributeShipped(reg *extensions.Registry) {
 	// Somebody who deletes their account is out of the directory too; the time
 	// off they took stays with the business, which answers for it, as does
 	// what was agreed with them, until a staff administrator deletes it
-	Add(reg, "staff", append(append(Stay(Work, "staffAdjust", "staffClaim", "staffExpense", "staffPrivateWork", "staffTimeOff"), Stay(Proof, "staffConfirm", "staffEdition", "staffFile", "staffPaper", "staffPay", "staffPrivate")...), Goes("staffPerson", Of("user")))...)
+	Add(reg, "staff", append(append(Stay(Work, "staffAdjust", "staffChecklist", "staffClaim", "staffExpense", "staffPrivateWork", "staffStep", "staffTimeOff"), Stay(Proof, "staffConfirm", "staffEdition", "staffFile", "staffPaper", "staffPay", "staffPrivate")...), Goes("staffPerson", Of("user")))...)
 	Add(reg, "store", append(Stay(Work, "storeImport", "storeStock"), append(Stay(Proof, "storeRefund"),
 		Goes("storePrint", Of("who")), Goes("storeSide", Of("user")))...)...)
 	Add(reg, "support", append(Stay(Work, "supEntry", "supTeam", "supTicket", "supTicketTask", "supPolicy", "supDraft", "supHelper", "supHelperRun", "supSurvey", "supRating", "supChat", "supHelp", "supSection", "supArticle", "supHelpNote", "supHelpMiss"), Goes("supReply", Of("owner")))...)
