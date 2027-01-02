@@ -82,11 +82,42 @@
       }
     },
     {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
       "id": "peopleQ",
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 200
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -99,7 +130,7 @@
       "title": "The directory",
       "position": {
         "x": 340,
-        "y": 0
+        "y": 200
       },
       "config": {
         "entity": "staffPerson"
@@ -110,7 +141,7 @@
       "type": "data.now",
       "position": {
         "x": 0,
-        "y": 400
+        "y": 800
       }
     },
     {
@@ -118,7 +149,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "string",
@@ -130,7 +161,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -150,7 +181,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -177,7 +208,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let a = args;\nr == nil ? \"this person is not in the directory any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give their name\" : len(trim(string(a.name ?? \"\"))) \u003e 200 ? \"a name holds at most 200 characters\"\n  : any([a.jobTitle, a.location, a.email, a.phone], len(string(# ?? \"\")) \u003e 200) ? \"a job title, place, email or phone holds at most 200 characters\"\n  : trim(string(a.email ?? \"\")) != \"\" \u0026\u0026 !(trim(string(a.email)) matches \"^[^@ ]+@[^@ ]+$\") ? \"this is not an email address\"\n  : !(string(a.kind ?? \"\") in [\"\", \"employee\", \"contractor\", \"other\"]) ? \"kind is employee, contractor or other\"\n  : string(a.starts ?? \"\") != \"\" \u0026\u0026 !(string(a.starts) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the first day is a date, such as 2026-12-31\"\n  : string(a.team ?? \"\") != \"\" \u0026\u0026 t == nil ? \"there is no such team\"\n  : any(a.alsoManagers ?? [], let m = string(#); m == id || !any(people ?? [], string(#._id) == m)) ? \"every other manager is somebody else in the directory\"\n  : string(a.user ?? \"\") != \"\" \u0026\u0026 any(people ?? [], string(#.user ?? \"\") == string(a.user) \u0026\u0026 string(#._id) != id) ? \"this sign-in is somebody else's in the directory already\"\n  : problem"
+        "expr": "let a = args;\nr == nil ? \"this person is not in the directory any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give their name\" : a.user != nil \u0026\u0026 trim(string(a.user)) != string(r.user ?? \"\") \u0026\u0026 !(keeps \u0026\u0026 kind == \"user\") ? \"only a staff administrator changes whose account it is, since it opens their private records\" : len(trim(string(a.name ?? \"\"))) \u003e 200 ? \"a name holds at most 200 characters\"\n  : any([a.jobTitle, a.location, a.email, a.phone], len(string(# ?? \"\")) \u003e 200) ? \"a job title, place, email or phone holds at most 200 characters\"\n  : trim(string(a.email ?? \"\")) != \"\" \u0026\u0026 !(trim(string(a.email)) matches \"^[^@ ]+@[^@ ]+$\") ? \"this is not an email address\"\n  : !(string(a.kind ?? \"\") in [\"\", \"employee\", \"contractor\", \"other\"]) ? \"kind is employee, contractor or other\"\n  : string(a.starts ?? \"\") != \"\" \u0026\u0026 !(string(a.starts) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the first day is a date, such as 2026-12-31\"\n  : string(a.team ?? \"\") != \"\" \u0026\u0026 t == nil ? \"there is no such team\"\n  : any(a.alsoManagers ?? [], let m = string(#); m == id || !any(people ?? [], string(#._id) == m)) ? \"every other manager is somebody else in the directory\"\n  : string(a.user ?? \"\") != \"\" \u0026\u0026 any(people ?? [], string(#.user ?? \"\") == string(a.user) \u0026\u0026 string(#._id) != id) ? \"this sign-in is somebody else's in the directory already\"\n  : problem"
       }
     },
     {
@@ -185,7 +216,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -233,6 +264,16 @@
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
     {
       "from": {
         "node": "peopleQ",
@@ -381,6 +422,26 @@
       "to": {
         "node": "why",
         "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "why",
+        "pin": "keeps"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
       }
     },
     {

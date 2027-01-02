@@ -1,0 +1,96 @@
+{
+  "id": "staffPay",
+  "name": "Pay",
+  "description": "What was agreed that somebody is paid, from a day on. A note only: nothing is paid or worked out from it. Read only by the person and the staff administrators, signed in with a second step, and closed to AI. Changed only by the app's commands (staff.pay.*).",
+  "titleField": "from",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose it is, by id in the staff directory; kept when they are taken out of it",
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here, who reads it; kept in step with the directory"
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Always true: no model is given it"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "date",
+      "description": "The first day it holds",
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "How much",
+      "required": true
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "In what, by its three letters, such as usd"
+    },
+    {
+      "id": "per",
+      "name": "Per",
+      "type": "enum",
+      "description": "For how long",
+      "options": [
+        {
+          "id": "year",
+          "name": "Year"
+        },
+        {
+          "id": "month",
+          "name": "Month"
+        },
+        {
+          "id": "hour",
+          "name": "Hour"
+        }
+      ],
+      "default": "year"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "Such as what it includes; the person reads it too"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep() || principal.kind == 'user' && string(record.user ?? '') == principal.user && principal.secondStep()",
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "commands": [
+      "staff.pay.add",
+      "staff.pay.update",
+      "staff.pay.delete",
+      "staff.private.delete",
+      "staff.private.follow"
+    ]
+  },
+  "owner": "app:staff"
+}

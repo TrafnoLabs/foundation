@@ -1,0 +1,172 @@
+{
+  "id": "staff-onSignIn",
+  "name": "Somebody's sign-in changed",
+  "description": "When the staff directory gives somebody another account, or none, gives their private records to that one, so that the account before no longer opens them.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "moved",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "\"user\" in keys(v ?? {}) \u0026\u0026 string(v.user ?? \"\") != string(o?.user ?? \"\")"
+      }
+    },
+    {
+      "id": "movedIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.private.follow"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "moved",
+        "pin": "value"
+      },
+      "to": {
+        "node": "movedIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "movedIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "movedIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}

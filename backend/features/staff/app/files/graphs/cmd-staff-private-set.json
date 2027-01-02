@@ -1,0 +1,666 @@
+{
+  "id": "cmd-staff-private-set",
+  "name": "staff.private.set",
+  "description": "Changes what is given of somebody's private details, which only they and the staff administrators read; the target is the person's id in the staff directory: args {homeAddress?, personalEmail?, personalPhone?, birthDate?, contacts?, idNumbers?, note?}; an empty one is taken away. People change their own, but for idNumbers and note, which a staff administrator writes. Needs two-factor sign-in.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "private.set",
+    "title": "Change private details",
+    "description": "Changes what is given of somebody's private details, which only they and the staff administrators read; the target is the person's id in the staff directory: args {homeAddress?, personalEmail?, personalPhone?, birthDate?, contacts?, idNumbers?, note?}; an empty one is taken away. People change their own, but for idNumbers and note, which a staff administrator writes. Needs two-factor sign-in.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "homeAddress": {
+          "type": "string",
+          "description": "Where they live; empty for nothing"
+        },
+        "personalEmail": {
+          "type": "string",
+          "description": "Their own email address; empty for none"
+        },
+        "personalPhone": {
+          "type": "string",
+          "description": "Their own phone; empty for none"
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "When they were born, 1990-12-31; empty for not known"
+        },
+        "contacts": {
+          "type": "array",
+          "description": "Whom to call in an emergency, at most three: {name, relation, phone}; an empty list for nobody",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Their name"
+              },
+              "relation": {
+                "type": "string",
+                "description": "Who they are to the person, such as sister"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Their phone"
+              }
+            }
+          }
+        },
+        "idNumbers": {
+          "type": "array",
+          "description": "ID numbers, at most five, such as a tax number: {label, number}; only a staff administrator writes them",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "What it is"
+              },
+              "number": {
+                "type": "string",
+                "description": "The number"
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "A note the person reads too; only a staff administrator writes it"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffPrivate",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "keeps",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a \u0026\u0026 k == \"user\""
+      }
+    },
+    {
+      "id": "uid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "k == \"user\" ? string(u ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.get",
+      "title": "The person",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "priv",
+      "type": "records.get",
+      "title": "Their private details",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "own",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "uid != \"\" \u0026\u0026 string((p?.user ?? r?.user) ?? \"\") == uid"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; !keeps \u0026\u0026 !own ? \"only the person and a staff administrator do this\" : !step ? \"set up two-factor sign-in under your account first: private records are open only to those who have it\" : p == nil \u0026\u0026 r == nil ? \"this person is not in the directory any more\"\n  : !keeps \u0026\u0026 (a.idNumbers != nil || a.note != nil) ? \"a staff administrator writes the ID numbers and the note\" : len(a) == 0 ? \"say what to change\"\n  : len(string(a.homeAddress ?? \"\")) \u003e 500 ? \"an address holds at most 500 characters\" : len(string(a.personalPhone ?? \"\")) \u003e 50 ? \"a phone holds at most 50 characters\" : len(string(a.personalEmail ?? \"\")) \u003e 200 ? \"an email address holds at most 200 characters\" : trim(string(a.personalEmail ?? \"\")) != \"\" \u0026\u0026 !(trim(string(a.personalEmail)) matches \"^[^@ ]+@[^@ ]+$\") ? \"this is not an email address\"\n  : string(a.birthDate ?? \"\") != \"\" \u0026\u0026 !(string(a.birthDate) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the date of birth is a date, such as 1990-12-31\" : string(a.birthDate ?? \"\") \u003e string(at)[:10] ? \"the date of birth is still to come\"\n  : len(a.contacts ?? []) \u003e 3 ? \"give at most three people to call\" : any(a.contacts ?? [], trim(string(#.name ?? \"\")) == \"\" || trim(string(#.phone ?? \"\")) == \"\") ? \"give the name and the phone of everybody to call\" : any(a.contacts ?? [], len(string(#.name ?? \"\")) \u003e 200 || len(string(#.relation ?? \"\")) \u003e 200 || len(string(#.phone ?? \"\")) \u003e 50) ? \"a name holds at most 200 characters, a phone 50\"\n  : len(a.idNumbers ?? []) \u003e 5 ? \"give at most five ID numbers\" : any(a.idNumbers ?? [], trim(string(#.label ?? \"\")) == \"\" || trim(string(#.number ?? \"\")) == \"\") ? \"give every ID number with what it is\" : any(a.idNumbers ?? [], len(string(#.label ?? \"\")) \u003e 100 || len(string(#.number ?? \"\")) \u003e 100) ? \"an ID number holds at most 100 characters\"\n  : len(string(a.note ?? \"\")) \u003e 2000 ? \"a note holds at most 2000 characters\" : \"\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; let s = fromPairs(concat(toPairs(fromPairs(map(filter([[\"homeAddress\", a.homeAddress], [\"personalEmail\", a.personalEmail], [\"personalPhone\", a.personalPhone], [\"birthDate\", a.birthDate], [\"note\", a.note]], #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))]))), a.contacts == nil ? [] : [[\"contacts\", map(a.contacts, ({name: trim(string(#.name ?? \"\")), relation: trim(string(#.relation ?? \"\")), phone: trim(string(#.phone ?? \"\"))}))]], a.idNumbers == nil ? [] : [[\"idNumbers\", map(a.idNumbers, ({label: trim(string(#.label ?? \"\")), number: trim(string(#.number ?? \"\"))}))]]));\nlet now2 = fromPairs(concat(toPairs(r ?? {}), toPairs(s))); let full = string(now2.homeAddress ?? \"\") != \"\" \u0026\u0026 len(now2.contacts ?? []) \u003e 0;\nfromPairs(concat(toPairs(s), full == (r?.filledAt != nil) ? [] : [[\"filledAt\", full ? string(at) : nil]]))"
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r != nil ? [{id: string(id), set: s}] : [{id: string(id), values: fromPairs(concat(filter(toPairs(s), #[1] != nil), [[\"person\", string(id)], [\"name\", string(p?.name ?? \"\")], [\"closedToAi\", true]], string(p?.user ?? \"\") == \"\" ? [] : [[\"user\", string(p.user)]]))}]"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "ownIf",
+      "type": "flow.branch",
+      "title": "By the person?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{values: {person: string(id), what: \"told\"}}]"
+      }
+    },
+    {
+      "id": "followed",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivateWork"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "p",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keeps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "keeps"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "why",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "why",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "set",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ownIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "followed",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "ownIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "followed",
+        "pin": "then"
+      }
+    }
+  ]
+}

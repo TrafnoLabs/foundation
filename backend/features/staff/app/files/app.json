@@ -2,7 +2,7 @@
   "id": "staff",
   "name": "Staff",
   "icon": "badge",
-  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Everybody in the tenant but its guests uses it; staff administrators keep it.",
+  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Private details, pay and files are kept apart, for the person and the staff administrators alone. Everybody in the tenant but its guests uses it; staff administrators keep it.",
   "entities": [
     "staffPerson",
     "staffTeam",
@@ -17,7 +17,11 @@
     "billingExpense",
     "billingVendor",
     "billingAccount",
-    "billingSettings"
+    "billingSettings",
+    "staffPrivate",
+    "staffPay",
+    "staffFile",
+    "staffPrivateWork"
   ],
   "commands": [
     {
@@ -327,6 +331,69 @@
       "action": "entity:staffExpense.delete",
       "title": "Delete an expense",
       "description": "Deletes the target expense and its receipt, while its claim is not sent."
+    },
+    {
+      "type": "private.set",
+      "graph": "cmd-staff-private-set",
+      "action": "entity:staffPrivate.update",
+      "title": "Change private details",
+      "description": "Changes what is given of somebody's private details, which only they and the staff administrators read; the target is the person's id in the staff directory: args {homeAddress?, personalEmail?, personalPhone?, birthDate?, contacts?, idNumbers?, note?}; an empty one is taken away. People change their own, but for idNumbers and note, which a staff administrator writes. Needs two-factor sign-in."
+    },
+    {
+      "type": "private.delete",
+      "graph": "cmd-staff-private-delete",
+      "action": "entity:staffPrivate.delete",
+      "title": "Delete private records",
+      "description": "Deletes everything private kept of somebody, for good: their details, their pay and their files. The target is the person's id in the staff directory. What they did, and their place in the directory, stay. Nothing brings it back. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "private.follow",
+      "graph": "cmd-staff-private-follow",
+      "action": "entity:staffPrivate.update",
+      "title": "Keep whose private records are in step",
+      "description": "Gives the private records of the target person to the account the staff directory names. Sent by the app itself when that changes."
+    },
+    {
+      "type": "pay.add",
+      "graph": "cmd-staff-pay-add",
+      "action": "entity:staffPay.create",
+      "title": "Add what somebody is paid",
+      "description": "Notes at the target id what was agreed that somebody is paid from a day on: args {person, from, amount, currency?, per?, note?}. Nothing is paid or worked out from it. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "pay.update",
+      "graph": "cmd-staff-pay-update",
+      "action": "entity:staffPay.update",
+      "title": "Change what somebody is paid",
+      "description": "Changes what is given of the target line of pay: args {from?, amount?, currency?, per?, note?}. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "pay.delete",
+      "graph": "cmd-staff-pay-delete",
+      "action": "entity:staffPay.delete",
+      "title": "Delete a line of pay",
+      "description": "Deletes the target line of pay for good, from the history too. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "file.add",
+      "graph": "cmd-staff-file-add",
+      "action": "entity:staffFile.create",
+      "title": "Add a file about somebody",
+      "description": "Keeps a file about somebody at the target id: args {person, file, title?, kind?, date?, shared?}, the file one the caller uploaded for staffFile, at most 25 MB. The person sees it only when shared is true. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "file.update",
+      "graph": "cmd-staff-file-update",
+      "action": "entity:staffFile.update",
+      "title": "Change a file about somebody",
+      "description": "Changes what is given of the target file: args {title?, kind?, date?, shared?}. Another version of it is a file of its own. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "file.delete",
+      "graph": "cmd-staff-file-delete",
+      "action": "entity:staffFile.delete",
+      "title": "Delete a file about somebody",
+      "description": "Deletes the target file for good, from the history too. Only a staff administrator with two-factor sign-in may."
     }
   ],
   "queries": [
@@ -402,6 +469,16 @@
       "name": "claimsToDecide",
       "graph": "qry-staff-claimsToDecide",
       "description": "The expense claims that wait for the caller: params {}. {claims: [{id, title, person, personName, user, state (draft, sent, back, approved or paid), total, count, gaps (how many expenses are not finished), sentAt, decidedBy, decidedByName, decidedAt, reason, paidAt, paidHow} and toMe (whether the caller is their manager)] to approve, those for whom they are the manager and, for a staff administrator, everybody's, toPay (the approved ones, for a staff administrator to pay back), currency}, the oldest first."
+    },
+    {
+      "name": "private",
+      "graph": "qry-staff-private",
+      "description": "What only somebody and the staff administrators see of them: params {person}. {may: false} for anybody else. {may, needsSecondStep (two-factor sign-in must be set up first; nothing more is given), own (whether it is the caller), mayChange (a staff administrator, who changes all of it; the person changes their own details), details: {homeAddress, personalEmail, personalPhone, birthDate, contacts: [{name, relation, phone}], idNumbers: [{label, number}], note, filledAt} (null when nothing is kept), pay: [{id, from, amount, currency, per, note, now (whether it holds today)}] and files: [{id, title, kind, file, date, shared}], the latest first, currency (the usual one)}."
+    },
+    {
+      "name": "privateLeft",
+      "graph": "qry-staff-privateLeft",
+      "description": "For a staff administrator, who left or is out of the staff directory while private records of theirs are kept: params {}. {may (whether the caller is one), needsSecondStep, people: [{id, name, left (their last day; empty for somebody out of the directory)}]}."
     }
   ],
   "tools": [
@@ -467,7 +544,7 @@
       "id": "staffAdmin",
       "title": "Staff administrator",
       "installer": true,
-      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back",
+      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back. With two-factor sign-in, also reads and keeps everybody's private details, pay and files",
       "actions": [
         "entity:staffPerson.*",
         "entity:staffTeam.*",
@@ -477,14 +554,18 @@
         "entity:staffCategory.*",
         "entity:staffSettings.*",
         "entity:staffClaim.*",
-        "entity:staffExpense.*"
+        "entity:staffExpense.*",
+        "entity:staffPrivate.*",
+        "entity:staffPay.*",
+        "entity:staffFile.*",
+        "entity:staffPrivateWork.create"
       ]
     },
     {
       "id": "staffMember",
       "title": "Staff member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them",
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them. With two-factor sign-in, reads their own private details, pay and the files shared with them",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffPerson.update",
@@ -503,7 +584,13 @@
         "entity:staffExpense.read",
         "entity:staffExpense.create",
         "entity:staffExpense.update",
-        "entity:staffExpense.delete"
+        "entity:staffExpense.delete",
+        "entity:staffPrivate.read",
+        "entity:staffPrivate.create",
+        "entity:staffPrivate.update",
+        "entity:staffPay.read",
+        "entity:staffFile.read",
+        "entity:staffPrivateWork.create"
       ],
       "rowRules": {
         "staffTimeOff": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
@@ -516,7 +603,7 @@
       "id": "staffKeeper",
       "byApp": true,
       "title": "Staff keeper",
-      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts; grant it to no one",
+      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts, and deleted private records are erased; grant it to no one",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffTeam.read",
@@ -537,7 +624,11 @@
         "entity:billingAccount.read",
         "entity:billingAccount.create",
         "entity:billingSettings.create",
-        "entity:billingSettings.read"
+        "entity:billingSettings.read",
+        "entity:staffPrivate.*",
+        "entity:staffPay.*",
+        "entity:staffFile.*",
+        "entity:staffPrivateWork.*"
       ]
     }
   ],
@@ -583,6 +674,24 @@
       "needs": [
         "billing"
       ]
+    },
+    {
+      "id": "onPrivateWork",
+      "graph": "staff-onPrivateWork",
+      "title": "Private records to follow up",
+      "description": "When somebody changed their own private details, tells the staff administrators that they did, and not what; when some were deleted, erases them from the history with their files. It is given ids only."
+    },
+    {
+      "id": "onPrivateNight",
+      "graph": "staff-onPrivateNight",
+      "title": "Erase deleted private records",
+      "description": "Every night, erases what is left of private records that were deleted, with their files."
+    },
+    {
+      "id": "onSignIn",
+      "graph": "staff-onSignIn",
+      "title": "Somebody's sign-in changed",
+      "description": "When the staff directory gives somebody another account, or none, gives their private records to that one, so that the account before no longer opens them."
     }
   ],
   "requires": {
