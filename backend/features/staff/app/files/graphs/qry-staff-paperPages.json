@@ -1,0 +1,218 @@
+{
+  "id": "qry-staff-paperPages",
+  "name": "paperPages",
+  "description": "For a staff administrator, the pages of Docs they may read, to choose the one a policy is written in: {pages: [{id, title}], those changed last first}, empty without Docs.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "paperPages",
+    "title": "Pages for a policy",
+    "description": "For a staff administrator, the pages of Docs they may read, to choose the one a policy is written in: {pages: [{id, title}], those changed last first}, empty without Docs.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"trashedAt\", value: nil}, sort: [{field: \"_updatedAt\", desc: true}], limit: may ? 500 : 1, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage",
+        "quiet": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{pages: !may ? [] : map(ps ?? [], ({id: string(#._id), title: string(#.title ?? \"\") == \"\" ? \"Untitled\" : string(#.title)}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

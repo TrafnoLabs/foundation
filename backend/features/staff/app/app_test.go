@@ -27,14 +27,14 @@ func TestDocument(t *testing.T) {
 	}
 	m := d.Manifest
 	for _, e := range m.Entities {
-		if strings.HasPrefix(e, "people") || strings.HasPrefix(e, "billing") {
-			continue // the time away and the draft expenses it writes
+		if strings.HasPrefix(e, "people") || strings.HasPrefix(e, "billing") || e == "docsPage" {
+			continue // the time away and the draft expenses it writes, and the pages it copies
 		}
 		if !slices.Contains(types, e) {
 			t.Errorf("entity %s has no file", e)
 		}
 	}
-	need := []string{}
+	need := []string{"fn-staff-publishPaper"} // which the page of a policy calls
 	for _, c := range m.Commands {
 		need = append(need, c.Graph)
 	}

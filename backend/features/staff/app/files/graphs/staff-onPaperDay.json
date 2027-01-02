@@ -1,0 +1,1088 @@
+{
+  "id": "staff-onPaperDay",
+  "name": "Policies to confirm, each morning",
+  "description": "Every morning asks those whose first day it is, reminds whoever has until tomorrow or is late, each once for a version, and on Mondays tells the staff administrators how many are late, as the app.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "at": "07:00"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "papersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"title\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "papers",
+      "type": "records.query",
+      "title": "The policies",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "edQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"askedAt\", desc: true}], limit: 2000, fields: [\"paper\", \"number\", \"title\", \"askAgain\", \"askedAt\", \"askedBy\", \"changes\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Their versions",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "conQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"at\", desc: true}], limit: 5000}"
+      }
+    },
+    {
+      "id": "cons",
+      "type": "records.query",
+      "title": "Who confirmed",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffConfirm"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "staff.papers",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "which",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ago = date(today).AddDate(0, 0, -3).Format(\"2006-01-02\"); let next = date(today).AddDate(0, 0, 1).Format(\"2006-01-02\"); concat(map(filter(rows ?? [], #.state == \"due\" \u0026\u0026 #.since \u003e= ago), ({a: #, how: \"ask\"})), map(filter(rows ?? [], #.state == \"due\" \u0026\u0026 #.due \u003c= next \u0026\u0026 #.since \u003c today), ({a: #, how: \"soon\"})), map(filter(rows ?? [], #.state == \"late\" \u0026\u0026 #.due \u003e= ago), ({a: #, how: \"late\"})))"
+      }
+    },
+    {
+      "id": "wantQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 2000, fields: [\"paper\", \"readers\"]}"
+      }
+    },
+    {
+      "id": "edR",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "wrong",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let want = fromPairs(map(filter(papers ?? [], int(#.number ?? 0) \u003e 0), let d = #; [string(d._id), sort(uniq(map(filter(people ?? [], let q = #; string(q.user ?? \"\") != \"\" \u0026\u0026 (string(q.left ?? \"\") == \"\" || string(q.left) \u003e= today) \u0026\u0026 any(d.teams ?? [], string(#) == string(q.team ?? \"\"))), string(#.user))))])); any(papers ?? [], want[string(#._id)] != nil \u0026\u0026 string(toJSON(want[string(#._id)])) != string(toJSON(#.readers ?? []))) || any(eds ?? [], want[string(#.paper)] != nil \u0026\u0026 string(toJSON(want[string(#.paper)])) != string(toJSON(#.readers ?? [])))"
+      }
+    },
+    {
+      "id": "wrongIf",
+      "type": "flow.branch",
+      "title": "Somebody else reads them now?",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "dir",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"directory\""
+      }
+    },
+    {
+      "id": "noArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "settle",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.paper.settle"
+      }
+    },
+    {
+      "id": "settleNo",
+      "type": "jobs.fail",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "tell",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let title = fromPairs(map(papers ?? [], [string(#._id), string(#.title)])); let days = fromPairs(map(papers ?? [], [string(#._id), int(#.within ?? 14)])); let ed = fromPairs(map(eds ?? [], [string(#._id), #]));\nlet rows = filter(which ?? [], string(#.a.user) != \"\");\nmap(uniq(map(rows, #.how + \" \" + #.a.edition)), let k = #; let of = filter(rows, #.how + \" \" + #.a.edition == k); let a = of[0].a; let how = of[0].how; let e = ed[a.edition]; let d = days[a.paper];\n {recipients: uniq(map(of, string(#.a.user))), key: \"staff:\" + a.edition + \":\" + how, link: \"workbench:staffPaper/\" + a.paper,\n  title: (how == \"ask\" ? (int(e?.number ?? 1) \u003e 1 ? \"New version to read and confirm: \" : \"Please read and confirm: \") : how == \"soon\" ? \"Confirm by tomorrow: \" : \"Not confirmed in time: \") + string(title[a.paper] ?? \"\"),\n  body: how != \"ask\" ? \"Please read it and confirm it at the end.\" : string(e?.changes ?? \"\") != \"\" ? string(e.changes) : \"You have \" + (d == 1 ? \"1 day.\" : string(d) + \" days.\")})"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "recipients",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "m?.recipients ?? []"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.title ?? \"\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.body ?? \"\""
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.link ?? \"\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.key ?? \"\""
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "kind": "policy",
+        "app": "staff"
+      }
+    },
+    {
+      "id": "roles",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"staffAdmin\"]"
+      }
+    },
+    {
+      "id": "admins",
+      "type": "authz.roleHolders",
+      "title": "The staff administrators",
+      "position": {
+        "x": 340,
+        "y": 1200
+      }
+    },
+    {
+      "id": "ownRole",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"5\"]"
+      }
+    },
+    {
+      "id": "owners",
+      "type": "authz.roleHolders",
+      "title": "The tenant's owners, when there are none",
+      "position": {
+        "x": 340,
+        "y": 1400
+      }
+    },
+    {
+      "id": "deciders",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(a ?? []) \u003e 0 ? a : (b ?? [])"
+      }
+    },
+    {
+      "id": "late",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(map(filter(rows ?? [], #.state == \"late\"), #.person))"
+      }
+    },
+    {
+      "id": "weekly",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(late ?? []) \u003e 0 \u0026\u0026 int(date(today).Weekday()) == 1"
+      }
+    },
+    {
+      "id": "weekIf",
+      "type": "flow.branch",
+      "title": "Monday, and somebody is late?",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      }
+    },
+    {
+      "id": "wTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(late ?? []) == 1 ? \"1 person is late to confirm a policy\" : string(len(late ?? [])) + \" people are late to confirm a policy\""
+      }
+    },
+    {
+      "id": "wBody",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "join(map(filter(papers ?? [], let p = string(#._id); any(rows ?? [], #.paper == p \u0026\u0026 #.state == \"late\")), string(#.title)), \", \")"
+      }
+    },
+    {
+      "id": "wLink",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:staff/policies\""
+      }
+    },
+    {
+      "id": "wKey",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff:policies:\" + today"
+      }
+    },
+    {
+      "id": "week",
+      "type": "notify.send",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "kind": "policy",
+        "app": "staff"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "papersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "papers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "edQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "conQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cons",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "editions"
+      }
+    },
+    {
+      "from": {
+        "node": "cons",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "confirms"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "which",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "wantQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edR",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "wrong",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "edR",
+        "pin": "records"
+      },
+      "to": {
+        "node": "wrong",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "wrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wrong",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "wrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wrongIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "dir",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "message"
+      },
+      "to": {
+        "node": "settleNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "wrongIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wrongIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "settleNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wrongIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "which"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "recipients",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "title",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "body",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "link",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "key",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "roles",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admins",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "ownRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "owners",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "admins",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "owners",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "late",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "value"
+      },
+      "to": {
+        "node": "weekly",
+        "pin": "late"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "weekly",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "weekly",
+        "pin": "value"
+      },
+      "to": {
+        "node": "weekIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wTitle",
+        "pin": "late"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "wBody",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "wBody",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wKey",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "deciders",
+        "pin": "value"
+      },
+      "to": {
+        "node": "week",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "wTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "week",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "wBody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "week",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "wLink",
+        "pin": "value"
+      },
+      "to": {
+        "node": "week",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "wKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "week",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "weekIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "weekIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "week",
+        "pin": "then"
+      }
+    }
+  ]
+}

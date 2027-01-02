@@ -2,7 +2,7 @@
   "id": "staff",
   "name": "Staff",
   "icon": "badge",
-  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Private details, pay and files are kept apart, for the person and the staff administrators alone. Everybody in the tenant but its guests uses it; staff administrators keep it.",
+  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Policies to read and confirm, with who has. Private details, pay and files are kept apart, for the person and the staff administrators alone. Everybody in the tenant but its guests uses it; staff administrators keep it.",
   "entities": [
     "staffPerson",
     "staffTeam",
@@ -21,7 +21,11 @@
     "staffPrivate",
     "staffPay",
     "staffFile",
-    "staffPrivateWork"
+    "staffPrivateWork",
+    "staffPaper",
+    "staffEdition",
+    "staffConfirm",
+    "docsPage"
   ],
   "commands": [
     {
@@ -394,6 +398,76 @@
       "action": "entity:staffFile.delete",
       "title": "Delete a file about somebody",
       "description": "Deletes the target file for good, from the history too. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "paper.add",
+      "graph": "cmd-staff-paper-add",
+      "action": "entity:staffPaper.create",
+      "title": "Add a policy",
+      "description": "Adds a policy of the business at the target id, such as the handbook, which nobody reads until it is published with staff.paper.publish: args {title, about?, teams? (ids; everybody when left out), within? (days to confirm it, 14), statement? (the sentence people confirm), page? (the Docs page it is written in)}. Only staff administrators may."
+    },
+    {
+      "type": "paper.update",
+      "graph": "cmd-staff-paper-update",
+      "action": "entity:staffPaper.update",
+      "title": "Change a policy",
+      "description": "Changes what is given of the target policy: args {title?, about?, teams?, within?, statement?, page?}. What people read stays as it was published. People of a team it is now for are asked, and those of one it is no longer for are asked no more."
+    },
+    {
+      "type": "paper.publish",
+      "graph": "cmd-staff-paper-publish",
+      "action": "entity:staffPaper.update",
+      "title": "Publish a policy",
+      "description": "Publishes the target policy, which asks the people it is for to confirm it: args {document, text, hash} for a copy of its Docs page, as Publish a policy from its page makes it, or {file} for a PDF; changes? (what is new), askAgain? (true when left out: whoever confirmed an earlier version confirms this one too; false for a small change). What was published before stays as it was. Only staff administrators may."
+    },
+    {
+      "type": "paper.archive",
+      "graph": "cmd-staff-paper-archive",
+      "action": "entity:staffPaper.update",
+      "title": "Archive a policy",
+      "description": "Archives the target policy: nobody is asked to confirm it any more. What was confirmed stays."
+    },
+    {
+      "type": "paper.restore",
+      "graph": "cmd-staff-paper-restore",
+      "action": "entity:staffPaper.update",
+      "title": "Bring back a policy",
+      "description": "Brings the target policy back from the archive: whoever has not confirmed it is asked again."
+    },
+    {
+      "type": "paper.delete",
+      "graph": "cmd-staff-paper-delete",
+      "action": "entity:staffPaper.delete",
+      "title": "Delete a policy",
+      "description": "Deletes the target policy with its versions, while nobody has confirmed it. One that somebody confirmed is archived with staff.paper.archive instead, since it says what they agreed to."
+    },
+    {
+      "type": "paper.settle",
+      "graph": "cmd-staff-paper-settle",
+      "action": "entity:staffPaper.update",
+      "title": "Keep who reads the policies in step",
+      "description": "Gives the policies that are for some teams to the people who are in them now. Sent by the app itself when the directory changes; the target is any id."
+    },
+    {
+      "type": "paper.confirm",
+      "graph": "cmd-staff-paper-confirm",
+      "action": "entity:staffConfirm.create",
+      "title": "Confirm a policy",
+      "description": "Says for the caller that they have read the policy as it is published now and will follow it. The target is the id of its edition, a dash and the caller's id in the staff directory, as staff.paper gives it (confirmId): args {paper}. Confirming twice is the same as once. Only a person may, for themselves."
+    },
+    {
+      "type": "paper.confirmFor",
+      "graph": "cmd-staff-paper-confirmFor",
+      "action": "entity:staffConfirm.create",
+      "title": "Enter a policy confirmed on paper",
+      "description": "Enters that somebody confirmed on paper the policy as it is published now. The target is the id of its edition, a dash and the person's id in the staff directory: args {paper, person, on? (the day, today when left out)}. Only staff administrators may."
+    },
+    {
+      "type": "paper.unconfirm",
+      "graph": "cmd-staff-paper-unconfirm",
+      "action": "entity:staffConfirm.delete",
+      "title": "Take back a policy entered by hand",
+      "description": "Takes back what a staff administrator entered with staff.paper.confirmFor. What people confirmed themselves stays."
     }
   ],
   "queries": [
@@ -445,9 +519,9 @@
     {
       "name": "myDay",
       "graph": "qry-staff-myDay",
-      "description": "The time off and expense claims that wait for the caller as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
+      "description": "The policies the caller has still to read and confirm, the time off and expense claims that wait for them as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
       "day": {
-        "title": "Time off and expenses"
+        "title": "Staff"
       }
     },
     {
@@ -479,6 +553,26 @@
       "name": "privateLeft",
       "graph": "qry-staff-privateLeft",
       "description": "For a staff administrator, who left or is out of the staff directory while private records of theirs are kept: params {}. {may (whether the caller is one), needsSecondStep, people: [{id, name, left (their last day; empty for somebody out of the directory)}]}."
+    },
+    {
+      "name": "papers",
+      "graph": "qry-staff-papers",
+      "description": "The policies of the business: params {}. {inDirectory, mine: [{id, title, about, state (due, late or confirmed, or soon before their first day), due, at (when confirmed), number}], those for the caller, what is still to be confirmed first; mayChange, all: [{id, title, about, teams (names), archived, published, number, publishedAt, people, confirmed, late, changed (whether its page in Docs has changed since)}], for a staff administrator}."
+    },
+    {
+      "name": "paper",
+      "graph": "qry-staff-paper",
+      "description": "One policy to read: params {id, edition? (an earlier version, by id; the one that holds now when left out)}. {paper: {id, title, about, teams (ids), within, statement, page, number, archived} (null when it is not there or not for the caller), edition: {id, number, title, document, file, changes, at, byName} (null while it is not published), editions: [{id, number, at, changes, askAgain}] the latest first, asks: {state, due, at, number} (how the caller stands with it; null when it is not for them), confirmId (the target of staff.paper.confirm), mayChange, pageTitle and changed (whether the page in Docs has changed since), for a staff administrator}."
+    },
+    {
+      "name": "paperPeople",
+      "graph": "qry-staff-paperPeople",
+      "description": "For a staff administrator, who has confirmed a policy and who has still to: params {id}. {may, title, number, statement, people: [{person, name, user (empty for somebody without a sign-in), team, state (confirmed, due, late or soon), due, number (the version they confirmed), at, byName (who entered it, for paper), confirm (its id), confirmId (the target of staff.paper.confirmFor)}], those who are late first}."
+    },
+    {
+      "name": "paperPages",
+      "graph": "qry-staff-paperPages",
+      "description": "For a staff administrator, the pages of Docs they may read, to choose the one a policy is written in: {pages: [{id, title}], those changed last first}, empty without Docs."
     }
   ],
   "tools": [
@@ -544,7 +638,7 @@
       "id": "staffAdmin",
       "title": "Staff administrator",
       "installer": true,
-      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back. With two-factor sign-in, also reads and keeps everybody's private details, pay and files",
+      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back, and publishes the policies people confirm and sees who has. With two-factor sign-in, also reads and keeps everybody's private details, pay and files",
       "actions": [
         "entity:staffPerson.*",
         "entity:staffTeam.*",
@@ -558,14 +652,17 @@
         "entity:staffPrivate.*",
         "entity:staffPay.*",
         "entity:staffFile.*",
-        "entity:staffPrivateWork.create"
+        "entity:staffPrivateWork.create",
+        "entity:staffPaper.*",
+        "entity:staffEdition.*",
+        "entity:staffConfirm.*"
       ]
     },
     {
       "id": "staffMember",
       "title": "Staff member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them. With two-factor sign-in, reads their own private details, pay and the files shared with them",
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them, and reads and confirms the policies that are for them. With two-factor sign-in, reads their own private details, pay and the files shared with them",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffPerson.update",
@@ -590,20 +687,27 @@
         "entity:staffPrivate.update",
         "entity:staffPay.read",
         "entity:staffFile.read",
-        "entity:staffPrivateWork.create"
+        "entity:staffPrivateWork.create",
+        "entity:staffPaper.read",
+        "entity:staffEdition.read",
+        "entity:staffConfirm.read",
+        "entity:staffConfirm.create"
       ],
       "rowRules": {
         "staffTimeOff": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
         "staffAdjust": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
         "staffClaim": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
-        "staffExpense": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user"
+        "staffExpense": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffPaper": "record.everybody == true || principal.user in (record.readers ?? [])",
+        "staffEdition": "record.everybody == true || principal.user in (record.readers ?? [])",
+        "staffConfirm": "string(record.user ?? '') == principal.user"
       }
     },
     {
       "id": "staffKeeper",
       "byApp": true,
       "title": "Staff keeper",
-      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts, and deleted private records are erased; grant it to no one",
+      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts, and deleted private records are erased, and people are asked to confirm policies; grant it to no one",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffTeam.read",
@@ -628,7 +732,10 @@
         "entity:staffPrivate.*",
         "entity:staffPay.*",
         "entity:staffFile.*",
-        "entity:staffPrivateWork.*"
+        "entity:staffPrivateWork.*",
+        "entity:staffPaper.*",
+        "entity:staffEdition.*",
+        "entity:staffConfirm.*"
       ]
     }
   ],
@@ -692,6 +799,24 @@
       "graph": "staff-onSignIn",
       "title": "Somebody's sign-in changed",
       "description": "When the staff directory gives somebody another account, or none, gives their private records to that one, so that the account before no longer opens them."
+    },
+    {
+      "id": "onPaper",
+      "graph": "staff-onPaper",
+      "title": "A policy is published",
+      "description": "When a policy is published, brought back or is for other teams, asks those who have not confirmed it, each once for a version, as the app."
+    },
+    {
+      "id": "onReader",
+      "graph": "staff-onReader",
+      "title": "Who reads the policies",
+      "description": "When somebody comes into the directory, changes team or sign-in, or leaves, gives the policies to the teams' people of now, and asks somebody new, as the app."
+    },
+    {
+      "id": "onPaperDay",
+      "graph": "staff-onPaperDay",
+      "title": "Policies to confirm, each morning",
+      "description": "Every morning asks those whose first day it is, reminds whoever has until tomorrow or is late, each once for a version, and on Mondays tells the staff administrators how many are late, as the app."
     }
   ],
   "requires": {
@@ -702,7 +827,8 @@
       "people"
     ],
     "optionalApps": [
-      "billing"
+      "billing",
+      "docs"
     ]
   }
 }

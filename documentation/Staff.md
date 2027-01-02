@@ -111,5 +111,34 @@ Every one of these graphs is `private`, so no run keeps a value.
 
 Tests: Forge's `starter` `TestStaffPrivate`.
 
+## Built in forge 65e-1: policies to confirm
+People read *policy*; in the code it is a `paper`, since `staffPolicy` is a kind of time off.
+
+- **`staffPaper`**: `title`, `about`, `page` (the id of a Docs page; empty for a PDF), `teams` (empty for everybody), `within` (days to confirm, 14), `statement`, and what its publishing sets: `edition`, `number`, `publishedAt`, `hash`, `everybody`, `readers`; `archived`.
+- **`staffEdition`** (`<paper>-<number>`): what was published, which never changes: `title`, `document` (a copy of the page, *Copy page to a file*) with its `text` and `hash`, or `file` (a PDF, at most 25 MB); `changes`, `askAgain`, `askedAt`, `askedBy`; and `everybody`, `readers`.
+- **`staffConfirm`** (`<edition>-<person>`, so each confirms once): `paper`, `edition`, `number`, `person`, `name`, `user`, `statement`, `at`, and `by` when an administrator entered it. Closed to AI. Read by the person and the staff administrators.
+
+**Who has confirmed** is worked out by *Policies confirmed* (`staff.papers` in `nodes/papers.go`, `Papers.go`) and nowhere else, from the directory as it is today: somebody confirmed the edition that holds, or an earlier one with no edition after it that asks again. It is due `within` days after the edition that asked, or after their first day when that is later. Before their first day it is `soon`.
+
+| Command | Who | What |
+|---|---|---|
+| `staff.paper.add`, `.update` | administrator | a policy, which nobody sees yet |
+| `staff.paper.publish {document, text, hash \| file, changes?, askAgain?}` | administrator | the next edition. The first one always asks. `fn-staff-publishPaper` sends it with a copy of the page, made as the caller |
+| `staff.paper.archive`, `.restore` | administrator | asks nobody any more; what was confirmed stays |
+| `staff.paper.delete` | administrator | with its editions, while nobody has confirmed it; after that it is archived instead, since it says what somebody agreed to |
+| `staff.paper.confirm {paper}` | the person | the edition that holds now. A second time writes nothing; an older one is refused |
+| `staff.paper.confirmFor {paper, person, on?}`, `.unconfirm` | administrator | confirmed on paper, and taking such an entry back; what people confirmed themselves stays |
+| `staff.paper.settle` | the app itself | gives the policies of a team to the people who are in it now |
+
+**Who reads them**: a row rule on `everybody` and `readers`, both empty until it is published. `staff-onReader` settles them when the directory changes, `staff-onPaperDay` each morning.
+
+**Notifications**, each once by its key for a version: when it asks somebody, the day before the last day, when it is late; and on Mondays one line to the staff administrators while anybody is.
+
+**Queries**: `staff.papers` (the caller's, and for an administrator all with counts), `staff.paper {id, edition?}`, `staff.paperPeople {id}` and `staff.paperPages` (administrator). `staff.myDay` starts with what is still to be confirmed.
+
+**Leaving Axiom**: these stay with the business, as proof.
+
+Tests: `features/staff` `TestPapers`; Forge's `starter` `TestStaffPapers`.
+
 ## Changed in forge 099-182: newest first
 Time off and claims are listed newest first.
