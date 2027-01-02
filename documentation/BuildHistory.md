@@ -3597,3 +3597,6 @@ Fixed 2027-01-01 ([Live.md](Live.md) › *Changed in forge 099-178*). `project.P
 
 ### Forge 65d-1: private staff records
 Built 2027-01-01: details, pay and files that only the person and the staff administrators read ([Staff.md](Staff.md) › *Built in forge 65d-1*), and *Erase deleted records* with *Files* ([Records.md](Records.md)). Later parts: what only the app may do after a command starts from a record of ids and a trigger on it, since a command's own job runs as its sender; a rule on a type with `principal.hasRole('staffAdmin', 'tenant')` leaves an owner out on purpose. Tests: `records/data` `TestEraseWithFiles`; Forge's `starter` `TestStaffPrivate`.
+
+### Forge 65e-1: policies to confirm
+Built 2027-01-02: policies with versions that people read and confirm ([Staff.md](Staff.md) › *Built in forge 65e-1*). For every page: `doc.richText` shows a document kept in a record's file field, read-only, with `file`, and `record.form` with `saveUnchanged` lets *Save* be pressed with nothing typed. Later parts: a row rule cannot look up who is in a team, so keep the readers on the record and settle them when the directory changes. Tests: `features/staff` `TestPapers`; Forge's `starter` `TestStaffPapers`.
