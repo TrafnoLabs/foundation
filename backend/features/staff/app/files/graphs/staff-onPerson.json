@@ -1,7 +1,7 @@
 {
   "id": "staff-onPerson",
   "name": "The directory changed",
-  "description": "When somebody's manager, sign-in or last day changes, moves the time off and expense claims of them and those under them to whoever decides now, as the app.",
+  "description": "When somebody's manager, sign-in or last day changes, moves the time off, expense claims and steps of checklists of them and those under them to whoever has them now, as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:staff",
@@ -179,7 +179,62 @@
       }
     },
     {
-      "id": "rounds",
+      "id": "lst",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "lstWrong",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #])); map(filter(rows ?? [], let r = #; let p = by[string(r.person)]; p != nil \u0026\u0026 (string(r.user ?? \"\") != string(p.user ?? \"\") || string(r.approver ?? \"\") != string(at[string(r.person)]?.approver?.user ?? \"\"))), let r = #; {id: string(r._id), set: {user: by[string(r.person)].user, approver: string(at[string(r.person)]?.approver?.user ?? \"\") == \"\" ? nil : at[string(r.person)].approver.user}})"
+      }
+    },
+    {
+      "id": "stepsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"_createdAt\", desc: true}], limit: 5000, fields: [\"person\", \"who\", \"named\", \"state\", \"doer\", \"approver\", \"due\", \"moved\", \"days\"]}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Steps of checklists",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "sets",
+      "type": "staff.steps",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      }
+    },
+    {
+      "id": "stpWrong",
       "type": "data.expression",
       "position": {
         "x": 1360,
@@ -187,14 +242,26 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = max(len(a ?? []), len(b ?? []), len(c ?? []), len(d ?? [])); n == 0 ? [] : map(1..(1 + int((n - 1) / 200)), #)"
+        "expr": "map(filter(sets ?? [], #.changed), ({id: #.id, set: {doer: #.doer == \"\" ? nil : #.doer, approver: #.approver == \"\" ? nil : #.approver}}))"
+      }
+    },
+    {
+      "id": "rounds",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = max(len(a ?? []), len(b ?? []), len(c ?? []), len(d ?? []), len(e ?? []), len(f ?? [])); n == 0 ? [] : map(1..(1 + int((n - 1) / 200)), #)"
       }
     },
     {
       "id": "each",
       "type": "flow.forEach",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -203,7 +270,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -215,7 +282,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "json",
@@ -226,7 +293,7 @@
       "id": "send",
       "type": "live.sendCommand",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -237,7 +304,7 @@
       "id": "again",
       "type": "jobs.fail",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -448,6 +515,96 @@
     },
     {
       "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lst",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lstWrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "lstWrong",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "lst",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lstWrong",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "stepsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "sets",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "stpWrong",
+        "pin": "sets"
+      }
+    },
+    {
+      "from": {
         "node": "offWrong",
         "pin": "value"
       },
@@ -484,6 +641,26 @@
       "to": {
         "node": "rounds",
         "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "lstWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "stpWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "f"
       }
     },
     {

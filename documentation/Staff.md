@@ -140,5 +140,32 @@ People read *policy*; in the code it is a `paper`, since `staffPolicy` is a kind
 
 Tests: `features/staff` `TestPapers`; Forge's `starter` `TestStaffPapers`.
 
+## Built in forge 65f-1: checklists for who joins, leaves or changes jobs
+- **`staffTemplate`**: `name`, `for` (`joining`, `leaving`, `change`), `steps` (at most 50: `{id, title, note, who, named, days, kind}`), `archived`. Read by the staff administrators.
+- **`staffChecklist`**: `person`, `user`, `approver` (the line manager), `name`, `template`, `for`, `day` (what its dates count from), `state` (`active`, `done`, `stopped`), `total`, `done`. Read by the person, the line manager and the staff administrators.
+- **`staffStep`** (`<checklist>-<template step>`): `checklist`, `person`, `who` (`person`, `manager`, `admins`, `named`), `named`, `doer` (the sign-in who does it now; empty for the staff administrators), `approver`, `title`, `note`, `kind` (`do`, `details`, `policies`), `days`, `due`, `moved` (the date was set by hand), `state` (`open`, `done`, `skipped`), `doneAt`, `doneBy`, `rank`, and its checklist's `list`, `for`, `day` and `stopped`, for a doer who may not read that. Read by its doer, the line manager (but not a `details` step) and the staff administrators.
+
+**Who does a step, and by when**, is worked out by *Staff steps* (`staff.steps` in `nodes/steps.go`, `Steps.go`) and nowhere else. Dates count from the day in calendar days; one on a weekend or a holiday of People is the working day before, but what comes on or after the day is never before it. A step of somebody without a sign-in, or who left, is the administrators'. A step that was done stays with who did it.
+
+| Command | Who | What |
+|---|---|---|
+| `staff.template.add`, `.update`, `.setStep`, `.dropStep`, `.copy`, `.archive`, `.restore`, `.delete`, `.addUsual` | administrator | the templates; no checklist already begun changes |
+| `staff.checklist.start {person, template, day?}` | administrator | the checklist and its steps in one commit. A second running one of the same template for the same person is refused |
+| `staff.checklist.update {name?, day?}` | administrator | another day moves the steps still to do, but for those moved by hand |
+| `staff.checklist.stop`, `.resume`, `.delete` | administrator | stopped, it asks nobody; deleted, its steps go with it |
+| `staff.step.add`, `.update`, `.delete` | administrator | this checklist alone. An empty `due` counts from the day again |
+| `staff.step.done`, `.skip`, `.reopen` | its doer, an administrator | |
+| `staff.checklist.count` | the app itself | how much is done, and whether it is finished |
+
+`staff.private.set` ticks the person's open `details` steps once there is an address and somebody to call, and `staff.paper.confirm` their `policies` steps once no other policy is left, each in its own commit. `staff.timeOff.settle` gives checklists and open steps to whoever has them now when a manager, a sign-in or a last day changes. `staff.person.delete` deletes the person's checklists.
+
+**Notifications**, each once: whoever has steps, when a checklist begins (one message each), and the staff administrators when it is finished.
+
+**Queries**: `staff.templates`, `staff.checklists {person?, state?}`, `staff.checklist {id}`, `staff.mySteps` (to do, and the caller's own checklists). `staff.myDay` starts with the steps due by tomorrow. **Tools**: `staff.myChecklists`, `staff.tickStep`.
+
+**Leaving Axiom**: checklists and steps stay with the business.
+
+Tests: `features/staff` `TestSteps`, `TestDueOn`; Forge's `starter` `TestStaffChecklists`.
+
 ## Changed in forge 099-182: newest first
 Time off and claims are listed newest first.

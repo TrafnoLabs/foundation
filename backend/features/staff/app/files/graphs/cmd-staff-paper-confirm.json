@@ -226,6 +226,145 @@
       "config": {
         "entity": "staffConfirm"
       }
+    },
+    {
+      "id": "self",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p == nil ? [] : [p]"
+      }
+    },
+    {
+      "id": "papersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"title\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "papers",
+      "type": "records.query",
+      "title": "The policies",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "edQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"askedAt\", desc: true}], limit: 2000, fields: [\"paper\", \"number\", \"askAgain\", \"askedAt\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Their versions",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "conQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}, limit: 5000}"
+      }
+    },
+    {
+      "id": "cons",
+      "type": "records.query",
+      "title": "What the caller confirmed",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffConfirm"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "staff.papers",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "stepQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"doer\", op: \"eq\", value: me == \"\" ? \"none\" : me}, {field: \"kind\", op: \"eq\", value: \"policies\"}, {field: \"state\", op: \"eq\", value: \"open\"}]}, limit: 50}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Steps that ask for this",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "ticks",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "any(rows ?? [], #.state != \"confirmed\" \u0026\u0026 #.paper != string(paper)) ? [] : map(steps ?? [], ({id: string(#._id), set: {state: \"done\", doneAt: string(at), doneBy: string(me)}}))"
+      }
+    },
+    {
+      "id": "ticked",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
     }
   ],
   "edges": [
@@ -486,6 +625,196 @@
       },
       "to": {
         "node": "many",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "self",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "papersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "papers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "edQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "conQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "conQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cons",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "self",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "editions"
+      }
+    },
+    {
+      "from": {
+        "node": "cons",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "confirms"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "stepQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "stepQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "paperId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "paper"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ticks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticked",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ticked",
         "pin": "then"
       }
     }

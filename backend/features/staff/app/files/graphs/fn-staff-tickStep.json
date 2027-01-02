@@ -1,0 +1,793 @@
+{
+  "id": "fn-staff-tickStep",
+  "name": "Tick a step of a checklist",
+  "description": "Ticks, skips or opens again a step as the caller, with staff.step.done, .skip or .reopen.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "step",
+            "type": "string",
+            "description": "Its id, from staff.myChecklists"
+          },
+          {
+            "id": "state",
+            "type": "string",
+            "description": "done (when left out), skipped or open",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let q = trim(string(step ?? \"\")); let st = string(state ?? \"\") == \"\" ? \"done\" : string(state); {how: st == \"skipped\" ? \"skip\" : st == \"open\" ? \"reopen\" : \"done\", id: q, args: {}, link: \"workbench:staff/checklists\", problem: q == \"\" ? \"say which step\" : !(st in [\"done\", \"skipped\", \"open\"]) ? \"state is done, skipped or open\" : len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffStep\" \u0026\u0026 string(#.id) == q) ? \"this run may only change the records it was started for\" : \"\"}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "doneIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"done\""
+      }
+    },
+    {
+      "id": "doneIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "done",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.step.done"
+      }
+    },
+    {
+      "id": "doneNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "doneOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "skipIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"skip\""
+      }
+    },
+    {
+      "id": "skipIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "skip",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.step.skip"
+      }
+    },
+    {
+      "id": "skipNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "skipOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reopenIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"reopen\""
+      }
+    },
+    {
+      "id": "reopenIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 600
+      }
+    },
+    {
+      "id": "reopen",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.step.reopen"
+      }
+    },
+    {
+      "id": "reopenNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reopenOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "d",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "state"
+      },
+      "to": {
+        "node": "d",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "message"
+      },
+      "to": {
+        "node": "doneNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "doneNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "doneOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skip",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skip",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "skip",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skip",
+        "pin": "message"
+      },
+      "to": {
+        "node": "skipNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "skip",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "skipNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "skip",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "skipOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopenIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "reopenIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopenIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopen",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopen",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "reopenIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "reopenIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "reopen",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "reopen",
+        "pin": "message"
+      },
+      "to": {
+        "node": "reopenNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "reopen",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "reopenNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopenOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reopenOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "reopen",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "reopenOk",
+        "pin": "then"
+      }
+    }
+  ]
+}
