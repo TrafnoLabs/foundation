@@ -3603,3 +3603,6 @@ Built 2027-01-01: details, pay and files that only the person and the staff admi
 
 ### Forge 65e-1: policies to confirm
 Built 2027-01-02: policies with versions that people read and confirm ([Staff.md](Staff.md) › *Built in forge 65e-1*). For every page: `doc.richText` shows a document kept in a record's file field, read-only, with `file`, and `record.form` with `saveUnchanged` lets *Save* be pressed with nothing typed. Later parts: a row rule cannot look up who is in a team, so keep the readers on the record and settle them when the directory changes. Tests: `features/staff` `TestPapers`; Forge's `starter` `TestStaffPapers`.
+
+### Forge 65f-1: checklists for who joins, leaves or changes jobs
+Built 2027-01-02: templates, checklists and their steps ([Staff.md](Staff.md) › *Built in forge 65f-1*). Later parts: who does a step and when comes from the node *Staff steps* (`staff.steps`); a step that ticks itself is ticked in the commit of what was done; whatever follows a person's manager is added to `staff.timeOff.settle`, which now takes checklists and steps too. Tests: `features/staff` `TestSteps`, `TestDueOn`; Forge's `starter` `TestStaffChecklists`.
