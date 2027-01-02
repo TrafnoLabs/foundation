@@ -3594,3 +3594,6 @@ Built 2027-01-01 ([Manuscript.md](Manuscript.md) and [Reader.md](Reader.md) › 
 
 ### Forge 099-178: events an upgrade commits are handled
 Fixed 2027-01-01 ([Live.md](Live.md) › *Changed in forge 099-178*). `project.Projections.ResumeAll`, `project.Resuming` and `wiring.Resume`, which both `serve.go` call. Tests: `go test ./features/wiring -run ChangesAfterARestart`, `go test ./features/apps/installs -run TestAppProjector`.
+
+### Forge 65d-1: private staff records
+Built 2027-01-01: details, pay and files that only the person and the staff administrators read ([Staff.md](Staff.md) › *Built in forge 65d-1*), and *Erase deleted records* with *Files* ([Records.md](Records.md)). Later parts: what only the app may do after a command starts from a record of ids and a trigger on it, since a command's own job runs as its sender; a rule on a type with `principal.hasRole('staffAdmin', 'tenant')` leaves an owner out on purpose. Tests: `records/data` `TestEraseWithFiles`; Forge's `starter` `TestStaffPrivate`.
