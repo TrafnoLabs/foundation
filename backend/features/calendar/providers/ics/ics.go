@@ -26,6 +26,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/calendar/providers"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -58,9 +59,11 @@ type Settings struct {
 	RefreshMinutes int    `json:"refreshMinutes"`
 }
 
-// Options are for tests: HTTP the client, Read the .ics reader (the child
-// when nil), Refresh replacing the refresh interval.
+// Options are for tests: Allow the hosts reached wherever they are (those
+// the operator allows when nil), HTTP the whole client, Read the .ics
+// reader (the child when nil), Refresh replacing the refresh interval.
 type Options struct {
+	Allow   web.Hosts
 	HTTP    *http.Client
 	Read    ical.Reader
 	Refresh time.Duration
@@ -84,7 +87,7 @@ func Impl(o Options) adapter.Impl {
 		}
 		hc := o.HTTP
 		if hc == nil {
-			hc = &http.Client{Timeout: providers.DefaultTimeout}
+			hc = providers.HTTPClient(o.Allow)
 		}
 		every := o.Refresh
 		if every == 0 {

@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 func TestMain(m *testing.M) {
@@ -44,6 +45,9 @@ func open(t *testing.T, srv *httptest.Server, o caldav.Options, st map[string]an
 	t.Helper()
 	if o.Read == nil {
 		o.Read = providers.InProcess
+	}
+	if o.Allow == nil {
+		o.Allow = web.ParseHosts(strings.TrimPrefix(srv.URL, "http://"))
 	}
 	if st == nil {
 		st = map[string]any{"url": srv.URL + "/dav/", "email": self, "username": "ana", "password": "app-pass"}
@@ -353,4 +357,25 @@ func TestType(t *testing.T) {
 	}); len(ps) > 0 {
 		t.Fatal(ps)
 	}
+}
+
+// A server is reached where the operator allows it or on a public address,
+// and a redirect is held to the same.
+func TestWhereItConnects(t *testing.T) {
+	_, srv := server(caldavtest.Options{})
+	defer srv.Close()
+	refused := func(what string, s adapter.Session) {
+		t.Helper()
+		if _, err := caller(s)("check", map[string]any{}); connectors.AsError(err).Code != connectors.CodeRefused {
+			t.Errorf("%s: check = %v", what, err)
+		}
+	}
+	plain, err := caldav.New("c", caldav.Settings{URL: srv.URL + "/dav/", Username: "ana", Password: "app-pass"}, caldav.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused("the default", plain)
+	from := httptest.NewServer(http.RedirectHandler(srv.URL+"/dav/", http.StatusTemporaryRedirect))
+	defer from.Close()
+	refused("redirected", open(t, from, caldav.Options{}, nil))
 }
