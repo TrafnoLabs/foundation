@@ -1,0 +1,434 @@
+{
+  "id": "cmd-staff-paper-settle",
+  "name": "staff.paper.settle",
+  "description": "Gives the policies that are for some teams to the people who are in them now. Sent by the app itself when the directory changes; the target is any id.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "paper.settle",
+    "title": "Keep who reads the policies in step",
+    "description": "Gives the policies that are for some teams to the people who are in them now. Sent by the app itself when the directory changes; the target is any id.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffPaper",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "papersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"title\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "papers",
+      "type": "records.query",
+      "title": "The policies",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "edsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 2000, fields: [\"paper\", \"readers\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "app",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 1000
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"app\" ? \"\" : \"only the app itself does this\""
+      }
+    },
+    {
+      "id": "paperW",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let want = fromPairs(map(filter(papers ?? [], int(#.number ?? 0) \u003e 0), let d = #; [string(d._id), sort(uniq(map(filter(people ?? [], let q = #; string(q.user ?? \"\") != \"\" \u0026\u0026 (string(q.left ?? \"\") == \"\" || string(q.left) \u003e= today) \u0026\u0026 any(d.teams ?? [], string(#) == string(q.team ?? \"\"))), string(#.user))))])); map(filter(papers ?? [], want[string(#._id)] != nil \u0026\u0026 string(toJSON(want[string(#._id)])) != string(toJSON(#.readers ?? []))), ({id: string(#._id), set: {readers: want[string(#._id)]}}))"
+      }
+    },
+    {
+      "id": "edW",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let want = fromPairs(map(filter(papers ?? [], int(#.number ?? 0) \u003e 0), let d = #; [string(d._id), sort(uniq(map(filter(people ?? [], let q = #; string(q.user ?? \"\") != \"\" \u0026\u0026 (string(q.left ?? \"\") == \"\" || string(q.left) \u003e= today) \u0026\u0026 any(d.teams ?? [], string(#) == string(q.team ?? \"\"))), string(#.user))))])); map(filter(eds ?? [], want[string(#.paper)] != nil \u0026\u0026 string(toJSON(want[string(#.paper)])) != string(toJSON(#.readers ?? []))), ({id: string(#._id), set: {readers: want[string(#.paper)]}}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "papers2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "eds2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "papersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "papers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "edsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "app",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "paperW",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "paperW",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paperW",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "paperW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "papers2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "papers2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "edW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "papers2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "then"
+      }
+    }
+  ]
+}

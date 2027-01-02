@@ -1,0 +1,99 @@
+{
+  "id": "staffConfirm",
+  "name": "Policy confirmed",
+  "description": "Somebody's word that they read an edition of a policy, with the sentence they pressed. Its id is the edition's and the person's, so each confirms once. Read by the person and the staff administrators, and closed to AI. Changed only by the app's commands (staff.paper.confirm and the like).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "paper",
+      "name": "Policy",
+      "type": "relation",
+      "description": "The policy",
+      "relation": {
+        "entity": "staffPaper"
+      },
+      "required": true
+    },
+    {
+      "id": "edition",
+      "name": "Edition",
+      "type": "text",
+      "description": "The edition, by id",
+      "required": true
+    },
+    {
+      "id": "number",
+      "name": "Version",
+      "type": "number",
+      "description": "Its number"
+    },
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "text",
+      "description": "Who, by id in the staff directory; kept when they are taken out of it",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What they are called"
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here"
+    },
+    {
+      "id": "statement",
+      "name": "What they confirmed",
+      "type": "text",
+      "description": "The sentence"
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "dateTime",
+      "description": "When they did"
+    },
+    {
+      "id": "by",
+      "name": "Entered by",
+      "type": "user",
+      "description": "The staff administrator who entered it, for somebody who confirmed on paper"
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Always true: no model is given it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPaper",
+      "fields": [
+        "paper"
+      ]
+    },
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'staff'",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.paper.confirm",
+      "staff.paper.confirmFor",
+      "staff.paper.unconfirm"
+    ]
+  },
+  "owner": "app:staff"
+}

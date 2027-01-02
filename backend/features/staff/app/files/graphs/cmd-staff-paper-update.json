@@ -1,0 +1,516 @@
+{
+  "id": "cmd-staff-paper-update",
+  "name": "staff.paper.update",
+  "description": "Changes what is given of the target policy: args {title?, about?, teams?, within?, statement?, page?}. What people read stays as it was published. People of a team it is now for are asked, and those of one it is no longer for are asked no more.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "paper.update",
+    "title": "Change a policy",
+    "description": "Changes what is given of the target policy: args {title?, about?, teams?, within?, statement?, page?}. What people read stays as it was published. People of a team it is now for are asked, and those of one it is no longer for are asked no more.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What it is called"
+        },
+        "about": {
+          "type": "string",
+          "description": "What it is about, in a line; empty for nothing"
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The ids of the teams it is for; an empty list for everybody"
+        },
+        "within": {
+          "type": "number",
+          "description": "How many days somebody has to confirm it, 1 to 365"
+        },
+        "statement": {
+          "type": "string",
+          "description": "The sentence they confirm"
+        },
+        "page": {
+          "type": "string",
+          "description": "The id of the Docs page it is written in; empty for none"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffPaper",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "teamsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 500}"
+      }
+    },
+    {
+      "id": "teams",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffTeam"
+      }
+    },
+    {
+      "id": "edsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"paper\", op: \"eq\", value: string(id)}, limit: 500, fields: [\"paper\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Its versions",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; r == nil ? \"this policy is not there any more\" : a.title != nil \u0026\u0026 trim(string(a.title)) == \"\" ? \"give it a title\" : len(string(a.title ?? \"\")) \u003e 200 ? \"a title holds at most 200 characters\" : len(string(a.about ?? \"\")) \u003e 300 ? \"say what it is about in at most 300 characters\" : a.within != nil \u0026\u0026 (float(a.within) \u003c 1 || float(a.within) \u003e 365 || float(a.within) != float(int(a.within))) ? \"give 1 to 365 whole days\"\n  : a.statement != nil \u0026\u0026 (trim(string(a.statement)) == \"\" || len(string(a.statement)) \u003e 300) ? \"the sentence they confirm holds 1 to 300 characters\" : any(a.teams ?? [], let t = string(#); !any(teams ?? [], string(#._id) == t)) ? \"there is no such team\" : \"\""
+      }
+    },
+    {
+      "id": "open",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = args.teams == nil ? r?.teams : args.teams; int(r?.number ?? 0) == 0 || args.teams == nil ? {} : {everybody: len(t ?? []) == 0, readers: sort(uniq(map(filter(people ?? [], let q = #; string(q.user ?? \"\") != \"\" \u0026\u0026 (string(q.left ?? \"\") == \"\" || string(q.left) \u003e= today) \u0026\u0026 any(t ?? [], string(#) == string(q.team ?? \"\"))), string(#.user))))}"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; fromPairs(concat(toPairs(fromPairs(concat(map(filter([[\"title\", a.title], [\"about\", a.about], [\"statement\", a.statement], [\"page\", a.page]], #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))]), a.within == nil ? [] : [[\"within\", int(a.within)]], a.teams == nil ? [] : [[\"teams\", uniq(map(a.teams, string(#)))]]))), toPairs(open)))"
+      }
+    },
+    {
+      "id": "edSet",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(open) == 0 ? [] : map(eds ?? [], ({id: string(#._id), set: open}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "eds2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "teamsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "teams",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "edsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "edsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "teams",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "teams"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "open",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "open",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "open",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "edSet",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edSet",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "edSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "eds2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

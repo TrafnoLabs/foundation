@@ -1,0 +1,632 @@
+{
+  "id": "cmd-staff-paper-publish",
+  "name": "staff.paper.publish",
+  "description": "Publishes the target policy, which asks the people it is for to confirm it: args {document, text, hash} for a copy of its Docs page, as Publish a policy from its page makes it, or {file} for a PDF; changes? (what is new), askAgain? (true when left out: whoever confirmed an earlier version confirms this one too; false for a small change). What was published before stays as it was. Only staff administrators may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "paper.publish",
+    "title": "Publish a policy",
+    "description": "Publishes the target policy, which asks the people it is for to confirm it: args {document, text, hash} for a copy of its Docs page, as Publish a policy from its page makes it, or {file} for a PDF; changes? (what is new), askAgain? (true when left out: whoever confirmed an earlier version confirms this one too; false for a small change). What was published before stays as it was. Only staff administrators may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "object",
+          "description": "The copy of its Docs page"
+        },
+        "file": {
+          "type": "object",
+          "description": "A PDF"
+        },
+        "text": {
+          "type": "string",
+          "description": "The words of the page"
+        },
+        "hash": {
+          "type": "string",
+          "description": "The page's hash"
+        },
+        "changes": {
+          "type": "string",
+          "description": "What is new, in a few words"
+        },
+        "askAgain": {
+          "type": "boolean",
+          "description": "Whether everybody confirms it again; true when left out"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffPaper",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "edsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"paper\", op: \"eq\", value: string(id)}, limit: 500, fields: [\"paper\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Its versions",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "r == nil ? \"this policy is not there any more\" : kind != \"user\" ? \"only a person publishes a policy\" : r.archived == true ? \"it is archived: bring it back first\" : (args.document == nil) == (args.file == nil) ? \"give a copy of its page or a PDF\" : args.file != nil \u0026\u0026 string(args.file.contentType ?? \"\") != \"application/pdf\" ? \"the file is a PDF\" : args.document != nil \u0026\u0026 trim(string(args.text ?? \"\")) == \"\" ? \"its page is empty\" : len(string(args.changes ?? \"\")) \u003e 1000 ? \"say what is new in at most 1000 characters\" : \"\""
+      }
+    },
+    {
+      "id": "open",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{everybody: len(r?.teams ?? []) == 0, readers: sort(uniq(map(filter(people ?? [], let q = #; string(q.user ?? \"\") != \"\" \u0026\u0026 (string(q.left ?? \"\") == \"\" || string(q.left) \u003e= today) \u0026\u0026 any(r?.teams ?? [], string(#) == string(q.team ?? \"\"))), string(#.user))))}"
+      }
+    },
+    {
+      "id": "n",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "int(r?.number ?? 0) + 1"
+      }
+    },
+    {
+      "id": "edId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id) + \"-\" + string(int(n))"
+      }
+    },
+    {
+      "id": "edW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(eds ?? [], ({id: string(#._id), set: open})), [{id: edId, values: fromPairs(concat([[\"paper\", string(id)], [\"number\", n], [\"title\", string(r?.title ?? \"\")], [\"askAgain\", n == 1 || args.askAgain != false], [\"askedAt\", string(at)], [\"askedBy\", string(u ?? \"\")]], filter([[\"document\", args.document], [\"file\", args.file], [\"text\", args.document == nil ? nil : string(args.text ?? \"\")], [\"hash\", args.document == nil ? nil : string(args.hash ?? \"\")], [\"changes\", trim(string(args.changes ?? \"\")) == \"\" ? nil : trim(string(args.changes))]], #[1] != nil), toPairs(open)))}])"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"edition\", edId], [\"number\", n], [\"publishedAt\", string(at)], [\"hash\", args.document == nil ? nil : string(args.hash ?? \"\")]], toPairs(open), args.file == nil ? [] : [[\"page\", nil]]))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 400
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "eds2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "edsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "edsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "open",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "open",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "n",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "edId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edId",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "edId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "edId"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "edW",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "edId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "edId"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "edW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "eds2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "eds2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}
