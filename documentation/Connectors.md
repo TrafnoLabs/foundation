@@ -893,7 +893,7 @@ Tested by `TestSignInGuide`, `TestGuideOf` and `TestShipManaged`.
 
 ## Changed in forge 099-184: one client for connections that name their server
 
-A connector type whose settings name the server connects through `features/web/Connect.go`, as calendars do since 099-183:
+A connector type whose settings name the server connects through `features/web/Connect.go`, as calendars do since 099-185:
 
 - **`web.ConnectionClient(timeout)`** is an HTTP client, and **`web.ConnectionDial(ctx, timeout, network, address)`** a TCP connection for a protocol of its own. Both go to public addresses, on any port, and to the servers the operator names. Each connection is checked as it is dialled, so a redirect, or an address a service hands out (Git LFS), is held to the same. Neither uses a proxy.
 - **`FOUNDATION_CONNECTIONS_ALLOW_HOSTS`**, in the server's environment, names servers on the operator's own network: a comma-separated list of `host` or `host:port`, written as in the connection. It is one list for every type.
