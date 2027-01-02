@@ -1,0 +1,484 @@
+{
+  "id": "qry-staff-private",
+  "name": "private",
+  "description": "What only somebody and the staff administrators see of them: params {person}. {may: false} for anybody else. {may, needsSecondStep (two-factor sign-in must be set up first; nothing more is given), own (whether it is the caller), mayChange (a staff administrator, who changes all of it; the person changes their own details), details: {homeAddress, personalEmail, personalPhone, birthDate, contacts: [{name, relation, phone}], idNumbers: [{label, number}], note, filledAt} (null when nothing is kept), pay: [{id, from, amount, currency, per, note, now (whether it holds today)}] and files: [{id, title, kind, file, date, shared}], the latest first, currency (the usual one)}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "private",
+    "title": "Somebody's private records",
+    "description": "What only somebody and the staff administrators see of them: params {person}. {may: false} for anybody else. {may, needsSecondStep (two-factor sign-in must be set up first; nothing more is given), own (whether it is the caller), mayChange (a staff administrator, who changes all of it; the person changes their own details), details: {homeAddress, personalEmail, personalPhone, birthDate, contacts: [{name, relation, phone}], idNumbers: [{label, number}], note, filledAt} (null when nothing is kept), pay: [{id, from, amount, currency, per, note, now (whether it holds today)}] and files: [{id, title, kind, file, date, shared}], the latest first, currency (the usual one)}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "type": "string",
+          "description": "Whose, by id in the staff directory"
+        }
+      },
+      "required": [
+        "person"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "person",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "keeps",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a \u0026\u0026 k == \"user\""
+      }
+    },
+    {
+      "id": "uid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "k == \"user\" ? string(u ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.get",
+      "title": "The person",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "priv",
+      "type": "records.get",
+      "title": "Their private details",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "payQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(id)}, sort: [{field: \"from\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPay"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(id)}, sort: [{field: \"date\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffSettings",
+        "quiet": true
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let own = uid != \"\" \u0026\u0026 (string(p?.user ?? \"\") == uid || r != nil \u0026\u0026 string(r.user ?? \"\") == uid); let may = keeps || own; let today = string(at)[:10]; let held = first(map(filter(pays ?? [], string(#[\"from\"]) \u003c= today), string(#._id)));\n!may ? {may: false} : !step ? {may: true, needsSecondStep: true, own: own} : {may: true, needsSecondStep: false, own: own, mayChange: keeps, currency: string(s?.currency ?? \"\") == \"\" ? \"usd\" : string(s.currency),\n details: r == nil ? nil : {homeAddress: string(r.homeAddress ?? \"\"), personalEmail: string(r.personalEmail ?? \"\"), personalPhone: string(r.personalPhone ?? \"\"), birthDate: string(r.birthDate ?? \"\"), contacts: r.contacts ?? [], idNumbers: r.idNumbers ?? [], note: string(r.note ?? \"\"), filledAt: string(r.filledAt ?? \"\")},\n pay: map(pays ?? [], ({id: string(#._id), \"from\": string(#[\"from\"] ?? \"\"), amount: string(#.amount ?? \"\"), currency: string(#.currency ?? \"usd\"), per: string(#.per ?? \"year\"), note: string(#.note ?? \"\"), now: string(#._id) == held})),\n files: map(files ?? [], ({id: string(#._id), title: string(#.title ?? \"\"), kind: string(#.kind ?? \"other\"), file: #.file, date: string(#.date ?? \"\"), shared: #.shared == true}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "person"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "payQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "keeps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "keeps"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "out",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "out",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ The `staff` library app (`backend/features/staff`): who works in the business, i
 ## Built in forge 65a-1: the directory
 **`staffPerson`** is a person who works here: `name`, `user` (their sign-in, when they have one), `jobTitle`, `team`, `manager` (the one who approves), `alsoManagers` (shown, and approving nothing), `location`, `kind` (`employee`, `contractor`, `other`), `email`, `phone`, `starts` and `left` (their last day). It is a record of its own beside the sign-in, so a contractor without one is in the chart too. A member's id is `u-<user id>`, so adding everybody twice adds each once. **`staffTeam`** is `name` and `description`.
 
-The directory holds only what every colleague may know. Home address, pay, date of birth and the like never go in `staffPerson`: they need a record that only some may read.
+The directory holds only what every colleague may know. Home address, pay, date of birth and the like never go in `staffPerson`: they are in `staffPrivate`, `staffPay` and `staffFile` (*Built in forge 65d-1*, below).
 
 | Command | Who | What |
 |---|---|---|
@@ -81,3 +81,35 @@ The person, their approver and the staff administrators read a claim (row rules,
 **Leaving**: somebody with a claim is not deleted from the directory, they leave; and claims stay with the business when their account is deleted.
 
 Tests: `features/staff/app`; Forge's `starter` `TestStaffClaims` and `starter/crm` `TestStaffClaimsInBilling`, `TestStaffClaimsBeforeTheBooks`.
+
+## Built in forge 65d-1: private records
+What only the person and the staff administrators may know is kept in types of its own, never in `staffPerson`, which every member reads.
+
+- **`staffPrivate`** (its id is the person's): `homeAddress`, `personalEmail`, `personalPhone`, `birthDate`, `contacts` (at most 3, whom to call in an emergency), which the person writes; `idNumbers` (at most 5) and `note`, which an administrator writes; `filledAt`, when an address and somebody to call were both there.
+- **`staffPay`**: `from`, `amount`, `currency`, `per` (`year`, `month`, `hour`), `note`. What was agreed, from a day on; nothing is paid from it. At most 200 lines a person.
+- **`staffFile`**: `title`, `kind` (`contract`, `id`, `review`, `other`), `file` (at most 25 MB), `date`, `shared` (whether the person reads it). At most 200 a person.
+
+**Who may read them** is a rule on the types, so it holds whatever role somebody has: the person the record's `user` names (of a file only while it is `shared`) and whoever holds `staffAdmin`, both only with a second step at sign-in (`principal.secondStep()`), and the app itself. An owner, an administrator of the tenant, a Super Administrator, a manager, an agent and a guest are not in it. All three are `closedToAi` and no tool reads them.
+
+| Command | Who | What |
+|---|---|---|
+| `staff.private.set` | the person for their own fields; an administrator for all | changes what is given, and makes the record the first time. The administrators are told that a person changed their details, never what |
+| `staff.pay.add`, `.update`, `.delete` | administrator | a line of pay |
+| `staff.file.add`, `.update`, `.delete` | administrator | a file. Its content is not replaced: another version is another file |
+| `staff.private.delete` | administrator | the details, the pay and the files of one person, for good |
+| `staff.private.follow` | the app itself | gives the records the sign-in the directory names now |
+
+Every one of these graphs is `private`, so no run keeps a value.
+
+**Another sign-in**: only a staff administrator gives an existing person another one, since it opens their private records. The trigger `staff-onSignIn` then sends `staff.private.follow` a moment later.
+
+**Deleting is for good.** A delete makes a `staffPrivateWork`, which holds ids only, and the trigger `staff-onPrivateWork` runs *Erase deleted records* with *Files* ([Records.md](Records.md)) as the app, then takes it out; `staff-onPrivateNight` does so again each night for anything left. A copy of the server made before still holds them, and the page says so. `staff.person.delete` is refused for a sender who may see that there are any. When somebody leaves, their records stay until an administrator deletes them.
+
+**Queries**: `staff.private {person}` gives `{may, needsSecondStep, own, mayChange, details, pay, files}`, and to anybody who may not see them `{may: false}` alone, whether there are any or not. `staff.privateLeft` lists, for an administrator, who left or is out of the directory and still has some.
+
+**Leaving Axiom** (`records/personal`): these stay with the business, as proof of what was agreed.
+
+Tests: Forge's `starter` `TestStaffPrivate`.
+
+## Changed in forge 099-182: newest first
+Time off and claims are listed newest first.

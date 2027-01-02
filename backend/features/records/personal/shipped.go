@@ -127,8 +127,9 @@ func ContributeShipped(reg *extensions.Registry) {
 	Add(reg, "notifications", Goes("notification", Of("recipient")))
 	Add(reg, "people", Goes("peopleAway", Of("user")), Goes("peopleProfile", Any(Of("user"), func(r Record) bool { return r.ID == r.me() })))
 	// Somebody who deletes their account is out of the directory too; the time
-	// off they took stays with the business, which answers for it
-	Add(reg, "staff", append(Stay(Work, "staffAdjust", "staffClaim", "staffExpense", "staffTimeOff"), Goes("staffPerson", Of("user")))...)
+	// off they took stays with the business, which answers for it, as does
+	// what was agreed with them, until a staff administrator deletes it
+	Add(reg, "staff", append(append(Stay(Work, "staffAdjust", "staffClaim", "staffExpense", "staffPrivateWork", "staffTimeOff"), Stay(Proof, "staffFile", "staffPay", "staffPrivate")...), Goes("staffPerson", Of("user")))...)
 	Add(reg, "store", append(Stay(Work, "storeImport", "storeStock"), append(Stay(Proof, "storeRefund"),
 		Goes("storePrint", Of("who")), Goes("storeSide", Of("user")))...)...)
 	Add(reg, "support", append(Stay(Work, "supEntry", "supTeam", "supTicket", "supTicketTask", "supPolicy", "supDraft", "supHelper", "supHelperRun", "supSurvey", "supRating", "supChat", "supHelp", "supSection", "supArticle", "supHelpNote", "supHelpMiss"), Goes("supReply", Of("owner")))...)

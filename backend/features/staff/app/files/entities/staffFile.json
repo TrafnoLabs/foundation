@@ -1,0 +1,101 @@
+{
+  "id": "staffFile",
+  "name": "Staff file",
+  "description": "A file the business keeps about somebody, such as a contract. Read by the staff administrators, and by the person while it is shared with them, signed in with a second step, and closed to AI. Changed only by the app's commands (staff.file.*).",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose it is, by id in the staff directory; kept when they are taken out of it",
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here, who reads it; kept in step with the directory"
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Always true: no model is given it"
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is",
+      "required": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What kind of file",
+      "options": [
+        {
+          "id": "contract",
+          "name": "Contract"
+        },
+        {
+          "id": "id",
+          "name": "ID"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "other",
+          "name": "Other"
+        }
+      ],
+      "default": "other"
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The file",
+      "required": true,
+      "maxMB": 25
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day it is of"
+    },
+    {
+      "id": "shared",
+      "name": "Shared with the person",
+      "type": "bool",
+      "description": "Whether the person sees it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep() || principal.kind == 'user' && string(record.user ?? '') == principal.user && principal.secondStep() && record.shared == true",
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep()",
+    "commands": [
+      "staff.file.add",
+      "staff.file.update",
+      "staff.file.delete",
+      "staff.private.delete",
+      "staff.private.follow"
+    ]
+  },
+  "owner": "app:staff"
+}
