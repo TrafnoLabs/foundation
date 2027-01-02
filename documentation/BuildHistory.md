@@ -3579,6 +3579,12 @@ Fixed 2027-01-01 ([Live.md](Live.md) › *Changed in forge 099-178*). `project.P
 ### Forge 099-169: statuses in another order
 Built 2027-01-01. `tasks.status.move` puts a status elsewhere among its project's ([Tasks.md](Tasks.md) › *Changed in forge 099-169*), and `mui.table` takes `reorder`, a handle on each row that sends `move` ([ServerUI.md](ServerUI.md) › *Changed in forge 099-169*). In later work, drag a table's rows with it rather than with a drag of the page's own.
 
+### Forge 099-185: one client for calendar connections
+Built 2027-01-01 ([Calendar.md](Calendar.md) › *Changed in forge 099-185*). `web.Transport`, `web.Refused` and `providers.HTTPClient`. Tests: `go test ./features/calendar/providers/... ./features/web`.
+
+### Forge 099-184: one client for connections that name their server
+Built 2027-01-02 ([Connectors.md](Connectors.md) › *Changed in forge 099-184*). `web.ConnectionClient`, `web.ConnectionDial`, `web.RefusedError`, `FOUNDATION_CONNECTIONS_ALLOW_HOSTS` (in place of 099-185's list for calendars alone) and `web/connecttest`. Used by the git, Mastodon, Bluesky, Jira and Azure Speech types as by the calendars. Tests: `go test ./features/web/... ./features/connectors/git/... ./features/social/... ./features/tasks/tracker/jira ./features/speech/azure`.
+
 ### Forge 65d-1: private staff records
 Built 2027-01-01: details, pay and files that only the person and the staff administrators read ([Staff.md](Staff.md) › *Built in forge 65d-1*), and *Erase deleted records* with *Files* ([Records.md](Records.md)). Later parts: what only the app may do after a command starts from a record of ids and a trigger on it, since a command's own job runs as its sender; a rule on a type with `principal.hasRole('staffAdmin', 'tenant')` leaves an owner out on purpose. Tests: `records/data` `TestEraseWithFiles`; Forge's `starter` `TestStaffPrivate`.
 
