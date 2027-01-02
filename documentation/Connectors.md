@@ -890,3 +890,17 @@ Tested by `TestAChangedConnectionTakesEffectAtOnce`.
 - Give another provider its guide by writing the page in the website's documentation and naming it in `Guide`. Google is the only one so far.
 
 Tested by `TestSignInGuide`, `TestGuideOf` and `TestShipManaged`.
+
+## Changed in forge 099-184: one client for connections that name their server
+
+A connector type whose settings name the server connects through `features/web/Connect.go`, as calendars do since 099-185:
+
+- **`web.ConnectionClient(timeout)`** is an HTTP client, and **`web.ConnectionDial(ctx, timeout, network, address)`** a TCP connection for a protocol of its own. Both go to public addresses, on any port, and to the servers the operator names. Each connection is checked as it is dialled, so a redirect, or an address a service hands out (Git LFS), is held to the same. Neither uses a proxy.
+- **`FOUNDATION_CONNECTIONS_ALLOW_HOSTS`**, in the server's environment, names servers on the operator's own network: a comma-separated list of `host` or `host:port`, written as in the connection. It is one list for every type.
+- **`web.RefusedError(what, err)`** turns the refusal into a `refused` error that is not tried again, and is nil for any other failure.
+
+They are used by `calendar.ics` and `calendar.caldav` (through `providers.HTTPClient`), `git.https` with its LFS client, `git.ssh`, `git.github` with an address of its own, `social.mastodon`, `social.bluesky` with another server than Bluesky's, `tasks.jira`, `speech.azure` with an `endpoint`, and Forge's mail types. A type whose address is fixed in the code keeps a plain client, and so do LXD and the model providers, whose addresses are the operator's or the tenant's administrators' and are often private.
+
+go-git's clients are global: `git/https` installs the HTTP one, and `git/ssh` one whose dialer is given to go-git as a proxy's, the only place it takes one.
+
+**Testing a new type**: `web/connecttest`. `Connects(t, call)` checks that an address of this machine is refused, by number and by name, and reached once listed. `Local()`, in the test package's `init`, lets its stand-ins on this machine be reached.

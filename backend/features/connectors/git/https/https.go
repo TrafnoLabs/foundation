@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -33,6 +32,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the type's id.
@@ -132,7 +132,7 @@ func New(st Settings, o Options) (*Session, error) {
 	if user == "" {
 		user = "git"
 	}
-	tr.LFS = git.NewLFS(st.URL, user, st.Token, nil)
+	tr.LFS = git.NewLFS(st.URL, user, st.Token, web.ConnectionClient(0))
 	if st.Token != "" || st.Username != "" {
 		auth := &githttp.BasicAuth{Username: user, Password: st.Token}
 		tr.Auth = func() (transport.AuthMethod, error) { return auth, nil }
@@ -173,9 +173,10 @@ func (s *Session) auth() (transport.AuthMethod, error) {
 
 func init() {
 	// go-git's protocol clients are global: one per scheme with a bounded
-	// timeout, shared by every session (only this package uses go-git)
-	client.InstallProtocol("https", githttp.NewClient(&http.Client{Timeout: 2 * time.Minute}))
-	client.InstallProtocol("http", githttp.NewClient(&http.Client{Timeout: 2 * time.Minute}))
+	// timeout, shared by every session (only this package and git.ssh use
+	// go-git)
+	client.InstallProtocol("https", githttp.NewClient(web.ConnectionClient(2*time.Minute)))
+	client.InstallProtocol("http", githttp.NewClient(web.ConnectionClient(2*time.Minute)))
 }
 
 func (s *Session) Close() error { return nil }
@@ -187,6 +188,13 @@ func mapErr(err error) error {
 	}
 	var ce *connectors.Error
 	if errors.As(err, &ce) {
+		return ce
+	}
+	cause := err
+	if ue := (*plumbing.UnexpectedError)(nil); errors.As(err, &ue) {
+		cause = ue.Err // which it does not unwrap to
+	}
+	if ce := web.RefusedError("the host", cause); ce != nil {
 		return ce
 	}
 	switch {
