@@ -1,0 +1,293 @@
+{
+  "id": "staff-onStep",
+  "name": "A step of a checklist changed",
+  "description": "When a step is added, ticked, skipped, opened again or taken out, counts how much of its checklist is done, and finishes it with the last, as the app.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep",
+        "events": [
+          "created",
+          "updated",
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "step",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let c = string(r?.checklist ?? o?.checklist ?? \"\"); c == \"\" ? \"none\" : c"
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.get",
+      "title": "Its checklist",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "stepsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"checklist\", op: \"eq\", value: string(id)}, sort: [{field: \"due\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Its steps",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "differs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let n = first(map([0], let live = filter(steps ?? [], string(#.state ?? \"open\") != \"skipped\"); let d = count(live, #.state == \"done\"); let was = string(r?.state ?? \"active\"); {total: len(live), done: d, state: was == \"stopped\" || len(steps ?? []) == 0 ? was : d == len(live) ? \"done\" : \"active\"})); r != nil \u0026\u0026 (int(r.total ?? 0) != n.total || int(r.done ?? 0) != n.done || string(r.state ?? \"active\") != n.state)"
+      }
+    },
+    {
+      "id": "differsIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.checklist.count"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "step",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "step",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stepsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "stepsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "differs",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "record"
+      },
+      "to": {
+        "node": "differs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "differs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "differsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "differsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "differsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}
