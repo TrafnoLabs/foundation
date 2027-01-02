@@ -1,0 +1,287 @@
+{
+  "id": "cmd-staff-template-copy",
+  "name": "staff.template.copy",
+  "description": "Makes a copy of a template at the target id: args {of, name?}. Only staff administrators may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "template.copy",
+    "title": "Copy a checklist template",
+    "description": "Makes a copy of a template at the target id: args {of, name?}. Only staff administrators may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "The template to copy, by id"
+        },
+        "name": {
+          "type": "string",
+          "description": "What the copy is called; its name and \"copy\" when left out"
+        }
+      },
+      "required": [
+        "of"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffTemplate",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "ofId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.of ?? \"\") == \"\" ? \"none\" : string(args.of)"
+      }
+    },
+    {
+      "id": "from",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffTemplate"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r != nil ? \"there is already a template with this id\" : f == nil ? \"the template to copy is not there any more\" : len(string(args.name ?? \"\")) \u003e 100 ? \"a name holds at most 100 characters\" : \"\""
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = trim(string(args.name ?? \"\")); let c = string(f?.name ?? \"\") + \" (copy)\"; {name: n != \"\" ? n : len(c) \u003e 100 ? string(f?.name) : c, \"for\": string((f ?? {})[\"for\"] ?? \"joining\"), steps: f?.steps ?? []}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffTemplate"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ofId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ofId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "from",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

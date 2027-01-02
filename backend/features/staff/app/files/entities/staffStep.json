@@ -1,0 +1,251 @@
+{
+  "id": "staffStep",
+  "name": "Step of a staff checklist",
+  "description": "One thing to do for somebody who joins, leaves or changes jobs. Read by whoever does it, the person's line manager (but not one about private details) and the staff administrators. Changed only by the app's commands (staff.step.*, staff.checklist.*).",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What to do",
+      "required": true
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "longText",
+      "description": "More about it"
+    },
+    {
+      "id": "checklist",
+      "name": "Checklist",
+      "type": "relation",
+      "description": "The checklist it is in",
+      "relation": {
+        "entity": "staffChecklist"
+      },
+      "required": true
+    },
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "relation",
+      "description": "Whom it is for",
+      "relation": {
+        "entity": "staffPerson"
+      },
+      "required": true
+    },
+    {
+      "id": "approver",
+      "name": "Manager",
+      "type": "user",
+      "description": "The person's line manager, kept in step with the directory"
+    },
+    {
+      "id": "who",
+      "name": "Who",
+      "type": "enum",
+      "description": "Whose it is to do",
+      "options": [
+        {
+          "id": "person",
+          "name": "The person"
+        },
+        {
+          "id": "manager",
+          "name": "Their manager"
+        },
+        {
+          "id": "admins",
+          "name": "The staff administrators"
+        },
+        {
+          "id": "named",
+          "name": "Somebody else"
+        }
+      ],
+      "default": "admins"
+    },
+    {
+      "id": "named",
+      "name": "Somebody",
+      "type": "text",
+      "description": "Who does it, by id in the directory, when it is somebody else"
+    },
+    {
+      "id": "doer",
+      "name": "Does it",
+      "type": "user",
+      "description": "The account of who does it, kept in step with the directory; empty for the staff administrators"
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What it is; the last two are ticked by themselves",
+      "options": [
+        {
+          "id": "do",
+          "name": "Something to do"
+        },
+        {
+          "id": "details",
+          "name": "Fill in their private details"
+        },
+        {
+          "id": "policies",
+          "name": "Confirm the policies"
+        }
+      ],
+      "default": "do"
+    },
+    {
+      "id": "days",
+      "name": "Days",
+      "type": "number",
+      "description": "How many days before (below zero) or after the day"
+    },
+    {
+      "id": "due",
+      "name": "Due",
+      "type": "date",
+      "description": "By when"
+    },
+    {
+      "id": "moved",
+      "name": "Date set by hand",
+      "type": "bool",
+      "description": "Its date does not follow the day"
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "Where it stands",
+      "options": [
+        {
+          "id": "open",
+          "name": "To do"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "skipped",
+          "name": "Skipped"
+        }
+      ],
+      "default": "open"
+    },
+    {
+      "id": "doneAt",
+      "name": "Done",
+      "type": "dateTime",
+      "description": "When"
+    },
+    {
+      "id": "doneBy",
+      "name": "Done by",
+      "type": "user",
+      "description": "Who ticked it"
+    },
+    {
+      "id": "rank",
+      "name": "Order",
+      "type": "number",
+      "description": "Its place among those of one day"
+    },
+    {
+      "id": "list",
+      "name": "Checklist name",
+      "type": "text",
+      "description": "What its checklist is called, for whoever may not read that"
+    },
+    {
+      "id": "for",
+      "name": "For",
+      "type": "enum",
+      "description": "What its checklist is for",
+      "options": [
+        {
+          "id": "joining",
+          "name": "Somebody joins"
+        },
+        {
+          "id": "leaving",
+          "name": "Somebody leaves"
+        },
+        {
+          "id": "change",
+          "name": "Somebody changes jobs"
+        }
+      ],
+      "default": "joining"
+    },
+    {
+      "id": "day",
+      "name": "Day",
+      "type": "date",
+      "description": "The day its checklist counts from"
+    },
+    {
+      "id": "stopped",
+      "name": "Stopped",
+      "type": "bool",
+      "description": "Its checklist is stopped, so that nobody is asked for it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byChecklist",
+      "fields": [
+        "checklist"
+      ]
+    },
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    },
+    {
+      "id": "byDoer",
+      "fields": [
+        "doer"
+      ]
+    },
+    {
+      "id": "byState",
+      "fields": [
+        "state"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.doer ?? '') == principal.user && all(record._changed ?? [], # in ['state', 'doneAt', 'doneBy'])",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.step.add",
+      "staff.step.update",
+      "staff.step.delete",
+      "staff.step.done",
+      "staff.step.reopen",
+      "staff.step.skip",
+      "staff.checklist.start",
+      "staff.checklist.update",
+      "staff.checklist.stop",
+      "staff.checklist.resume",
+      "staff.checklist.delete",
+      "staff.checklist.count",
+      "staff.timeOff.settle",
+      "staff.person.delete",
+      "staff.private.set",
+      "staff.paper.confirm"
+    ]
+  },
+  "owner": "app:staff"
+}

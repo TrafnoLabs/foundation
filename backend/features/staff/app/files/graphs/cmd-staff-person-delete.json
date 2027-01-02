@@ -1,14 +1,14 @@
 {
   "id": "cmd-staff-person-delete",
   "name": "staff.person.delete",
-  "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Whoever reported to them reports to their manager. Their sign-in stays.",
+  "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Their checklists go with them. Whoever reported to them reports to their manager. Their sign-in stays.",
   "kind": "command",
   "version": 1,
   "owner": "app:staff",
   "spec": {
     "command": "person.delete",
     "title": "Take somebody out of the directory",
-    "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Whoever reported to them reports to their manager. Their sign-in stays.",
+    "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Their checklists go with them. Whoever reported to them reports to their manager. Their sign-in stays.",
     "args": {
       "type": "object",
       "properties": {}
@@ -126,11 +126,69 @@
       }
     },
     {
-      "id": "why",
+      "id": "lists",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "listsDel",
       "type": "data.expression",
       "position": {
         "x": 1020,
         "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(rows ?? [], ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "stepsDel",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(rows ?? [], ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "allOf",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: id}, limit: 2000}"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
       },
       "config": {
         "type": "string",
@@ -142,7 +200,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -178,11 +236,33 @@
       }
     },
     {
-      "id": "many",
+      "id": "d1",
       "type": "records.writeMany",
       "position": {
         "x": 2040,
         "y": 200
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "d2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
       },
       "config": {
         "entity": "staffPerson"
@@ -247,6 +327,56 @@
       },
       "to": {
         "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "allOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lists",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lists",
+        "pin": "records"
+      },
+      "to": {
+        "node": "listsDel",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "allOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "stepsDel",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "allOf",
         "pin": "id"
       }
     },
@@ -372,6 +502,46 @@
     },
     {
       "from": {
+        "node": "stepsDel",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "d1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "listsDel",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "d1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "d2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
         "node": "writes",
         "pin": "value"
       },
@@ -382,8 +552,8 @@
     },
     {
       "from": {
-        "node": "badIf",
-        "pin": "false"
+        "node": "d2",
+        "pin": "then"
       },
       "to": {
         "node": "many",

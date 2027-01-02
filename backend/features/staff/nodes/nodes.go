@@ -20,6 +20,7 @@ const TreeID = "staff.tree"
 func Contribute(reg *extensions.Registry) {
 	contributeTimeOff(reg)
 	contributePapers(reg)
+	contributeSteps(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TreeID, Source: source, Order: 520}, Title: "Staff tree", Category: "Data",
 		Description: "Works out from the staff directory who reports to whom: each person's nearest manager who still works there, the managers above, who reports to them, and who approves what they ask for, the nearest manager above who has a sign-in. Given a person and a manager for them, it says in words why that cannot be, such as a circle. Reads and writes nothing.",
