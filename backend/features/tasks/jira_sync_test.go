@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/tasks/tracker"
 	"github.com/SgtFlame/foundation/backend/features/tasks/tracker/jira"
 	"github.com/SgtFlame/foundation/backend/features/tasks/tracker/jira/jirasim"
+	"github.com/SgtFlame/foundation/backend/features/web/connecttest"
 )
 
 // Forge 30o: the two-way sync of 30h with a Jira project, the tasks.jira
@@ -26,6 +27,7 @@ func TestJiraSync(t *testing.T) {
 	sim := jirasim.New()
 	board, lists := sim.Seed(jirasim.Project{Key: "LCH", Name: "Launch", Statuses: []string{"To do", "Doing", "Done"}, Issues: 20})
 	srv := httptest.NewServer(sim)
+	connecttest.Local()
 	t.Cleanup(srv.Close)
 
 	ctx, cancel := context.WithCancel(context.Background())

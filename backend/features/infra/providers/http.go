@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // Client calls one provider's JSON API: Base is its root URL, Auth sets
@@ -81,6 +82,9 @@ func (c Client) Do(ctx context.Context, method, path string, query url.Values, b
 		hc = &http.Client{Timeout: DefaultTimeout}
 	}
 	res, err := hc.Do(req)
+	if ce := web.RefusedError("the provider", err); ce != nil {
+		return nil, ce
+	}
 	if err != nil {
 		return nil, connectors.Errorf(connectors.CodeUnavailable, "the provider cannot be reached: %s", redact(err.Error()))
 	}

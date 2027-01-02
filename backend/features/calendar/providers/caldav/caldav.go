@@ -41,6 +41,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/calendar/when"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -72,14 +73,16 @@ type Settings struct {
 	PollSeconds int    `json:"pollSeconds"`
 }
 
-// Options are for tests: HTTP the client (its redirects are followed by
-// the type itself), Read the .ics reader (the child when nil), Poll
-// replacing the poll interval, Now the clock.
+// Options are for tests: Allow the hosts reached wherever they are (those
+// the operator allows when nil), HTTP the whole client (its redirects are
+// followed by the type itself), Read the .ics reader (the child when nil),
+// Poll replacing the poll interval, Now the clock.
 type Options struct {
-	HTTP *http.Client
-	Read ical.Reader
-	Poll time.Duration
-	Now  func() time.Time
+	Allow web.Hosts
+	HTTP  *http.Client
+	Read  ical.Reader
+	Poll  time.Duration
+	Now   func() time.Time
 }
 
 // Impl is the adapter implementation.
@@ -102,7 +105,7 @@ func New(conn string, st Settings, o Options) (*Session, error) {
 		return nil, err
 	}
 	base, _ := url.Parse(start)
-	hc := &http.Client{Timeout: providers.DefaultTimeout}
+	hc := providers.HTTPClient(o.Allow)
 	if o.HTTP != nil {
 		c := *o.HTTP
 		hc = &c

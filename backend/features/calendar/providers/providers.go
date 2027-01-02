@@ -18,10 +18,21 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/calendar/ical"
 	"github.com/SgtFlame/foundation/backend/features/calendar/when"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // DefaultTimeout bounds one HTTP request to a calendar service.
 const DefaultTimeout = 30 * time.Second
+
+// HTTPClient is the client of a type whose address a person gives: it
+// connects to public addresses, and to the hosts allow names, those of
+// web.ConnectionsAllowEnv when nil.
+func HTTPClient(allow web.Hosts) *http.Client {
+	if allow != nil {
+		return &http.Client{Timeout: DefaultTimeout, Transport: web.Transport(allow)}
+	}
+	return web.ConnectionClient(DefaultTimeout)
+}
 
 // Errorf is a connector error.
 func Errorf(code, format string, args ...any) error {
@@ -224,8 +235,12 @@ func Status(code int, what string, detail string) error {
 	return Errorf(connectors.CodeInvalid, "%s", msg)
 }
 
-// Transport turns a failed request into a retryable connector error.
+// Transport turns a failed request into a connector error: a retryable one,
+// unless the address is none a connection may use.
 func Transport(what string, err error) error {
+	if ce := web.RefusedError(what, err); ce != nil {
+		return ce
+	}
 	return Errorf(connectors.CodeUnavailable, "%s: the calendar service could not be reached: %v", what, err)
 }
 
