@@ -1,0 +1,591 @@
+{
+  "id": "cmd-staff-file-add",
+  "name": "staff.file.add",
+  "description": "Keeps a file about somebody at the target id: args {person, file, title?, kind?, date?, shared?}, the file one the caller uploaded for staffFile, at most 25 MB. The person sees it only when shared is true. Only a staff administrator with two-factor sign-in may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "file.add",
+    "title": "Add a file about somebody",
+    "description": "Keeps a file about somebody at the target id: args {person, file, title?, kind?, date?, shared?}, the file one the caller uploaded for staffFile, at most 25 MB. The person sees it only when shared is true. Only a staff administrator with two-factor sign-in may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "type": "string",
+          "description": "Whose, by id in the staff directory"
+        },
+        "file": {
+          "type": "object",
+          "description": "The file, one the caller uploaded: {id, name, size, contentType}"
+        },
+        "title": {
+          "type": "string",
+          "description": "What it is; the file's name when left out"
+        },
+        "kind": {
+          "type": "string",
+          "description": "contract, id, review or other"
+        },
+        "date": {
+          "type": "string",
+          "description": "The day it is of, 2027-01-01; empty for none"
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "Whether the person sees it"
+        }
+      },
+      "required": [
+        "person",
+        "file"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffFile",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "keeps",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a \u0026\u0026 k == \"user\""
+      }
+    },
+    {
+      "id": "uid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "k == \"user\" ? string(u ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.person ?? \"\")"
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.get",
+      "title": "The person",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "priv",
+      "type": "records.get",
+      "title": "Their private details",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(id)}, sort: [{field: \"date\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; !keeps ? \"only a staff administrator does this\" : !step ? \"set up two-factor sign-in under your account first: private records are open only to those who have it\" : p == nil ? \"this person is not in the directory\" : r != nil ? \"there is already a file with this id\" : string(a.file?.id ?? \"\") == \"\" ? \"give a file\" : len(had ?? []) \u003e= 200 ? \"at most 200 files are kept of one person\" : len(string(a.title ?? \"\")) \u003e 200 ? \"a title holds at most 200 characters\" : a.kind != nil \u0026\u0026 !(string(a.kind) in [\"contract\", \"id\", \"review\", \"other\"]) ? \"kind is contract, id, review or other\" : string(a.date ?? \"\") != \"\" \u0026\u0026 !(string(a.date) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the day is a date, such as 2027-01-01\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; let n = string(a.file?.name ?? \"File\"); [{id: string(id), values: fromPairs(concat([[\"title\", len(n) \u003e 200 ? n[:200] : n], [\"shared\", false], [\"file\", a.file]], filter(toPairs(fromPairs(concat(toPairs(fromPairs(map(filter([[\"title\", a.title], [\"kind\", a.kind], [\"date\", a.date]], #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))]))), a.shared == nil ? [] : [[\"shared\", a.shared == true]]))), #[1] != nil), [[\"person\", string(p?._id ?? \"none\")], [\"closedToAi\", true]], string(p?.user ?? \"\") == \"\" ? [] : [[\"user\", string(p.user)]]))}]"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "firstW",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "r != nil ? [] : [{id: string(p?._id ?? \"none\"), values: fromPairs(concat([[\"person\", string(p?._id ?? \"none\")], [\"name\", string(p?.name ?? \"\")], [\"closedToAi\", true]], string(p?.user ?? \"\") == \"\" ? [] : [[\"user\", string(p.user)]]))}]"
+      }
+    },
+    {
+      "id": "first",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "given",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keeps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "keeps"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "why",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "firstW",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "firstW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "firstW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "first",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "first",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "then"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    }
+  ]
+}

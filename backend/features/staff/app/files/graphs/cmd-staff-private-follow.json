@@ -1,0 +1,489 @@
+{
+  "id": "cmd-staff-private-follow",
+  "name": "staff.private.follow",
+  "description": "Gives the private records of the target person to the account the staff directory names. Sent by the app itself when that changes.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "private.follow",
+    "title": "Keep whose private records are in step",
+    "description": "Gives the private records of the target person to the account the staff directory names. Sent by the app itself when that changes.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffPrivate",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.get",
+      "title": "The person",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "priv",
+      "type": "records.get",
+      "title": "Their private details",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "payQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(id)}, sort: [{field: \"from\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPay"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(id)}, sort: [{field: \"date\", desc: true}], limit: 200}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    },
+    {
+      "id": "priv1",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "r == nil ? [] : [r]"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "k == \"app\" ? \"\" : \"only the app itself does this\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "priv1Set",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let u = string(p?.user ?? \"\"); p == nil ? [] : map(filter(rows ?? [], string(#.user ?? \"\") != u), ({id: string(#._id), set: {user: u == \"\" ? nil : u}}))"
+      }
+    },
+    {
+      "id": "m0",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "paySet",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let u = string(p?.user ?? \"\"); p == nil ? [] : map(filter(rows ?? [], string(#.user ?? \"\") != u), ({id: string(#._id), set: {user: u == \"\" ? nil : u}}))"
+      }
+    },
+    {
+      "id": "m1",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPay"
+      }
+    },
+    {
+      "id": "filesSet",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let u = string(p?.user ?? \"\"); p == nil ? [] : map(filter(rows ?? [], string(#.user ?? \"\") != u), ({id: string(#._id), set: {user: u == \"\" ? nil : u}}))"
+      }
+    },
+    {
+      "id": "m2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "p",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "payQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "payQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "priv1",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "priv1Set",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "priv1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "priv1Set",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "priv1Set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "m0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "paySet",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "records"
+      },
+      "to": {
+        "node": "paySet",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "paySet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "m0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "m1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "filesSet",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "filesSet",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "filesSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "m1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "m2",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -94,7 +94,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{sort: [{field: \"_createdAt\", dir: \"desc\"}], limit: 5000, fields: [\"person\", \"user\", \"approver\"]}"
+        "expr": "{sort: [{field: \"_createdAt\", desc: true}], limit: 5000, fields: [\"person\", \"user\", \"approver\"]}"
       }
     },
     {
