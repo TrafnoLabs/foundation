@@ -96,7 +96,7 @@ export function RecordForm(p: RendererProps) {
         })}
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Button variant="contained" disabled={disabled || !dirty || open.length > 0}
+        <Button variant="contained" disabled={disabled || (!dirty && !p.props.saveUnchanged) || open.length > 0}
           onClick={() => p.emit('save', { set: changes(edits), seq: record._seq })}>
           {str(p.props.saveLabel) || 'Save'}
         </Button>
