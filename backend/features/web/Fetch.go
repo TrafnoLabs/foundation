@@ -70,18 +70,8 @@ type Fetcher struct {
 
 // NewFetcher makes a fetcher over a store (KV in a server, Memory in tests).
 func NewFetcher(store Store, allow Hosts) *Fetcher {
-	d := newDialer(allow)
-	d.net.Timeout = 10 * time.Second
-	t := &http.Transport{
-		Proxy:                  nil, // never through a proxy that could reach inside
-		DialContext:            d.DialContext,
-		ForceAttemptHTTP2:      true,
-		TLSHandshakeTimeout:    10 * time.Second,
-		ResponseHeaderTimeout:  PageTimeout,
-		MaxResponseHeaderBytes: 64 << 10,
-		MaxIdleConns:           20,
-		IdleConnTimeout:        30 * time.Second,
-	}
+	t := Transport(allow)
+	t.ResponseHeaderTimeout = PageTimeout
 	return &Fetcher{Allow: allow, Store: store, MaxBytes: MaxPage, Gap: HostGap, client: &http.Client{
 		Transport:     t,
 		Timeout:       PageTimeout,
@@ -187,8 +177,7 @@ func (f *Fetcher) do(req *http.Request, u *url.URL) (*http.Response, *connectors
 	req.Header.Set("User-Agent", UserAgent)
 	res, err := f.client.Do(req)
 	if err != nil {
-		var refused refusedDial
-		if errors.As(err, &refused) {
+		if Refused(err) {
 			return nil, connectors.Errorf(connectors.CodeRefused, "%s resolves to a private or reserved address", u.Hostname())
 		}
 		var dns *net.DNSError

@@ -36,6 +36,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/social"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -117,7 +118,11 @@ func Open(conn adapter.Connection, o Options) (*Session, error) {
 	if svc == "" {
 		svc = Service
 	}
+	svc = strings.TrimRight(svc, "/")
 	hc := &http.Client{Timeout: 30 * time.Second}
+	if svc != Service {
+		hc = web.ConnectionClient(30 * time.Second)
+	}
 	if o.HTTP != nil {
 		hc = o.HTTP
 	}
@@ -125,7 +130,7 @@ func Open(conn adapter.Connection, o Options) (*Session, error) {
 	if app == "" {
 		app = "https://bsky.app"
 	}
-	return &Session{o: o, st: st, svc: strings.TrimRight(svc, "/"), app: app, hc: hc}, nil
+	return &Session{o: o, st: st, svc: svc, app: app, hc: hc}, nil
 }
 
 // Session is one connection's account.
@@ -177,6 +182,9 @@ func (x *Session) do(method, nsid string, q url.Values, body any, contentType, t
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	res, err := x.hc.Do(req)
+	if ce := web.RefusedError("the Bluesky server", err); ce != nil {
+		return 0, nil, nil, ce
+	}
 	if err != nil {
 		return 0, nil, nil, connectors.Errorf(connectors.CodeUnavailable, "Bluesky cannot be reached: %v", err)
 	}
