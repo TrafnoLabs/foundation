@@ -246,6 +246,13 @@
       "description": "Gives a project (the target) the statuses Planning and Planned, before the first that is not to do: tasks that are being thought through and those ready to start, both still to do. Leaves out one it has by that name. Take one away again with status.remove."
     },
     {
+      "type": "status.move",
+      "graph": "cmd-tasks-status-move",
+      "action": "entity:tasksStatus.update",
+      "title": "Move a status",
+      "description": "Moves a status (the target) to another place among its project's statuses, which is the order of the board's columns: args {after?, before?}, the status it goes right after, or the one it goes right before. Nothing about its tasks changes."
+    },
+    {
       "type": "status.remove",
       "graph": "cmd-tasks-status-remove",
       "action": "entity:tasksStatus.delete",

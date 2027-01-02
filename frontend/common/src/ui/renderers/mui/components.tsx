@@ -89,6 +89,7 @@ import { useUiHost } from '../../UiHostContext.ts'
 import { openSegment } from '../../../components/chat/openSegment.ts'
 import { sourcesOf } from '../doc/sources.ts'
 import CloseIcon from '@mui/icons-material/Close'
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import { TOUCH, useCompact } from '../../compact.ts'
 import { warmEmoji } from '../../../emoji/emoji.ts'
 import { EmojiButton, EmojiField } from '../../../emoji/EmojiPicker.tsx'
@@ -1087,7 +1088,11 @@ export function MuiTable(p: P) {
   const rows = (p.props.rows as Record<string, unknown>[]) ?? []
   const names = useUserNames()
   const rowKey = str(p.props.rowKey) || 'id'
-  const keyed = rows.map((row, i) => ({ row, key: str(row[rowKey] ?? i) }))
+  // Rows put in another order by hand (forge 099-169): only while the table is
+  // in its own order, so not one sorted by a column
+  const reorder = p.props.reorder === true && p.handles('move') && !p.props.sort
+  const order = useRowOrder(rows.map((row, i) => ({ id: str(row[rowKey] ?? i), group: reorder ? 'rows' : undefined, row })), (m) => p.emit('move', { ...m }))
+  const keyed = order.rows.map(({ row, id }) => ({ row, key: id }))
   const { shown, searching, needed, box } = useListSearch(keyed, ({ row, key }) => {
     const [first, ...rest] = columns.map((c) => cellText(c, row, names))
     return { id: key, title: first ?? '', text: rest.join(' ') }
@@ -1104,7 +1109,7 @@ export function MuiTable(p: P) {
   }, [more, held])
   // A phone draws the rows as cards (forge 87a-2)
   const Rows = compact ? TableCards : TableGrid
-  const table = <Rows {...p} shown={shown} searching={searching} />
+  const table = <Rows {...p} shown={shown} searching={searching} order={reorder && !searching ? order : undefined} />
   if (!offers(p, needed)) return table
   return (
     <Box sx={compact && p.props.height === undefined ? { height: '100%', display: 'flex', flexDirection: 'column', '& > :last-child': { flex: 1, minHeight: 240 } } : undefined}>
@@ -1117,11 +1122,55 @@ export function MuiTable(p: P) {
 // toggled is the chosen rows with one more, or one fewer.
 const toggled = (selected: Set<string>, key: string) => (selected.has(key) ? [...selected].filter((k) => k !== key) : [...selected, key])
 
-type TableProps = P & { shown: { row: Record<string, unknown>; key: string }[]; searching: boolean }
+type Order = Pick<ReturnType<typeof useRowOrder>, 'on' | 'moveBy'>
+type TableProps = P & { shown: { row: Record<string, unknown>; key: string }[]; searching: boolean; order?: Order }
+
+// What of a row's order its handle takes, and what the row: dragging starts at
+// the handle, so that the text in a cell can still be selected
+function orderOf(order: Order | undefined, key: string) {
+  const { draggable, onDragStart, onDragEnd, onKeyDown, 'aria-keyshortcuts': shortcuts, ...row } = order?.on({ id: key, group: 'rows' }) ?? {}
+  return { row, handle: { draggable, onDragEnd, onKeyDown, 'aria-keyshortcuts': shortcuts, onDragStart } }
+}
+
+// The handle a row is dragged by; pressed, it offers the same moves, which is
+// the way on a touch screen
+function RowHandle({ order, rowKey, name, first, last, compact }: { order: Order; rowKey: string; name: string; first: boolean; last: boolean; compact?: boolean }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const { onDragStart, ...handle } = orderOf(order, rowKey).handle
+  const only = (e: { stopPropagation(): void }) => e.stopPropagation()
+  const move = (by: -1 | 1) => {
+    setAnchor(null)
+    order.moveBy(rowKey, by)
+  }
+  return (
+    <Box component="span" onClick={only} onDoubleClick={only}>
+      <IconButton
+        size="small"
+        aria-label={`Move ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        {...handle}
+        onDragStart={(e) => {
+          const row = e.currentTarget.closest('[data-index]')
+          if (row) e.dataTransfer.setDragImage(row, 12, 12)
+          onDragStart?.(e)
+        }}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        sx={{ cursor: 'grab', color: 'text.secondary', ...(compact ? { width: TOUCH, height: TOUCH } : { p: 0.25 }) }}
+      >
+        <DragIndicatorIcon fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+        <MenuItem disabled={first} onClick={() => move(-1)}>Move up</MenuItem>
+        <MenuItem disabled={last} onClick={() => move(1)}>Move down</MenuItem>
+      </Menu>
+    </Box>
+  )
+}
 
 // TableCards draws a table's rows as a list of cards: the first column as
 // the card's title, the others as label and value, actions at its foot.
-function TableCards({ shown, searching, ...p }: TableProps) {
+function TableCards({ shown, searching, order, ...p }: TableProps) {
   const columns = (p.props.columns as Column[]) ?? []
   const rows = (p.props.rows as Record<string, unknown>[]) ?? []
   const selection = (p.props.selection as string) ?? 'none'
@@ -1137,6 +1186,7 @@ function TableCards({ shown, searching, ...p }: TableProps) {
   const [head, ...rest] = columns.filter((c) => c.type !== 'actions')
   const actions = columns.filter((c) => c.type === 'actions' && !c.menu)
   const menus = columns.filter((c) => c.type === 'actions' && c.menu)
+  const names = useUserNames()
   const tap = (key: string) => (selection === 'single' ? p.emit('select', { selected: [key] }) : p.emit('open', { key }))
   return (
     <Box ref={scroller} data-compact="table" sx={{ height: (p.props.height as number) ?? '100%', minHeight: 240, overflow: 'auto' }}>
@@ -1145,9 +1195,14 @@ function TableCards({ shown, searching, ...p }: TableProps) {
           const { row, key } = shown[v.index]
           return (
             <div key={key} data-index={v.index} ref={virtual.measureElement} style={{ position: 'absolute', top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)`, padding: '4px 0' }}>
-              <Paper variant="outlined" onClick={() => tap(key)} sx={{ p: 1.5, minHeight: TOUCH, cursor: 'pointer', position: 'relative', pr: menus.length > 0 && selection === 'multiple' ? 12 : menus.length > 0 || selection === 'multiple' ? 6 : undefined, borderColor: selected.has(key) ? 'primary.main' : undefined }}>
+              <Paper variant="outlined" {...orderOf(order, key).row} onClick={() => tap(key)} sx={{ p: 1.5, pl: order ? 6 : undefined, minHeight: TOUCH, cursor: 'pointer', position: 'relative', pr: menus.length > 0 && selection === 'multiple' ? 12 : menus.length > 0 || selection === 'multiple' ? 6 : undefined, borderColor: selected.has(key) ? 'primary.main' : undefined }}>
                 {selection === 'multiple' && (
                   <Checkbox checked={selected.has(key)} onClick={(e) => e.stopPropagation()} onChange={() => p.emit('select', { selected: toggled(selected, key) })} slotProps={{ input: { 'aria-label': 'Choose' } }} sx={{ position: 'absolute', top: 0, right: 0, width: TOUCH, height: TOUCH }} />
+                )}
+                {order && (
+                  <Box sx={{ position: 'absolute', top: 0, left: 0 }}>
+                    <RowHandle compact order={order} rowKey={key} name={head ? cellText(head, row, names) : key} first={v.index === 0} last={v.index === shown.length - 1} />
+                  </Box>
                 )}
                 {menus.map((c) => (
                   <Box key={c.field} sx={{ position: 'absolute', top: 0, right: selection === 'multiple' ? TOUCH : 0 }}>
@@ -1186,7 +1241,7 @@ function TableCards({ shown, searching, ...p }: TableProps) {
 // A row's ⋮ stays at the right edge of a table wider than its place
 const menuCell = { position: 'sticky', right: 0, bgcolor: 'background.default', textAlign: 'center' } as const
 
-function TableGrid({ shown, searching, ...p }: TableProps) {
+function TableGrid({ shown, searching, order, ...p }: TableProps) {
   const columns = (p.props.columns as Column[]) ?? []
   const rows = (p.props.rows as Record<string, unknown>[]) ?? []
   const sort = p.props.sort as { field: string; direction: 'asc' | 'desc' } | undefined
@@ -1207,6 +1262,8 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
   // Several rows are chosen by their checkboxes alone, so a click may still
   // edit a cell and a double click open the row (forge 7r-3)
   const many = selection === 'multiple'
+  const names = useUserNames()
+  const head = columns.find((c) => c.type !== 'actions')
   const chosen = many ? shown.filter((r) => selected.has(r.key)).length : 0
   const all = () => {
     const here = new Set(shown.map((r) => r.key))
@@ -1222,6 +1279,7 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
+            {order && <TableCell padding="none" sx={{ width: 32 }} />}
             {many && (
               <TableCell padding="checkbox">
                 <Checkbox size="small" disabled={!shown.length} checked={shown.length > 0 && chosen === shown.length} indeterminate={chosen > 0 && chosen < shown.length} onChange={all} slotProps={{ input: { 'aria-label': 'Choose all' } }} />
@@ -1247,7 +1305,12 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
           {items.map((v) => {
             const { row, key } = shown[v.index]
             return (
-              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection === 'single' ? 'pointer' : undefined }}>
+              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} {...orderOf(order, key).row} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection === 'single' ? 'pointer' : undefined }}>
+                {order && (
+                  <TableCell padding="none">
+                    <RowHandle order={order} rowKey={key} name={head ? cellText(head, row, names) : key} first={v.index === 0} last={v.index === shown.length - 1} />
+                  </TableCell>
+                )}
                 {many && (
                   <TableCell padding="checkbox" onDoubleClick={(e) => e.stopPropagation()}>
                     <Checkbox size="small" checked={selected.has(key)} onChange={() => p.emit('select', { selected: toggled(selected, key) })} slotProps={{ input: { 'aria-label': 'Choose' } }} sx={{ p: 0.5 }} />
