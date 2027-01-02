@@ -1,0 +1,272 @@
+{
+  "id": "fn-staff-myChecklists",
+  "name": "Checklists for joining and leaving",
+  "description": "The caller's steps, and the checklists they may see or one of them, for a model.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "checklist",
+            "type": "string",
+            "description": "One checklist, by id, with its steps; left out for what is to do and the running ones",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"active\"}"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(c ?? \"\")}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "staff.mySteps"
+      }
+    },
+    {
+      "id": "all",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "query": "staff.checklists"
+      }
+    },
+    {
+      "id": "which",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.checklist"
+      }
+    },
+    {
+      "id": "toDo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.toDo ?? [], ({id: #.id, title: #.title, note: #.note, due: #.due, late: #.late, \"for\": #.own ? \"themselves\" : #.personName, list: #.list, day: #.day}))"
+      }
+    },
+    {
+      "id": "lists",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.lists ?? [], ({id: #.id, name: #.name, person: #.personName, day: #.day, total: #.total, done: #.done, late: #.late, link: \"workbench:staffChecklist/\" + #.id}))"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([], flatten(map(d?.groups ?? [], let g1 = #; map(g1.steps, ({id: #.id, title: #.title, who: g1.name, due: #.due, state: #.state, late: #.late})))))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "toDo",
+            "type": "json",
+            "description": "What waits for the caller: [{id, title, note, due, late, for, list, day}]"
+          },
+          {
+            "id": "checklists",
+            "type": "json",
+            "description": "Running checklists: [{id, name, person, day, total, done, late, link}]"
+          },
+          {
+            "id": "steps",
+            "type": "json",
+            "description": "The steps of the checklist asked for: [{id, title, who, due, state, late}]"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "checklist"
+      },
+      "to": {
+        "node": "one",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "data"
+      },
+      "to": {
+        "node": "toDo",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "data"
+      },
+      "to": {
+        "node": "lists",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "data"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "toDo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "toDo"
+      }
+    },
+    {
+      "from": {
+        "node": "lists",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "checklists"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

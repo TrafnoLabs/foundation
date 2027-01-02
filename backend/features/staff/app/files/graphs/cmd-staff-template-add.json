@@ -1,0 +1,331 @@
+{
+  "id": "cmd-staff-template-add",
+  "name": "staff.template.add",
+  "description": "Adds a template at the target id, from which a checklist is begun when somebody joins, leaves or changes jobs: args {name, for (joining, leaving or change), steps?: [{title, note?, who (person, manager, admins or named), named?, days (before the day when below zero, or after it), kind?}]}. Only staff administrators may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "template.add",
+    "title": "Add a checklist template",
+    "description": "Adds a template at the target id, from which a checklist is begun when somebody joins, leaves or changes jobs: args {name, for (joining, leaving or change), steps?: [{title, note?, who (person, manager, admins or named), named?, days (before the day when below zero, or after it), kind?}]}. Only staff administrators may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What it is called"
+        },
+        "for": {
+          "type": "string",
+          "description": "joining, leaving or change"
+        },
+        "steps": {
+          "type": "array",
+          "description": "Its steps, at most 50: {title, note?, who, named?, days, kind?}",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "What to do"
+              },
+              "note": {
+                "type": "string",
+                "description": "More about it; empty for nothing"
+              },
+              "who": {
+                "type": "string",
+                "description": "person, manager, admins or named"
+              },
+              "named": {
+                "type": "string",
+                "description": "Who does it, by id in the staff directory, when who is named"
+              },
+              "days": {
+                "type": "number",
+                "description": "How many days before the day, below zero, or after it"
+              },
+              "kind": {
+                "type": "string",
+                "description": "do, details (fill in their private details) or policies (confirm the policies); the last two are for the person and tick themselves"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffTemplate",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; r != nil ? \"there is already a template with this id\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give it a name\" : len(string(a.name ?? \"\")) \u003e 100 ? \"a name holds at most 100 characters\" : a[\"for\"] != nil \u0026\u0026 !(string(a[\"for\"]) in [\"joining\", \"leaving\", \"change\"]) ? \"for is joining, leaving or change\" : len(a.steps ?? []) \u003e 50 ? \"a template holds at most 50 steps\" : any(a.steps ?? [], trim(string(#.title ?? \"\")) == \"\") ? \"say what to do in every step\"\n  : first(concat(filter(map(a.steps ?? [], let b = #; b.title != nil \u0026\u0026 trim(string(b.title)) == \"\" ? \"say what to do\" : len(string(b.title ?? \"\")) \u003e 200 ? \"what to do holds at most 200 characters\" : len(string(b.note ?? \"\")) \u003e 2000 ? \"a note holds at most 2000 characters\" : b.who != nil \u0026\u0026 !(string(b.who) in [\"person\", \"manager\", \"admins\", \"named\"]) ? \"who is person, manager, admins or named\" : b.kind != nil \u0026\u0026 !(string(b.kind) in [\"do\", \"details\", \"policies\"]) ? \"kind is do, details or policies\"\n  : b.days != nil \u0026\u0026 (float(b.days) != float(int(b.days)) || float(b.days) \u003c -365 || float(b.days) \u003e 365) ? \"give whole days, at most 365 before or after\" : string(b.named ?? \"\") != \"\" \u0026\u0026 !any(people ?? [], string(#._id) == string(b.named)) ? \"whoever does it is somebody in the directory\" : string(b.who ?? \"\") == \"named\" \u0026\u0026 string(b.named ?? \"\") == \"\" ? \"choose who does it\" : string(b.kind ?? \"do\") != \"do\" \u0026\u0026 string(b.who ?? \"person\") != \"person\" ? \"only the person can do this kind of step\" : \"\"), # != \"\"), [\"\"]))"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; {name: trim(string(a.name)), \"for\": string(a[\"for\"] ?? \"joining\"), steps: map(a.steps ?? [], let b = #; fromPairs(concat([[\"id\", \"s\" + string(#index + 1)], [\"who\", string(b.who ?? \"person\")], [\"days\", int(b.days ?? 0)], [\"kind\", string(b.kind ?? \"do\")], [\"title\", trim(string(b.title))]], filter([[\"note\", trim(string(b.note ?? \"\"))], [\"named\", string(b.named ?? \"\")]], #[1] != \"\"))))}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffTemplate"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}
