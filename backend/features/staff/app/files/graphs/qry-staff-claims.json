@@ -169,7 +169,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: a == true \u0026\u0026 may ? {field: \"state\", op: \"in\", value: [\"sent\", \"approved\", \"back\", \"paid\"]} : {field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}, sort: [{field: \"_createdAt\", dir: \"desc\"}], limit: 500}"
+        "expr": "{filter: a == true \u0026\u0026 may ? {field: \"state\", op: \"in\", value: [\"sent\", \"approved\", \"back\", \"paid\"]} : {field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}, sort: [{field: \"_createdAt\", desc: true}], limit: 500}"
       }
     },
     {

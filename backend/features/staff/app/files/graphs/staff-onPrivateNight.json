@@ -1,0 +1,109 @@
+{
+  "id": "staff-onPrivateNight",
+  "name": "Erase deleted private records",
+  "description": "Every night, erases what is left of private records that were deleted, with their files.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "at": "00:40"
+      }
+    },
+    {
+      "id": "e1",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPay"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffFile",
+        "files": true
+      }
+    },
+    {
+      "id": "e4",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivateWork"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e4",
+        "pin": "then"
+      }
+    }
+  ]
+}
