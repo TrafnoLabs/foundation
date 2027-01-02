@@ -1,0 +1,393 @@
+{
+  "id": "cmd-staff-file-delete",
+  "name": "staff.file.delete",
+  "description": "Deletes the target file for good, from the history too. Only a staff administrator with two-factor sign-in may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "file.delete",
+    "title": "Delete a file about somebody",
+    "description": "Deletes the target file for good, from the history too. Only a staff administrator with two-factor sign-in may.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffFile",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "keeps",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a \u0026\u0026 k == \"user\""
+      }
+    },
+    {
+      "id": "uid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "k == \"user\" ? string(u ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "!keeps ? \"only a staff administrator does this\" : !step ? \"set up two-factor sign-in under your account first: private records are open only to those who have it\" : r == nil ? \"this file is not there any more\" : \"\""
+      }
+    },
+    {
+      "id": "dels",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{id: string(id), delete: true}]"
+      }
+    },
+    {
+      "id": "whose",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.person ?? \"none\")"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffFile"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{values: {person: string(id), what: \"erase\"}}]"
+      }
+    },
+    {
+      "id": "followed",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivateWork"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "keeps",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "keeps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "keeps"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "why",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dels",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "whose",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "dels",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "whose",
+        "pin": "value"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "followed",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "followed",
+        "pin": "then"
+      }
+    }
+  ]
+}

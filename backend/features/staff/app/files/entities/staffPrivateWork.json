@@ -1,0 +1,44 @@
+{
+  "id": "staffPrivateWork",
+  "name": "Private records to follow up",
+  "description": "Tells the app that somebody's private records changed or were deleted, by ids only, so that it tells the staff administrators or erases them. The app deletes it once it is done, and nobody else reads it.",
+  "titleField": "what",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose, by id in the staff directory"
+    },
+    {
+      "id": "what",
+      "name": "What",
+      "type": "enum",
+      "description": "What the app does",
+      "options": [
+        {
+          "id": "told",
+          "name": "Tell the staff administrators"
+        },
+        {
+          "id": "erase",
+          "name": "Erase what was deleted"
+        }
+      ],
+      "required": true
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' && principal.app == 'staff'",
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.kind == 'user' && principal.hasRole('staffAdmin', 'tenant') && principal.secondStep() || principal.kind == 'user' && principal.secondStep() && record.what == 'told'",
+    "update": "principal.kind == 'app' && principal.app == 'staff'",
+    "delete": "principal.kind == 'app' && principal.app == 'staff'",
+    "commands": [
+      "staff.private.set",
+      "staff.private.delete",
+      "staff.pay.delete",
+      "staff.file.delete"
+    ]
+  },
+  "owner": "app:staff"
+}

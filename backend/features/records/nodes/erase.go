@@ -19,21 +19,28 @@ func contributeErase(reg *extensions.Registry, deps func() data.Deps) {
 		Effects:     true,
 		External:    true, // a sandboxed run erases nothing
 		Sample:      cognition.Values{"erased": 0.0},
-		Description: "Removes for good every deleted record of one of the running app's own entity types: their whole history leaves the server, so nothing of what they held can be read or brought back. A deleted record otherwise stays in the history. For what a person asked to have gone, such as the lines of their bank account; delete the records first. Only the app itself runs it, for a type of its own that is not kept in a table and has no searchable fields. Running it again erases what was deleted since.",
+		Description: "Removes for good every deleted record of one of the running app's own entity types: their whole history leaves the server, so nothing of what they held can be read or brought back. A deleted record otherwise stays in the history. For what a person asked to have gone, such as the lines of their bank account; delete the records first. Only the app itself runs it, for a type of its own that is not kept in a table and has no searchable fields. Running it again erases what was deleted since. With Files, every file a record ever held is deleted from the store as well, whoever uploaded it, as for somebody's contract; they otherwise stay.",
 		Example:     "Erase deleted records of budgetTransaction, in the job that took a bank out of a budget",
 		Examples:    cognition.ConfigExample(EraseID, `{"entity":"budgetTransaction"}`),
-		Tags:        []string{"delete", "purge", "forget", "privacy", "history"},
-		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `},"required":["entity"]}`),
+		Tags:        []string{"delete", "purge", "forget", "privacy", "history", "file"},
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"files":{"type":"boolean","title":"Files","description":"Delete the files the records held too, for good"}},"required":["entity"]}`),
 		Pins: cognition.Pins{
 			In:  []cognition.Pin{cognition.ExecPin(cognition.Then, "")},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("erased", "Erased", "number", "How many records were erased")},
 		},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
-			var c struct{ Entity string }
+			var c struct {
+				Entity string
+				Files  bool
+			}
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
 			}
-			n, err := data.EraseDeleted(x.ServiceArgs, deps(), c.Entity)
+			erase := data.EraseDeleted
+			if c.Files {
+				erase = data.EraseWithFiles
+			}
+			n, err := erase(x.ServiceArgs, deps(), c.Entity)
 			if err != nil {
 				return nil, "", err
 			}
