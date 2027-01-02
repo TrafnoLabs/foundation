@@ -2,11 +2,14 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net"
+	"net/http"
 	"net/netip"
 	"net/url"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 )
@@ -56,7 +59,8 @@ func Public(a netip.Addr) bool {
 }
 
 // Hosts is a set of host names (or host:port) a fetch may reach whatever
-// they resolve to: development's local test sites only.
+// they resolve to: development's local test sites, and for calendars the
+// servers an operator names.
 type Hosts map[string]bool
 
 // ParseHosts reads a comma-separated list, as FOUNDATION_WEB_ALLOW_HOSTS
@@ -133,6 +137,32 @@ type refusedDial struct{ addr string }
 
 func (e refusedDial) Error() string { return e.addr + " is a private or reserved address" }
 
+// Refused tells whether a request failed because its address, or one it was
+// redirected to, is not public.
+func Refused(err error) bool {
+	var r refusedDial
+	return errors.As(err, &r)
+}
+
+// Transport is an HTTP transport that connects only to public addresses, on
+// any port, and to the hosts allow names: for a client that is no page
+// fetcher but still goes where a person's settings say, such as a calendar
+// server's. Each connection is checked as it is dialled, so a redirect is
+// too. Refused tells its refusal from another failure.
+func Transport(allow Hosts) *http.Transport {
+	d := newDialer(allow)
+	d.net.Timeout = 10 * time.Second
+	return &http.Transport{
+		Proxy:                  nil, // never through a proxy that could reach inside
+		DialContext:            d.DialContext,
+		ForceAttemptHTTP2:      true,
+		TLSHandshakeTimeout:    10 * time.Second,
+		MaxResponseHeaderBytes: 64 << 10,
+		MaxIdleConns:           20,
+		IdleConnTimeout:        30 * time.Second,
+	}
+}
+
 // dialer connects only to public addresses: it resolves the name itself,
 // refuses it when any of its addresses is not public (a name resolving to
 // both is a rebinding trick), and checks the address again as the socket
@@ -175,17 +205,22 @@ func (d *dialer) DialContext(ctx context.Context, network, address string) (net.
 	if err != nil {
 		return nil, err
 	}
-	var first netip.Addr
 	for _, a := range addrs {
 		if !Public(a) {
 			return nil, refusedDial{host}
 		}
-		if !first.IsValid() {
-			first = a
+	}
+	err = refusedDial{host} // no address at all
+	each := d.net
+	if each.Timeout > 0 && len(addrs) > 1 {
+		// One address that never answers leaves time for the next
+		each.Timeout = max(each.Timeout/time.Duration(len(addrs)), min(2*time.Second, each.Timeout))
+	}
+	for _, a := range addrs {
+		var conn net.Conn
+		if conn, err = each.DialContext(ctx, network, net.JoinHostPort(a.Unmap().String(), port)); err == nil {
+			return conn, nil
 		}
 	}
-	if !first.IsValid() {
-		return nil, refusedDial{host}
-	}
-	return d.net.DialContext(ctx, network, net.JoinHostPort(first.Unmap().String(), port))
+	return nil, err
 }

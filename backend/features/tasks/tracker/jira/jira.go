@@ -45,6 +45,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/infra/providers"
 	"github.com/SgtFlame/foundation/backend/features/tasks/tracker"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -115,7 +116,7 @@ func New(st Settings, o Options) (*Session, error) {
 	}
 	hc := o.HTTP
 	if hc == nil {
-		hc = &http.Client{Timeout: providers.DefaultTimeout}
+		hc = web.ConnectionClient(providers.DefaultTimeout)
 	}
 	poll := o.Poll
 	if poll == 0 && st.PollSeconds > 0 {

@@ -23,6 +23,7 @@ import (
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	"github.com/SgtFlame/foundation/backend/features/speech"
 	"github.com/SgtFlame/foundation/backend/features/text/ssml"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -40,7 +41,7 @@ func init() {
 const SettingsSchema = `{"type":"object","properties":{
   "region":{"type":"string","title":"Region","description":"The Speech resource's region, e.g. eastus or westeurope (Azure portal › the Speech resource › Keys and Endpoint)"},
   "key":{"type":"secret","title":"Key","description":"One of the Speech resource's two keys"},
-  "endpoint":{"type":"string","title":"Endpoint","description":"Another address for the service, e.g. a private endpoint; https://<region>.tts.speech.microsoft.com when left empty"}},
+  "endpoint":{"type":"string","title":"Endpoint","description":"Another address for the service, e.g. a private endpoint, which the server's operator has to allow; https://<region>.tts.speech.microsoft.com when left empty"}},
   "required":["region","key"]}`
 
 // Type is speech.azure.
@@ -94,7 +95,11 @@ func Open(conn adapter.Connection, o Options) (*Session, error) {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "the endpoint is an https address").NotRetryable()
 	}
 	hc := o.HTTP
-	if hc == nil {
+	switch {
+	case hc != nil:
+	case st.Endpoint != "":
+		hc = web.ConnectionClient(60 * time.Second)
+	default:
 		hc = &http.Client{Timeout: 60 * time.Second}
 	}
 	return &Session{o: o, key: st.Key, base: base, hc: hc}, nil
@@ -214,6 +219,9 @@ func (x *Session) speak(ctx adapter.Context, text, format string) ([]byte, error
 
 func (x *Session) do(req *http.Request) ([]byte, error) {
 	res, err := x.hc.Do(req)
+	if ce := web.RefusedError("Azure Speech", err); ce != nil {
+		return nil, ce
+	}
 	if err != nil {
 		return nil, connectors.Errorf(connectors.CodeUnavailable, "Azure Speech cannot be reached: %v", err)
 	}

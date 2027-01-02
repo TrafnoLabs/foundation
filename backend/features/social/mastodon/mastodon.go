@@ -32,6 +32,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/social"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the connector type.
@@ -113,7 +114,7 @@ func Open(conn adapter.Connection, o Options) (*Session, error) {
 	if err != nil || u.Host == "" {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "the instance %q is not an address", st.Instance)
 	}
-	hc := &http.Client{Timeout: 60 * time.Second}
+	hc := web.ConnectionClient(60 * time.Second)
 	if o.HTTP != nil {
 		hc = o.HTTP
 	}
@@ -150,6 +151,9 @@ func (x *Session) do(method, path string, body io.Reader, contentType string, he
 		req.Header.Set(k, v)
 	}
 	res, err := x.hc.Do(req)
+	if ce := web.RefusedError("the Mastodon instance", err); ce != nil {
+		return 0, nil, ce
+	}
 	if err != nil {
 		return 0, nil, connectors.Errorf(connectors.CodeUnavailable, "the Mastodon instance cannot be reached: %v", err)
 	}

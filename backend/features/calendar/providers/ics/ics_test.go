@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/calendar/providers/ics"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TestMain serves ical's child, so the hostile feed is refused by a real
@@ -69,8 +70,14 @@ func ctxFor(op string) adapter.Context {
 
 func open(t *testing.T, url string, read ical.Reader) adapter.Session {
 	t.Helper()
+	_, host, _ := strings.Cut(url, "://")
+	return openWith(t, url, ics.Options{Read: read, Allow: web.ParseHosts(host)})
+}
+
+func openWith(t *testing.T, url string, o ics.Options) adapter.Session {
+	t.Helper()
 	settings, _ := json.Marshal(map[string]any{"url": url, "name": "Holidays", "zone": "Europe/London"})
-	s, err := ics.Impl(ics.Options{Read: read}).Open(ctxFor(""), adapter.Connection{ID: "c1", Type: ics.TypeID, Tenant: 1, Settings: settings})
+	s, err := ics.Impl(o).Open(ctxFor(""), adapter.Connection{ID: "c1", Type: ics.TypeID, Tenant: 1, Settings: settings})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,5 +177,32 @@ func TestType(t *testing.T) {
 		return calendar.EventsContract(), ref == calendar.EventsRef
 	}); len(ps) > 0 {
 		t.Fatal(ps)
+	}
+}
+
+// A feed is fetched where the operator allows it or from a public address,
+// and a redirect is held to the same.
+func TestWhereItConnects(t *testing.T) {
+	f := &feedServer{body: holidays, etag: `"v1"`}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	from := httptest.NewServer(http.RedirectHandler(srv.URL, http.StatusFound))
+	defer from.Close()
+	port := srv.URL[strings.LastIndex(srv.URL, ":"):]
+	for what, s := range map[string]adapter.Session{
+		"the default": openWith(t, srv.URL, ics.Options{Read: providers.InProcess}),
+		"by name":     openWith(t, "http://localhost"+port, ics.Options{Read: providers.InProcess}),
+		"redirected":  open(t, from.URL, providers.InProcess),
+	} {
+		if _, err := caller(s)("check", map[string]any{}); connectors.AsError(err).Code != connectors.CodeRefused {
+			t.Errorf("%s: check = %v", what, err)
+		}
+	}
+	if f.all != 0 {
+		t.Errorf("%d requests arrived", f.all)
+	}
+	both := web.ParseHosts(strings.TrimPrefix(from.URL, "http://") + "," + strings.TrimPrefix(srv.URL, "http://"))
+	if _, err := caller(openWith(t, from.URL, ics.Options{Read: providers.InProcess, Allow: both}))("check", map[string]any{}); err != nil {
+		t.Errorf("allowed: %v", err)
 	}
 }
