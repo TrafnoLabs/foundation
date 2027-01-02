@@ -364,7 +364,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, sort: [{field: \"start\", dir: \"desc\"}], limit: 2000}"
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, sort: [{field: \"start\", desc: true}], limit: 2000}"
       }
     },
     {

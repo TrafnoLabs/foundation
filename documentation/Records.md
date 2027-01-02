@@ -736,6 +736,10 @@ A deleted record is hidden, but its events stay in the stream, so what it held c
 - A copy of the server's data made before still holds what was erased, until that copy is itself deleted: say so where a person asks for something to be gone.
 - What such a type's commands say must not hold what is to be erased either: give a job ids only, and keep its graphs `private`.
 
+**With *Files*** (`files: true`, `data.EraseWithFiles`; forge 65d-1) every file a deleted record ever held is deleted from the store too, whoever uploaded it: the record's own events say which, so nothing else keeps a list. They otherwise stay. A record made again under the same id keeps its files. A file another record took from the same upload goes as well.
+
+Only the app itself runs it, and a job a command queues runs as whoever sent the command. So the command makes a record that holds ids only, and the app's trigger on it erases and takes it out, as `staff-onPrivateWork` does.
+
 ## Built in forge 83b-4: a file that was only read
 
 ***Drop upload*** (`records.dropUpload`, `data.DropUpload`) deletes for good a file the run's person uploaded and set on no record, such as one that was only read. Somebody else's is refused, and one already gone is no error.

@@ -1,0 +1,656 @@
+{
+  "id": "staff-onPrivateWork",
+  "name": "Private records to follow up",
+  "description": "When somebody changed their own private details, tells the staff administrators that they did, and not what; when some were deleted, erases them from the history with their files. It is given ids only.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivateWork",
+        "events": [
+          "created"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "now",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPrivateWork"
+      }
+    },
+    {
+      "id": "there",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil"
+      }
+    },
+    {
+      "id": "thereIf",
+      "type": "flow.branch",
+      "title": "Not done yet?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "told",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.what ?? \"\") == \"told\""
+      }
+    },
+    {
+      "id": "toldIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.person ?? \"none\")"
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.get",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "roles",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"staffAdmin\"]"
+      }
+    },
+    {
+      "id": "admins",
+      "type": "authz.roleHolders",
+      "title": "The staff administrators",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "recipients",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(a ?? [], string(#) != string(by ?? \"\"))"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.name ?? \"Somebody\") + \" changed their private details\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:staffPerson/\" + id"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff-private:\" + string(id)"
+      }
+    },
+    {
+      "id": "subject",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"staffPerson\", id: id}"
+      }
+    },
+    {
+      "id": "any",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(l) \u003e 0"
+      }
+    },
+    {
+      "id": "anyIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "kind": "private",
+        "app": "staff"
+      }
+    },
+    {
+      "id": "e1",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPay"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffFile",
+        "files": true
+      }
+    },
+    {
+      "id": "del",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"staffPrivateWork\"}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
+      "id": "dropNo",
+      "type": "jobs.fail",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "now",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "there",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "value"
+      },
+      "to": {
+        "node": "thereIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "told",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "told",
+        "pin": "value"
+      },
+      "to": {
+        "node": "toldIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "thereIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "thereIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "toldIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "roles",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admins",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "admins",
+        "pin": "users"
+      },
+      "to": {
+        "node": "recipients",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "by"
+      },
+      "to": {
+        "node": "recipients",
+        "pin": "by"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "record"
+      },
+      "to": {
+        "node": "title",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "key",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subject",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "any",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "any",
+        "pin": "value"
+      },
+      "to": {
+        "node": "anyIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "subject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "toldIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "anyIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "anyIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toldIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "e1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "message"
+      },
+      "to": {
+        "node": "dropNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "notify",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "anyIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "dropNo",
+        "pin": "then"
+      }
+    }
+  ]
+}
