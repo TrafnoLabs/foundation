@@ -1,0 +1,822 @@
+{
+  "id": "cmd-staff-paper-confirm",
+  "name": "staff.paper.confirm",
+  "description": "Says for the caller that they have read the policy as it is published now and will follow it. The target is the id of its edition, a dash and the caller's id in the staff directory, as staff.paper gives it (confirmId): args {paper}. Confirming twice is the same as once. Only a person may, for themselves.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "paper.confirm",
+    "title": "Confirm a policy",
+    "description": "Says for the caller that they have read the policy as it is published now and will follow it. The target is the id of its edition, a dash and the caller's id in the staff directory, as staff.paper gives it (confirmId): args {paper}. Confirming twice is the same as once. Only a person may, for themselves.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "paper": {
+          "type": "string",
+          "description": "The policy, by id"
+        }
+      },
+      "required": [
+        "paper"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffConfirm",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "paperId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.paper ?? \"\") == \"\" ? \"none\" : string(args.paper)"
+      }
+    },
+    {
+      "id": "paper",
+      "type": "records.get",
+      "title": "The policy",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "find(people ?? [], me != \"\" \u0026\u0026 string(#.user ?? \"\") == me)"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"user\" ? \"only a person confirms a policy\" : r != nil ? \"\" : d == nil || int(d.number ?? 0) == 0 ? \"there is no such policy for you to confirm\" : d.archived == true ? \"nobody is asked to confirm it any more\" : p == nil ? \"you are not in the staff directory: a staff administrator adds you\" : string(id) != string(d.edition) + \"-\" + string(p._id) ? \"There is a newer version: read that one\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r != nil ? [] : [{id: string(id), values: fromPairs(concat([[\"paper\", string(d?._id ?? \"none\")], [\"edition\", string(d?.edition ?? \"\")], [\"number\", int(d?.number ?? 0)], [\"person\", string(p?._id ?? \"none\")], [\"name\", string(p?.name ?? \"\")], [\"statement\", string(d?.statement ?? \"\")], [\"closedToAi\", true]], string(p?.user ?? \"\") == \"\" ? [] : [[\"user\", string(p.user)]], [[\"at\", string(at)]]))}]"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffConfirm"
+      }
+    },
+    {
+      "id": "self",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p == nil ? [] : [p]"
+      }
+    },
+    {
+      "id": "papersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"title\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "papers",
+      "type": "records.query",
+      "title": "The policies",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "edQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"askedAt\", desc: true}], limit: 2000, fields: [\"paper\", \"number\", \"askAgain\", \"askedAt\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Their versions",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "conQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}, limit: 5000}"
+      }
+    },
+    {
+      "id": "cons",
+      "type": "records.query",
+      "title": "What the caller confirmed",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffConfirm"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "staff.papers",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "stepQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"doer\", op: \"eq\", value: me == \"\" ? \"none\" : me}, {field: \"kind\", op: \"eq\", value: \"policies\"}, {field: \"state\", op: \"eq\", value: \"open\"}]}, limit: 50}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Steps that ask for this",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "ticks",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "any(rows ?? [], #.state != \"confirmed\" \u0026\u0026 #.paper != string(paper)) ? [] : map(steps ?? [], ({id: string(#._id), set: {state: \"done\", doneAt: string(at), doneBy: string(me)}}))"
+      }
+    },
+    {
+      "id": "ticked",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "paperId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "paperId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paper",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "p",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "p",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "paper",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "paper",
+        "pin": "record"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "self",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "papersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "papers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "edQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "conQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "conQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cons",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "self",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "editions"
+      }
+    },
+    {
+      "from": {
+        "node": "cons",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "confirms"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "stepQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "stepQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "paperId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "paper"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ticks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticked",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ticked",
+        "pin": "then"
+      }
+    }
+  ]
+}

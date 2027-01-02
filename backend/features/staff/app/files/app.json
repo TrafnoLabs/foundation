@@ -2,7 +2,7 @@
   "id": "staff",
   "name": "Staff",
   "icon": "badge",
-  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Private details, pay and files are kept apart, for the person and the staff administrators alone. Everybody in the tenant but its guests uses it; staff administrators keep it.",
+  "description": "Who works here, who is off and what they claim back: a directory of the staff with their job titles, teams, managers and work contacts, their time off, and expense claims with receipts, each approved by their manager. Policies to read and confirm, with who has. Checklists for who joins, leaves or changes jobs. Private details, pay and files are kept apart, for the person and the staff administrators alone. Everybody in the tenant but its guests uses it; staff administrators keep it.",
   "entities": [
     "staffPerson",
     "staffTeam",
@@ -21,7 +21,14 @@
     "staffPrivate",
     "staffPay",
     "staffFile",
-    "staffPrivateWork"
+    "staffPrivateWork",
+    "staffPaper",
+    "staffEdition",
+    "staffConfirm",
+    "docsPage",
+    "staffTemplate",
+    "staffChecklist",
+    "staffStep"
   ],
   "commands": [
     {
@@ -57,7 +64,7 @@
       "graph": "cmd-staff-person-delete",
       "action": "entity:staffPerson.delete",
       "title": "Take somebody out of the directory",
-      "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Whoever reported to them reports to their manager. Their sign-in stays."
+      "description": "Deletes the target person, for somebody added by mistake; for somebody who leaves use staff.person.leave. Their checklists go with them. Whoever reported to them reports to their manager. Their sign-in stays."
     },
     {
       "type": "person.addMembers",
@@ -183,7 +190,7 @@
       "graph": "cmd-staff-timeOff-settle",
       "action": "entity:staffTimeOff.update",
       "title": "Keep who approves in step",
-      "description": "Puts who approves everybody's time off and expense claims in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id."
+      "description": "Puts who approves everybody's time off, expense claims and checklists in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id."
     },
     {
       "type": "category.add",
@@ -394,6 +401,223 @@
       "action": "entity:staffFile.delete",
       "title": "Delete a file about somebody",
       "description": "Deletes the target file for good, from the history too. Only a staff administrator with two-factor sign-in may."
+    },
+    {
+      "type": "paper.add",
+      "graph": "cmd-staff-paper-add",
+      "action": "entity:staffPaper.create",
+      "title": "Add a policy",
+      "description": "Adds a policy of the business at the target id, such as the handbook, which nobody reads until it is published with staff.paper.publish: args {title, about?, teams? (ids; everybody when left out), within? (days to confirm it, 14), statement? (the sentence people confirm), page? (the Docs page it is written in)}. Only staff administrators may."
+    },
+    {
+      "type": "paper.update",
+      "graph": "cmd-staff-paper-update",
+      "action": "entity:staffPaper.update",
+      "title": "Change a policy",
+      "description": "Changes what is given of the target policy: args {title?, about?, teams?, within?, statement?, page?}. What people read stays as it was published. People of a team it is now for are asked, and those of one it is no longer for are asked no more."
+    },
+    {
+      "type": "paper.publish",
+      "graph": "cmd-staff-paper-publish",
+      "action": "entity:staffPaper.update",
+      "title": "Publish a policy",
+      "description": "Publishes the target policy, which asks the people it is for to confirm it: args {document, text, hash} for a copy of its Docs page, as Publish a policy from its page makes it, or {file} for a PDF; changes? (what is new), askAgain? (true when left out: whoever confirmed an earlier version confirms this one too; false for a small change). What was published before stays as it was. Only staff administrators may."
+    },
+    {
+      "type": "paper.archive",
+      "graph": "cmd-staff-paper-archive",
+      "action": "entity:staffPaper.update",
+      "title": "Archive a policy",
+      "description": "Archives the target policy: nobody is asked to confirm it any more. What was confirmed stays."
+    },
+    {
+      "type": "paper.restore",
+      "graph": "cmd-staff-paper-restore",
+      "action": "entity:staffPaper.update",
+      "title": "Bring back a policy",
+      "description": "Brings the target policy back from the archive: whoever has not confirmed it is asked again."
+    },
+    {
+      "type": "paper.delete",
+      "graph": "cmd-staff-paper-delete",
+      "action": "entity:staffPaper.delete",
+      "title": "Delete a policy",
+      "description": "Deletes the target policy with its versions, while nobody has confirmed it. One that somebody confirmed is archived with staff.paper.archive instead, since it says what they agreed to."
+    },
+    {
+      "type": "paper.settle",
+      "graph": "cmd-staff-paper-settle",
+      "action": "entity:staffPaper.update",
+      "title": "Keep who reads the policies in step",
+      "description": "Gives the policies that are for some teams to the people who are in them now. Sent by the app itself when the directory changes; the target is any id."
+    },
+    {
+      "type": "paper.confirm",
+      "graph": "cmd-staff-paper-confirm",
+      "action": "entity:staffConfirm.create",
+      "title": "Confirm a policy",
+      "description": "Says for the caller that they have read the policy as it is published now and will follow it. The target is the id of its edition, a dash and the caller's id in the staff directory, as staff.paper gives it (confirmId): args {paper}. Confirming twice is the same as once. Only a person may, for themselves."
+    },
+    {
+      "type": "paper.confirmFor",
+      "graph": "cmd-staff-paper-confirmFor",
+      "action": "entity:staffConfirm.create",
+      "title": "Enter a policy confirmed on paper",
+      "description": "Enters that somebody confirmed on paper the policy as it is published now. The target is the id of its edition, a dash and the person's id in the staff directory: args {paper, person, on? (the day, today when left out)}. Only staff administrators may."
+    },
+    {
+      "type": "paper.unconfirm",
+      "graph": "cmd-staff-paper-unconfirm",
+      "action": "entity:staffConfirm.delete",
+      "title": "Take back a policy entered by hand",
+      "description": "Takes back what a staff administrator entered with staff.paper.confirmFor. What people confirmed themselves stays."
+    },
+    {
+      "type": "template.add",
+      "graph": "cmd-staff-template-add",
+      "action": "entity:staffTemplate.create",
+      "title": "Add a checklist template",
+      "description": "Adds a template at the target id, from which a checklist is begun when somebody joins, leaves or changes jobs: args {name, for (joining, leaving or change), steps?: [{title, note?, who (person, manager, admins or named), named?, days (before the day when below zero, or after it), kind?}]}. Only staff administrators may."
+    },
+    {
+      "type": "template.update",
+      "graph": "cmd-staff-template-update",
+      "action": "entity:staffTemplate.update",
+      "title": "Change a checklist template",
+      "description": "Changes what is given of the target template: args {name?, for?}. Its steps are changed with staff.template.setStep and staff.template.dropStep. Checklists already begun stay as they are."
+    },
+    {
+      "type": "template.setStep",
+      "graph": "cmd-staff-template-setStep",
+      "action": "entity:staffTemplate.update",
+      "title": "Add or change a step of a template",
+      "description": "Adds a step to the target template, or changes the one step names: args {step? (its id; a new one when left out), title, note?, who?, named?, days?, kind?}. Checklists already begun stay as they are."
+    },
+    {
+      "type": "template.dropStep",
+      "graph": "cmd-staff-template-dropStep",
+      "action": "entity:staffTemplate.update",
+      "title": "Take a step out of a template",
+      "description": "Takes the step out of the target template: args {step}. Checklists already begun keep it."
+    },
+    {
+      "type": "template.copy",
+      "graph": "cmd-staff-template-copy",
+      "action": "entity:staffTemplate.create",
+      "title": "Copy a checklist template",
+      "description": "Makes a copy of a template at the target id: args {of, name?}. Only staff administrators may."
+    },
+    {
+      "type": "template.archive",
+      "graph": "cmd-staff-template-archive",
+      "action": "entity:staffTemplate.update",
+      "title": "Archive a checklist template",
+      "description": "Archives the target template, so that no checklist is begun from it. Those already begun go on."
+    },
+    {
+      "type": "template.restore",
+      "graph": "cmd-staff-template-restore",
+      "action": "entity:staffTemplate.update",
+      "title": "Bring back a checklist template",
+      "description": "Brings the target template back from the archive."
+    },
+    {
+      "type": "template.delete",
+      "graph": "cmd-staff-template-delete",
+      "action": "entity:staffTemplate.delete",
+      "title": "Delete a checklist template",
+      "description": "Deletes the target template. Checklists begun from it stay as they are."
+    },
+    {
+      "type": "template.addUsual",
+      "graph": "cmd-staff-template-addUsual",
+      "action": "entity:staffTemplate.create",
+      "title": "Start with the usual checklists",
+      "description": "Adds the usual checklist templates, for the kinds there is no template of yet. They are the business's to change. The target is any id."
+    },
+    {
+      "type": "checklist.start",
+      "graph": "cmd-staff-checklist-start",
+      "action": "entity:staffChecklist.create",
+      "title": "Start a checklist",
+      "description": "Begins at the target id a checklist for somebody who joins, leaves or changes jobs, with the steps of a template, each given to whoever does it and dated from the day: args {person, template, day? (their first or last day when left out, else today)}. Each of them is told once. Only staff administrators may."
+    },
+    {
+      "type": "checklist.update",
+      "graph": "cmd-staff-checklist-update",
+      "action": "entity:staffChecklist.update",
+      "title": "Change a checklist",
+      "description": "Changes the name of the target checklist or the day its dates count from: args {name?, day?}. With another day the steps still to do follow, but for those whose date was set by hand. Only staff administrators may."
+    },
+    {
+      "type": "checklist.stop",
+      "graph": "cmd-staff-checklist-stop",
+      "action": "entity:staffChecklist.update",
+      "title": "Stop a checklist",
+      "description": "Stops the target checklist: nobody is asked for its steps any more, and what was done stays. staff.checklist.resume goes on with it. Only staff administrators may."
+    },
+    {
+      "type": "checklist.resume",
+      "graph": "cmd-staff-checklist-resume",
+      "action": "entity:staffChecklist.update",
+      "title": "Go on with a checklist",
+      "description": "Goes on with the target checklist, which was stopped. Only staff administrators may."
+    },
+    {
+      "type": "checklist.delete",
+      "graph": "cmd-staff-checklist-delete",
+      "action": "entity:staffChecklist.delete",
+      "title": "Delete a checklist",
+      "description": "Deletes the target checklist with its steps, for one begun by mistake. Only staff administrators may."
+    },
+    {
+      "type": "checklist.count",
+      "graph": "cmd-staff-checklist-count",
+      "action": "entity:staffChecklist.update",
+      "title": "Keep how much is done in step",
+      "description": "Counts the steps of the target checklist and finishes it when none is left to do, or opens it again. Sent by the app itself when a step changes."
+    },
+    {
+      "type": "step.add",
+      "graph": "cmd-staff-step-add",
+      "action": "entity:staffStep.create",
+      "title": "Add a step to a checklist",
+      "description": "Adds a step at the target id to one person's checklist, and changes no template: args {checklist, title, note?, who?, named?, days? or due?}. Only staff administrators may."
+    },
+    {
+      "type": "step.update",
+      "graph": "cmd-staff-step-update",
+      "action": "entity:staffStep.update",
+      "title": "Change a step",
+      "description": "Changes what is given of the target step of one person's checklist: args {title?, note?, who?, named?, days?, due?, kind?}. A due set here no longer follows the day; an empty one does again. Only staff administrators may."
+    },
+    {
+      "type": "step.delete",
+      "graph": "cmd-staff-step-delete",
+      "action": "entity:staffStep.delete",
+      "title": "Delete a step",
+      "description": "Takes the target step out of one person's checklist. Only staff administrators may."
+    },
+    {
+      "type": "step.done",
+      "graph": "cmd-staff-step-done",
+      "action": "entity:staffStep.update",
+      "title": "Tick a step",
+      "description": "Says that the target step is done. Whoever does it may, and staff administrators. Ticking it twice is the same as once."
+    },
+    {
+      "type": "step.skip",
+      "graph": "cmd-staff-step-skip",
+      "action": "entity:staffStep.update",
+      "title": "Skip a step",
+      "description": "Says that the target step is not needed this time, so that the checklist can finish without it. Whoever does it may, and staff administrators."
+    },
+    {
+      "type": "step.reopen",
+      "graph": "cmd-staff-step-reopen",
+      "action": "entity:staffStep.update",
+      "title": "Open a step again",
+      "description": "Says that the target step is still to do. Whoever does it may, and staff administrators."
     }
   ],
   "queries": [
@@ -445,9 +669,9 @@
     {
       "name": "myDay",
       "graph": "qry-staff-myDay",
-      "description": "The time off and expense claims that wait for the caller as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
+      "description": "The steps of checklists the caller has to do by tomorrow or is late with, the policies they have still to read and confirm, the time off and expense claims that wait for them as somebody's manager, and for a staff administrator one row with the claims to pay back, a section of My day: params {tomorrow, zone?}.",
       "day": {
-        "title": "Time off and expenses"
+        "title": "Staff"
       }
     },
     {
@@ -479,6 +703,46 @@
       "name": "privateLeft",
       "graph": "qry-staff-privateLeft",
       "description": "For a staff administrator, who left or is out of the staff directory while private records of theirs are kept: params {}. {may (whether the caller is one), needsSecondStep, people: [{id, name, left (their last day; empty for somebody out of the directory)}]}."
+    },
+    {
+      "name": "papers",
+      "graph": "qry-staff-papers",
+      "description": "The policies of the business: params {}. {inDirectory, mine: [{id, title, about, state (due, late or confirmed, or soon before their first day), due, at (when confirmed), number}], those for the caller, what is still to be confirmed first; mayChange, all: [{id, title, about, teams (names), archived, published, number, publishedAt, people, confirmed, late, changed (whether its page in Docs has changed since)}], for a staff administrator}."
+    },
+    {
+      "name": "paper",
+      "graph": "qry-staff-paper",
+      "description": "One policy to read: params {id, edition? (an earlier version, by id; the one that holds now when left out)}. {paper: {id, title, about, teams (ids), within, statement, page, number, archived} (null when it is not there or not for the caller), edition: {id, number, title, document, file, changes, at, byName} (null while it is not published), editions: [{id, number, at, changes, askAgain}] the latest first, asks: {state, due, at, number} (how the caller stands with it; null when it is not for them), confirmId (the target of staff.paper.confirm), mayChange, pageTitle and changed (whether the page in Docs has changed since), for a staff administrator}."
+    },
+    {
+      "name": "paperPeople",
+      "graph": "qry-staff-paperPeople",
+      "description": "For a staff administrator, who has confirmed a policy and who has still to: params {id}. {may, title, number, statement, people: [{person, name, user (empty for somebody without a sign-in), team, state (confirmed, due, late or soon), due, number (the version they confirmed), at, byName (who entered it, for paper), confirm (its id), confirmId (the target of staff.paper.confirmFor)}], those who are late first}."
+    },
+    {
+      "name": "paperPages",
+      "graph": "qry-staff-paperPages",
+      "description": "For a staff administrator, the pages of Docs they may read, to choose the one a policy is written in: {pages: [{id, title}], those changed last first}, empty without Docs."
+    },
+    {
+      "name": "templates",
+      "graph": "qry-staff-templates",
+      "description": "For a staff administrator, the templates checklists are begun from: params {}. {may, templates: [{id, name, for (joining, leaving or change), archived, steps: [{id, title, note, who, named, namedName, days, kind}], the earliest first}], missing (whether the usual ones can be added)}."
+    },
+    {
+      "name": "checklists",
+      "graph": "qry-staff-checklists",
+      "description": "The checklists the caller may read, their own, those of people who report to them, or all for a staff administrator: params {person? (one person's, by id), state? (active, done or stopped)}. {may (whether the caller starts and changes them), lists: [{id, name, person, personName, user, for, day, state, total, done, late (how many steps the caller sees are late)}], the latest day first}."
+    },
+    {
+      "name": "checklist",
+      "graph": "qry-staff-checklist",
+      "description": "One checklist with its steps: params {id}. {may (whether the caller changes it), list: {id, name, person, personName, user, for, day, state, total, done, own (whether it is the caller's), now (the person's first or last day when it is another than the checklist's; empty when it is not)} (null when it is not there or not for the caller), groups: [{who (person, manager, admins or named), doer, name, steps: [{id, title, note, kind, who, named, doer, doerName, days, due, moved, state (open, done or skipped), late, doneAt, doneByName, mayTick, waits (whoever does it has no sign-in yet, so that the staff administrators have it)}]}], by who does them}. The person sees their own steps alone, and their manager all but those about private details."
+    },
+    {
+      "name": "mySteps",
+      "graph": "qry-staff-mySteps",
+      "description": "What the caller has to do for people who join, leave or change jobs: params {}. {toDo: [{id, title, note, kind, due, late, person, personName, own (it is for the caller), list (the checklist's name), for, day, checklist (its id; empty when the caller may not open it), forAdmins (it waits for any staff administrator)}], the earliest first, own: [{id, name, for, day, total, done, me (their id in the directory), steps: [{id, title, note, kind, due, state, late, mayTick}]}], the caller's own running checklists with their own steps}."
     }
   ],
   "tools": [
@@ -537,6 +801,20 @@
       "title": "Send or decide an expense claim",
       "effect": "write",
       "description": "Sends an expense claim of the caller's, takes it back, or, for whoever decides, approves it, sends it back with a reason, or marks it as paid back, which moves no money. For \"send my claim\", \"approve Ana's expenses\", \"send Bo's claim back, the hotel receipt is missing\". Take ids from staff.myClaims, and never decide without being told which way"
+    },
+    {
+      "name": "myChecklists",
+      "graph": "fn-staff-myChecklists",
+      "title": "Checklists for joining and leaving",
+      "effect": "read",
+      "description": "The steps the caller has to do for people who join, leave or change jobs, and how far the checklists they may see are. Give a checklist's id for its steps. For \"what do I still have to do before Ana starts\", \"how far is Ana's onboarding\", \"what is left of my onboarding\""
+    },
+    {
+      "name": "tickStep",
+      "graph": "fn-staff-tickStep",
+      "title": "Tick a step of a checklist",
+      "effect": "write",
+      "description": "Ticks a step of a checklist for somebody who joins, leaves or changes jobs, skips it or opens it again, as whoever does it or a staff administrator. For \"Ana's laptop is ready\", \"we don't need the tour this time\". Take the step's id from staff.myChecklists"
     }
   ],
   "roles": [
@@ -544,7 +822,7 @@
       "id": "staffAdmin",
       "title": "Staff administrator",
       "installer": true,
-      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back. With two-factor sign-in, also reads and keeps everybody's private details, pay and files",
+      "description": "Keeps the staff directory and the kinds of time off and of expense, sees and decides on everybody's time off and expense claims, and marks claims as paid back, and publishes the policies people confirm and sees who has, and begins the checklists for people who join, leave or change jobs. With two-factor sign-in, also reads and keeps everybody's private details, pay and files",
       "actions": [
         "entity:staffPerson.*",
         "entity:staffTeam.*",
@@ -558,14 +836,20 @@
         "entity:staffPrivate.*",
         "entity:staffPay.*",
         "entity:staffFile.*",
-        "entity:staffPrivateWork.create"
+        "entity:staffPrivateWork.create",
+        "entity:staffPaper.*",
+        "entity:staffEdition.*",
+        "entity:staffConfirm.*",
+        "entity:staffTemplate.*",
+        "entity:staffChecklist.*",
+        "entity:staffStep.*"
       ]
     },
     {
       "id": "staffMember",
       "title": "Staff member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them. With two-factor sign-in, reads their own private details, pay and the files shared with them",
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, claims expenses, and decides on those of whoever reports to them, and reads and confirms the policies that are for them, and does their steps of checklists. With two-factor sign-in, reads their own private details, pay and the files shared with them",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffPerson.update",
@@ -590,20 +874,33 @@
         "entity:staffPrivate.update",
         "entity:staffPay.read",
         "entity:staffFile.read",
-        "entity:staffPrivateWork.create"
+        "entity:staffPrivateWork.create",
+        "entity:staffPaper.read",
+        "entity:staffEdition.read",
+        "entity:staffConfirm.read",
+        "entity:staffConfirm.create",
+        "entity:staffTemplate.read",
+        "entity:staffChecklist.read",
+        "entity:staffStep.read",
+        "entity:staffStep.update"
       ],
       "rowRules": {
         "staffTimeOff": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
         "staffAdjust": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
         "staffClaim": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
-        "staffExpense": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user"
+        "staffExpense": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffPaper": "record.everybody == true || principal.user in (record.readers ?? [])",
+        "staffEdition": "record.everybody == true || principal.user in (record.readers ?? [])",
+        "staffConfirm": "string(record.user ?? '') == principal.user",
+        "staffChecklist": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffStep": "string(record.doer ?? '') == principal.user || string(record.approver ?? '') == principal.user && string(record.kind ?? '') != 'details'"
       }
     },
     {
       "id": "staffKeeper",
       "byApp": true,
       "title": "Staff keeper",
-      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts, and deleted private records are erased; grant it to no one",
+      "description": "Held by the Staff app itself, so that approved time off shows a person as away, requests follow their manager, receipts are read and claims paid back go to Billing as drafts, and deleted private records are erased, and people are asked to confirm policies, and checklists are counted and follow their manager; grant it to no one",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffTeam.read",
@@ -628,7 +925,12 @@
         "entity:staffPrivate.*",
         "entity:staffPay.*",
         "entity:staffFile.*",
-        "entity:staffPrivateWork.*"
+        "entity:staffPrivateWork.*",
+        "entity:staffPaper.*",
+        "entity:staffEdition.*",
+        "entity:staffConfirm.*",
+        "entity:staffChecklist.*",
+        "entity:staffStep.*"
       ]
     }
   ],
@@ -637,13 +939,13 @@
       "id": "onPerson",
       "graph": "staff-onPerson",
       "title": "The directory changed",
-      "description": "When somebody's manager, sign-in or last day changes, moves the time off and expense claims of them and those under them to whoever decides now, as the app."
+      "description": "When somebody's manager, sign-in or last day changes, moves the time off, expense claims and steps of checklists of them and those under them to whoever has them now, as the app."
     },
     {
       "id": "onNight",
       "graph": "staff-onNight",
       "title": "A day began",
-      "description": "Every night, moves the time off and expense claims of whoever's manager had their last day to whoever decides now, as the app."
+      "description": "Every night, moves the time off, expense claims and steps of checklists of whoever's manager had their last day to whoever has them now, as the app."
     },
     {
       "id": "onTimeOff",
@@ -692,6 +994,36 @@
       "graph": "staff-onSignIn",
       "title": "Somebody's sign-in changed",
       "description": "When the staff directory gives somebody another account, or none, gives their private records to that one, so that the account before no longer opens them."
+    },
+    {
+      "id": "onPaper",
+      "graph": "staff-onPaper",
+      "title": "A policy is published",
+      "description": "When a policy is published, brought back or is for other teams, asks those who have not confirmed it, each once for a version, as the app."
+    },
+    {
+      "id": "onReader",
+      "graph": "staff-onReader",
+      "title": "Who reads the policies",
+      "description": "When somebody comes into the directory, changes team or sign-in, or leaves, gives the policies to the teams' people of now, and asks somebody new, as the app."
+    },
+    {
+      "id": "onPaperDay",
+      "graph": "staff-onPaperDay",
+      "title": "Policies to confirm, each morning",
+      "description": "Every morning asks those whose first day it is, reminds whoever has until tomorrow or is late, each once for a version, and on Mondays tells the staff administrators how many are late, as the app."
+    },
+    {
+      "id": "onStep",
+      "graph": "staff-onStep",
+      "title": "A step of a checklist changed",
+      "description": "When a step is added, ticked, skipped, opened again or taken out, counts how much of its checklist is done, and finishes it with the last, as the app."
+    },
+    {
+      "id": "onChecklist",
+      "graph": "staff-onChecklist",
+      "title": "A checklist began or is finished",
+      "description": "When a checklist begins, tells each who has steps in it, once, and when it is finished, the staff administrators, as the app."
     }
   ],
   "requires": {
@@ -702,7 +1034,8 @@
       "people"
     ],
     "optionalApps": [
-      "billing"
+      "billing",
+      "docs"
     ]
   }
 }

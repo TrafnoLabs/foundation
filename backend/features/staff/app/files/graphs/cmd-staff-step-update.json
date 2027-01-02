@@ -1,0 +1,707 @@
+{
+  "id": "cmd-staff-step-update",
+  "name": "staff.step.update",
+  "description": "Changes what is given of the target step of one person's checklist: args {title?, note?, who?, named?, days?, due?, kind?}. A due set here no longer follows the day; an empty one does again. Only staff administrators may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "step.update",
+    "title": "Change a step",
+    "description": "Changes what is given of the target step of one person's checklist: args {title?, note?, who?, named?, days?, due?, kind?}. A due set here no longer follows the day; an empty one does again. Only staff administrators may.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "due": {
+          "type": "string",
+          "description": "By when, 2027-01-11; empty to count it from the day again"
+        },
+        "title": {
+          "type": "string",
+          "description": "What to do"
+        },
+        "note": {
+          "type": "string",
+          "description": "More about it; empty for nothing"
+        },
+        "who": {
+          "type": "string",
+          "description": "person, manager, admins or named"
+        },
+        "named": {
+          "type": "string",
+          "description": "Who does it, by id in the staff directory, when who is named"
+        },
+        "days": {
+          "type": "number",
+          "description": "How many days before the day, below zero, or after it"
+        },
+        "kind": {
+          "type": "string",
+          "description": "do, details (fill in their private details) or policies (confirm the policies); the last two are for the person and tick themselves"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffStep",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "day",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.day ?? \"2027-01-01\")"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; fromPairs(concat(toPairs(fromPairs(concat(toPairs(r ?? {}), map(filter([[\"title\", a.title], [\"note\", a.note], [\"who\", a.who], [\"named\", a.named], [\"kind\", a.kind]], #[1] != nil), [#[0], trim(string(#[1]))]), a.days == nil ? [] : [[\"days\", int(a.days)]]))), a.due != nil \u0026\u0026 string(a.due) != \"\" ? [[\"due\", string(a.due)], [\"moved\", true]] : a.due != nil || a.days != nil ? [[\"moved\", false]] : []))"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[next]"
+      }
+    },
+    {
+      "id": "hFrom",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let y = string(d ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? int(string(d)[:4]) : 2027; string(y - 1) + \"-01-01\""
+      }
+    },
+    {
+      "id": "hTo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "let y = string(d ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? int(string(d)[:4]) : 2027; string(y + 1) + \"-12-31\""
+      }
+    },
+    {
+      "id": "holsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"date\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "hols",
+      "type": "records.query",
+      "title": "The tenant's holidays",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "peopleHoliday",
+        "quiet": true
+      }
+    },
+    {
+      "id": "off",
+      "type": "time.holidays",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "sets",
+      "type": "staff.steps",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args; !may ? \"only a staff administrator does this\" : r == nil ? \"this step is not there any more\" : a.title != nil \u0026\u0026 trim(string(a.title)) == \"\" ? \"say what to do\" : len(string(a.title ?? \"\")) \u003e 200 ? \"what to do holds at most 200 characters\" : len(string(a.note ?? \"\")) \u003e 2000 ? \"a note holds at most 2000 characters\" : a.who != nil \u0026\u0026 !(string(a.who) in [\"person\", \"manager\", \"admins\", \"named\"]) ? \"who is person, manager, admins or named\" : a.kind != nil \u0026\u0026 !(string(a.kind) in [\"do\", \"details\", \"policies\"]) ? \"kind is do, details or policies\"\n  : a.days != nil \u0026\u0026 (float(a.days) != float(int(a.days)) || float(a.days) \u003c -365 || float(a.days) \u003e 365) ? \"give whole days, at most 365 before or after\" : string(a.named ?? \"\") != \"\" \u0026\u0026 !any(people ?? [], string(#._id) == string(a.named)) ? \"whoever does it is somebody in the directory\" : string(next.who ?? \"\") == \"named\" \u0026\u0026 string(next.named ?? \"\") == \"\" ? \"choose who does it\" : string(next.kind ?? \"do\") != \"do\" \u0026\u0026 string(next.who ?? \"person\") != \"person\" ? \"only the person can do this kind of step\" : string(a.due ?? \"\") != \"\" \u0026\u0026 !(string(a.due) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the date is one such as 2027-01-11\" : \"\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = first(sets ?? []); fromPairs(concat([[\"title\", next.title], [\"who\", next.who], [\"kind\", next.kind], [\"days\", next.days], [\"moved\", next.moved == true], [\"due\", string(n?.due ?? \"\")], [\"note\", string(next.note ?? \"\") == \"\" ? nil : next.note], [\"named\", next.who == \"named\" ? next.named : nil]], string(r?.state ?? \"open\") != \"open\" ? [] : [[\"doer\", string(n?.doer ?? \"\") == \"\" ? nil : n.doer]]))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "day",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "next",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "next",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hFrom",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hTo",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "holsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hols",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "hols",
+        "pin": "records"
+      },
+      "to": {
+        "node": "off",
+        "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "hFrom",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "hTo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "dates"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "off"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "sets",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "set",
+        "pin": "sets"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

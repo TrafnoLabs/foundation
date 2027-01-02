@@ -1,0 +1,433 @@
+{
+  "id": "fn-staff-publishPaper",
+  "name": "Publish a policy from its page",
+  "description": "Copies the Docs page of a policy as it is now, as the caller, and publishes the copy with staff.paper.publish. Suggestions nobody has accepted are left out.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "paper",
+            "type": "string",
+            "description": "The policy's id"
+          },
+          {
+            "id": "changes",
+            "type": "string",
+            "optional": true,
+            "description": "What is new"
+          },
+          {
+            "id": "askAgain",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether everybody confirms it again"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p ?? \"\") == \"\" ? \"none\" : string(p)"
+      }
+    },
+    {
+      "id": "get",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "has",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 string(r.page ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "hasIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "page",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.page ?? \"\")"
+      }
+    },
+    {
+      "id": "copy",
+      "type": "docs.copyPage",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{document: file, text: text, hash: hash, changes: string(c ?? \"\"), askAgain: a != false}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.paper.publish"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"choose the page it is written in first\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ok",
+            "type": "bool"
+          },
+          {
+            "id": "suggestions",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "refused",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "refused",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "paper"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "get",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "has",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "page",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "file"
+      },
+      "to": {
+        "node": "args",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "text"
+      },
+      "to": {
+        "node": "args",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "args",
+        "pin": "hash"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "changes"
+      },
+      "to": {
+        "node": "args",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "askAgain"
+      },
+      "to": {
+        "node": "args",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hasIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "suggestions"
+      },
+      "to": {
+        "node": "done",
+        "pin": "suggestions"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "refused"
+      }
+    },
+    {
+      "from": {
+        "node": "hasIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "refused"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    }
+  ]
+}

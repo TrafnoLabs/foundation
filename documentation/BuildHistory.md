@@ -3576,5 +3576,14 @@ Built 2027-01-01 ([Manuscript.md](Manuscript.md) and [Reader.md](Reader.md) › 
 ### Forge 099-178: events an upgrade commits are handled
 Fixed 2027-01-01 ([Live.md](Live.md) › *Changed in forge 099-178*). `project.Projections.ResumeAll`, `project.Resuming` and `wiring.Resume`, which both `serve.go` call. Tests: `go test ./features/wiring -run ChangesAfterARestart`, `go test ./features/apps/installs -run TestAppProjector`.
 
+### Forge 099-169: statuses in another order
+Built 2027-01-01. `tasks.status.move` puts a status elsewhere among its project's ([Tasks.md](Tasks.md) › *Changed in forge 099-169*), and `mui.table` takes `reorder`, a handle on each row that sends `move` ([ServerUI.md](ServerUI.md) › *Changed in forge 099-169*). In later work, drag a table's rows with it rather than with a drag of the page's own.
+
 ### Forge 65d-1: private staff records
 Built 2027-01-01: details, pay and files that only the person and the staff administrators read ([Staff.md](Staff.md) › *Built in forge 65d-1*), and *Erase deleted records* with *Files* ([Records.md](Records.md)). Later parts: what only the app may do after a command starts from a record of ids and a trigger on it, since a command's own job runs as its sender; a rule on a type with `principal.hasRole('staffAdmin', 'tenant')` leaves an owner out on purpose. Tests: `records/data` `TestEraseWithFiles`; Forge's `starter` `TestStaffPrivate`.
+
+### Forge 65e-1: policies to confirm
+Built 2027-01-02: policies with versions that people read and confirm ([Staff.md](Staff.md) › *Built in forge 65e-1*). For every page: `doc.richText` shows a document kept in a record's file field, read-only, with `file`, and `record.form` with `saveUnchanged` lets *Save* be pressed with nothing typed. Later parts: a row rule cannot look up who is in a team, so keep the readers on the record and settle them when the directory changes. Tests: `features/staff` `TestPapers`; Forge's `starter` `TestStaffPapers`.
+
+### Forge 65f-1: checklists for who joins, leaves or changes jobs
+Built 2027-01-02: templates, checklists and their steps ([Staff.md](Staff.md) › *Built in forge 65f-1*). Later parts: who does a step and when comes from the node *Staff steps* (`staff.steps`); a step that ticks itself is ticked in the commit of what was done; whatever follows a person's manager is added to `staff.timeOff.settle`, which now takes checklists and steps too. Tests: `features/staff` `TestSteps`, `TestDueOn`; Forge's `starter` `TestStaffChecklists`.

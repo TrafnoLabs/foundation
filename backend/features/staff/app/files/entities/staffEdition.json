@@ -1,0 +1,115 @@
+{
+  "id": "staffEdition",
+  "name": "Policy version",
+  "description": "A policy as it was published: a copy of its page or a PDF, which never changes, so that it can be told which words somebody confirmed. Read by whoever reads the policy. Made only by staff.paper.publish.",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "paper",
+      "name": "Policy",
+      "type": "relation",
+      "description": "The policy",
+      "relation": {
+        "entity": "staffPaper"
+      },
+      "required": true
+    },
+    {
+      "id": "number",
+      "name": "Version",
+      "type": "number",
+      "description": "1 for the first",
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it was called"
+    },
+    {
+      "id": "document",
+      "name": "Text",
+      "type": "file",
+      "description": "The copy of its Docs page"
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The PDF, when it is one",
+      "maxMB": 25
+    },
+    {
+      "id": "text",
+      "name": "Words",
+      "type": "longText",
+      "description": "The words of the page without formatting; empty for a PDF"
+    },
+    {
+      "id": "hash",
+      "name": "Page then",
+      "type": "text",
+      "description": "The page's hash when it was copied"
+    },
+    {
+      "id": "changes",
+      "name": "What is new",
+      "type": "longText",
+      "description": "What changed, in the words of who published it"
+    },
+    {
+      "id": "askAgain",
+      "name": "Asks everybody",
+      "type": "bool",
+      "description": "Whether those who confirmed an earlier one confirm this one too"
+    },
+    {
+      "id": "askedAt",
+      "name": "Published",
+      "type": "dateTime",
+      "description": "When"
+    },
+    {
+      "id": "askedBy",
+      "name": "Published by",
+      "type": "user",
+      "description": "Who"
+    },
+    {
+      "id": "everybody",
+      "name": "For everybody",
+      "type": "bool",
+      "description": "Whether every member of the tenant reads it, once it is published"
+    },
+    {
+      "id": "readers",
+      "name": "Readers",
+      "type": "json",
+      "description": "The accounts of the people of its teams, who read it once it is published; kept in step with the directory"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPaper",
+      "fields": [
+        "paper"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.paper.add",
+      "staff.paper.update",
+      "staff.paper.publish",
+      "staff.paper.archive",
+      "staff.paper.restore",
+      "staff.paper.delete",
+      "staff.paper.settle"
+    ]
+  },
+  "owner": "app:staff"
+}

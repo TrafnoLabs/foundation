@@ -1,0 +1,73 @@
+{
+  "id": "staffTemplate",
+  "name": "Checklist template",
+  "description": "What is to be done whenever somebody joins, leaves or changes jobs, by whom and how many days before or after the day. Read by the staff administrators. A checklist begun from it keeps its steps when the template changes or is deleted. Changed only by the app's commands (staff.template.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called",
+      "required": true
+    },
+    {
+      "id": "for",
+      "name": "For",
+      "type": "enum",
+      "description": "When it is used",
+      "options": [
+        {
+          "id": "joining",
+          "name": "Somebody joins"
+        },
+        {
+          "id": "leaving",
+          "name": "Somebody leaves"
+        },
+        {
+          "id": "change",
+          "name": "Somebody changes jobs"
+        }
+      ],
+      "default": "joining"
+    },
+    {
+      "id": "steps",
+      "name": "Steps",
+      "type": "json",
+      "description": "At most 50: [{id, title, note, who (person, manager, admins or named), named (who, by id in the directory), days (before the day when below zero, or after it), kind (do, details or policies)}]"
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "bool",
+      "description": "No longer offered"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.template.add",
+      "staff.template.update",
+      "staff.template.setStep",
+      "staff.template.dropStep",
+      "staff.template.copy",
+      "staff.template.archive",
+      "staff.template.restore",
+      "staff.template.delete",
+      "staff.template.addUsual"
+    ]
+  },
+  "owner": "app:staff"
+}

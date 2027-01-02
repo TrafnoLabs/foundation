@@ -1,0 +1,112 @@
+{
+  "id": "staffPaper",
+  "name": "Policy",
+  "description": "A policy of the business, such as the handbook, that its people confirm they have read: what it is called, whom it is for and how long they have. What they read is its latest edition (staffEdition). Read by those it is for once it is published, and by the staff administrators. Changed only by the app's commands (staff.paper.*).",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is called",
+      "required": true
+    },
+    {
+      "id": "about",
+      "name": "About",
+      "type": "text",
+      "description": "What it is about, in a line"
+    },
+    {
+      "id": "page",
+      "name": "Page",
+      "type": "text",
+      "description": "The id of the Docs page it is written in; empty when it is a PDF"
+    },
+    {
+      "id": "teams",
+      "name": "Teams",
+      "type": "json",
+      "description": "The ids of the teams it is for; empty for everybody"
+    },
+    {
+      "id": "within",
+      "name": "Days to confirm",
+      "type": "number",
+      "description": "How many days somebody has to confirm it",
+      "default": 14
+    },
+    {
+      "id": "statement",
+      "name": "What they confirm",
+      "type": "text",
+      "description": "The sentence they press",
+      "default": "I have read this and will follow it."
+    },
+    {
+      "id": "edition",
+      "name": "Edition",
+      "type": "text",
+      "description": "The id of the edition that holds now; empty until it is published"
+    },
+    {
+      "id": "number",
+      "name": "Version",
+      "type": "number",
+      "description": "The number of that edition"
+    },
+    {
+      "id": "publishedAt",
+      "name": "Published",
+      "type": "dateTime",
+      "description": "When that was"
+    },
+    {
+      "id": "hash",
+      "name": "Page then",
+      "type": "text",
+      "description": "The Docs page's hash when it was published: another on the page means that it has changed since"
+    },
+    {
+      "id": "everybody",
+      "name": "For everybody",
+      "type": "bool",
+      "description": "Whether every member of the tenant reads it, once it is published"
+    },
+    {
+      "id": "readers",
+      "name": "Readers",
+      "type": "json",
+      "description": "The accounts of the people of its teams, who read it once it is published; kept in step with the directory"
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "bool",
+      "description": "Nobody is asked any more"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byTitle",
+      "fields": [
+        "title"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.paper.add",
+      "staff.paper.update",
+      "staff.paper.publish",
+      "staff.paper.archive",
+      "staff.paper.restore",
+      "staff.paper.delete",
+      "staff.paper.settle"
+    ]
+  },
+  "owner": "app:staff"
+}

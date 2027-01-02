@@ -1,0 +1,608 @@
+{
+  "id": "staff-onChecklist",
+  "name": "A checklist began or is finished",
+  "description": "When a checklist begins, tells each who has steps in it, once, and when it is finished, the staff administrators, as the app.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffChecklist",
+        "events": [
+          "created",
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffChecklist"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "stepsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"checklist\", op: \"eq\", value: string(id)}, sort: [{field: \"due\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Its steps",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "roles",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"staffAdmin\"]"
+      }
+    },
+    {
+      "id": "admins",
+      "type": "authz.roleHolders",
+      "title": "The staff administrators",
+      "position": {
+        "x": 340,
+        "y": 800
+      }
+    },
+    {
+      "id": "ownRole",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[\"5\"]"
+      }
+    },
+    {
+      "id": "owners",
+      "type": "authz.roleHolders",
+      "title": "The tenant's owners, when there are none",
+      "position": {
+        "x": 340,
+        "y": 1000
+      }
+    },
+    {
+      "id": "deciders",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(a ?? []) \u003e 0 ? a : (b ?? [])"
+      }
+    },
+    {
+      "id": "began",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "n == \"created\""
+      }
+    },
+    {
+      "id": "ended",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "v?.state == \"done\" \u0026\u0026 r?.state == \"done\""
+      }
+    },
+    {
+      "id": "tell",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let wd = [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]; let p = find(people ?? [], string(#._id) == string(r?.person ?? \"\")); let name = string(p?.name ?? \"somebody\"); let d = date(string(r?.day ?? today)); let day = wd[int(d.Weekday())] + \", \" + d.Format(\"January 2\"); let kind = string((r ?? {})[\"for\"] ?? \"joining\"); let past = string(r?.day ?? \"\") \u003c today;\nlet when = kind == \"joining\" ? (past ? \"started on \" : \"starts on \") + day : kind == \"leaving\" ? (past ? \"left on \" : \"leaves on \") + day : \"changes jobs on \" + day;\nended ? [{recipients: deciders ?? [], title: string(r?.name ?? \"\") + \" is finished for \" + name, body: \"All of its steps are done or skipped.\", link: \"workbench:staffChecklist/\" + string(id), key: \"staff:\" + string(id) + \":done\"}]\n : !began || r?.state != \"active\" ? [] : map(uniq(map(steps ?? [], string(#.doer ?? \"\"))), let u = #; let of = filter(steps ?? [], string(#.doer ?? \"\") == u); let n = len(of) == 1 ? \"1 thing to do\" : string(len(of)) + \" things to do\"; let own = u != \"\" \u0026\u0026 u == string(r?.user ?? \"\"); let boss = u != \"\" \u0026\u0026 u == string(r?.approver ?? \"\");\n {recipients: u == \"\" ? (deciders ?? []) : [u], title: own ? (kind == \"joining\" ? n + \" as you start\" : n + \" for yourself: \" + string(r?.name ?? \"\")) : n + \" for \" + name + \", who \" + when, body: join(map(of, string(#.title)), \", \"), link: own || !(boss || u == \"\") ? \"workbench:staff/checklists\" : \"workbench:staffChecklist/\" + string(id), key: \"staff:\" + string(id) + \":\" + (u == \"\" ? \"admins\" : u)})"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "recipients",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "m?.recipients ?? []"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.title ?? \"\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.body ?? \"\""
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.link ?? \"\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "m?.key ?? \"\""
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "kind": "checklist",
+        "app": "staff"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "list",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "stepsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "stepsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "roles",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admins",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "ownRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "owners",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "admins",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "owners",
+        "pin": "users"
+      },
+      "to": {
+        "node": "deciders",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "began",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "ended",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ended",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "ended",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "ended"
+      }
+    },
+    {
+      "from": {
+        "node": "began",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "began"
+      }
+    },
+    {
+      "from": {
+        "node": "deciders",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "deciders"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "recipients",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "title",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "body",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "link",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "key",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    }
+  ]
+}
