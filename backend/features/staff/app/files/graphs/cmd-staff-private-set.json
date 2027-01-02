@@ -269,11 +269,58 @@
       }
     },
     {
+      "id": "stepQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"person\", op: \"eq\", value: string(id)}, {field: \"kind\", op: \"eq\", value: \"details\"}, {field: \"state\", op: \"eq\", value: \"open\"}]}, limit: 50}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Steps that ask for this",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
+      "id": "ticks",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "(\"filledAt\" in keys(w ?? {}) ? w.filledAt != nil : r?.filledAt != nil) ? map(rows ?? [], ({id: string(#._id), set: {state: \"done\", doneAt: string(at), doneBy: string(u)}})) : []"
+      }
+    },
+    {
+      "id": "ticked",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffStep"
+      }
+    },
+    {
       "id": "ownIf",
       "type": "flow.branch",
       "title": "By the person?",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       }
     },
@@ -282,7 +329,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -293,7 +340,7 @@
       "id": "followed",
       "type": "records.writeMany",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -614,6 +661,96 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "stepQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "stepQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticks",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "ticks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticked",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ticked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
         "node": "own",
         "pin": "value"
       },
@@ -624,7 +761,7 @@
     },
     {
       "from": {
-        "node": "many",
+        "node": "ticked",
         "pin": "then"
       },
       "to": {
