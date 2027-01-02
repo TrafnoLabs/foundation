@@ -879,6 +879,7 @@
         "entity:staffEdition.read",
         "entity:staffConfirm.read",
         "entity:staffConfirm.create",
+        "entity:staffTemplate.read",
         "entity:staffChecklist.read",
         "entity:staffStep.read",
         "entity:staffStep.update"
