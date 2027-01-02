@@ -35,6 +35,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/hooks/verify"
 	"github.com/SgtFlame/foundation/backend/features/connectors/oauth/providers"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the type's id.
@@ -145,7 +146,11 @@ func New(st Settings, o Options) (*Session, error) {
 		base = DefaultBase
 	}
 	hc := o.HTTP
-	if hc == nil {
+	switch {
+	case hc != nil:
+	case base != DefaultBase:
+		hc = web.ConnectionClient(60 * time.Second)
+	default:
 		hc = &http.Client{Timeout: 60 * time.Second}
 	}
 	poll := o.Poll
@@ -233,6 +238,9 @@ func (s *Session) send(ctx context.Context, method, u string, body any) (*http.R
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, nil, connectors.Errorf(connectors.CodeUnavailable, "cancelled")
+		}
+		if ce := web.RefusedError("GitHub", err); ce != nil {
+			return nil, nil, ce
 		}
 		return nil, nil, &connectors.Error{Code: connectors.CodeUnavailable, Message: "GitHub did not answer", Retry: true}
 	}

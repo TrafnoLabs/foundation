@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/calendar"
@@ -25,25 +24,14 @@ import (
 // DefaultTimeout bounds one HTTP request to a calendar service.
 const DefaultTimeout = 30 * time.Second
 
-// AllowHostsEnv names the calendar servers on the operator's own network
-// that connections may use, a comma-separated list of host names, each with
-// its port or without.
-const AllowHostsEnv = "FOUNDATION_CALENDAR_ALLOW_HOSTS"
-
-// operatorTransport is the transport every connection shares, over the
-// hosts the operator allows.
-var operatorTransport = sync.OnceValue(func() http.RoundTripper {
-	return web.Transport(web.ParseHosts(os.Getenv(AllowHostsEnv)))
-})
-
 // HTTPClient is the client of a type whose address a person gives: it
 // connects to public addresses, and to the hosts allow names, those of
-// AllowHostsEnv when nil.
+// web.ConnectionsAllowEnv when nil.
 func HTTPClient(allow web.Hosts) *http.Client {
 	if allow != nil {
 		return &http.Client{Timeout: DefaultTimeout, Transport: web.Transport(allow)}
 	}
-	return &http.Client{Timeout: DefaultTimeout, Transport: operatorTransport()}
+	return web.ConnectionClient(DefaultTimeout)
 }
 
 // Errorf is a connector error.
@@ -250,8 +238,8 @@ func Status(code int, what string, detail string) error {
 // Transport turns a failed request into a connector error: a retryable one,
 // unless the address is none a connection may use.
 func Transport(what string, err error) error {
-	if web.Refused(err) {
-		return Errorf(connectors.CodeRefused, "%s: the address is on a private network, which calendars connect to only when the server's operator allows it", what)
+	if ce := web.RefusedError(what, err); ce != nil {
+		return ce
 	}
 	return Errorf(connectors.CodeUnavailable, "%s: the calendar service could not be reached: %v", what, err)
 }

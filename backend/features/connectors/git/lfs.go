@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // Git LFS (forge 393j-2): a large file's bytes are at the host's LFS
@@ -157,6 +158,9 @@ func (l *LFS) send(ctx context.Context, method, url string, body io.Reader, size
 		req.SetBasicAuth(l.user, l.token)
 	}
 	resp, err := l.hc.Do(req)
+	if ce := web.RefusedError("Git LFS", err); ce != nil {
+		return nil, ce
+	}
 	if err != nil {
 		return nil, lfsLost(ctx, what)
 	}

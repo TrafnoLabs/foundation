@@ -11,11 +11,13 @@
 package ssh
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net"
+	"net/url"
 	"path"
 	"regexp"
 	"strconv"
@@ -24,15 +26,18 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/go-git/go-git/v5/plumbing/transport/client"
 	gossh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
+	"golang.org/x/net/proxy"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git/https"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/web"
 )
 
 // TypeID is the type's id.
@@ -219,6 +224,43 @@ func New(tenant uint64, connection string, st Settings, o Options) (*Session, er
 	s.Session = https.NewWith(https.Settings{URL: st.URL, PollSeconds: st.PollSeconds, AllowDefaultBranch: st.AllowDefaultBranch},
 		https.Transport{TypeID: TypeID, Auth: s.auth, CanWrite: true}, https.Options{Files: o.Files, Limits: o.Limits, Poll: o.Poll})
 	return s, nil
+}
+
+// proxyScheme names ConnectionDial to go-git's SSH client, which takes a
+// dialer only as a proxy's.
+const proxyScheme = "axiom-connection"
+
+func init() {
+	proxy.RegisterDialerType(proxyScheme, func(*url.URL, proxy.Dialer) (proxy.Dialer, error) { return dialer{}, nil })
+	client.InstallProtocol("ssh", remote{gossh.DefaultClient})
+}
+
+// dialer is web.ConnectionDial as a proxy's dialer.
+type dialer struct{}
+
+func (dialer) Dial(network, address string) (net.Conn, error) {
+	return dialer{}.DialContext(context.Background(), network, address)
+}
+
+func (dialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return web.ConnectionDial(ctx, 30*time.Second, network, address)
+}
+
+// remote is go-git's SSH client over dialer, for every session.
+type remote struct{ transport.Transport }
+
+func through(ep *transport.Endpoint) *transport.Endpoint {
+	to := *ep
+	to.Proxy = transport.ProxyOptions{URL: proxyScheme + "://dial"}
+	return &to
+}
+
+func (r remote) NewUploadPackSession(ep *transport.Endpoint, auth transport.AuthMethod) (transport.UploadPackSession, error) {
+	return r.Transport.NewUploadPackSession(through(ep), auth)
+}
+
+func (r remote) NewReceivePackSession(ep *transport.Endpoint, auth transport.AuthMethod) (transport.ReceivePackSession, error) {
+	return r.Transport.NewReceivePackSession(through(ep), auth)
 }
 
 // LockedMessage is what a call on a locked connection says.

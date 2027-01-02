@@ -211,9 +211,14 @@ func (d *dialer) DialContext(ctx context.Context, network, address string) (net.
 		}
 	}
 	err = refusedDial{host} // no address at all
+	each := d.net
+	if each.Timeout > 0 && len(addrs) > 1 {
+		// One address that never answers leaves time for the next
+		each.Timeout = max(each.Timeout/time.Duration(len(addrs)), min(2*time.Second, each.Timeout))
+	}
 	for _, a := range addrs {
 		var conn net.Conn
-		if conn, err = d.net.DialContext(ctx, network, net.JoinHostPort(a.Unmap().String(), port)); err == nil {
+		if conn, err = each.DialContext(ctx, network, net.JoinHostPort(a.Unmap().String(), port)); err == nil {
 			return conn, nil
 		}
 	}
