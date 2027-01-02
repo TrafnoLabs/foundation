@@ -1,0 +1,341 @@
+{
+  "id": "cmd-tasks-status-move",
+  "name": "tasks.status.move",
+  "description": "Moves a status (the target) to another place among its project's statuses, which is the order of the board's columns: args {after?, before?}, the status it goes right after, or the one it goes right before. Nothing about its tasks changes. A new task goes in the first status that is to do, and a completed one in the first that is done.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "status.move",
+    "title": "Move a status",
+    "description": "Moves a status (the target) to another place among its project's statuses, which is the order of the board's columns: args {after?, before?}, the status it goes right after, or the one it goes right before. Nothing about its tasks changes. A new task goes in the first status that is to do, and a completed one in the first that is done.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "description": "The id of the status it goes right after; empty to name the one it goes before"
+        },
+        "before": {
+          "type": "string",
+          "description": "The id of the status it goes right before; read only when after is empty"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "tasksStatus",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "title": "The project's other statuses, in order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: string(state?.project ?? \"none\")}, sort: [{field: \"rank\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "statuses",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "place",
+      "type": "data.expression",
+      "title": "The two it goes between",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rest = map(filter(statuses ?? [], string(#._id) != target), string(#._id));\nlet after = trim(string(args.after ?? \"\"));\nlet before = trim(string(args.before ?? \"\"));\nlet at = after != \"\" ? findIndex(rest, # == after) : findIndex(rest, # == before);\n{problem: state == nil ? \"there is no status \" + target\n  : after == \"\" \u0026\u0026 before == \"\" ? \"say which status it goes after, or before\"\n  : after == target || before == target ? \"a status cannot go beside itself\"\n  : at == nil || at \u003c 0 ? \"there is no status \" + (after != \"\" ? after : before) + \" in its project\" : \"\",\n after: at == nil || at \u003c 0 ? \"\" : after != \"\" ? after : at \u003e 0 ? rest[at - 1] : \"\",\n before: at == nil || at \u003c 0 ? \"\" : after == \"\" ? before : at + 1 \u003c len(rest) ? rest[at + 1] : \"\"}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "place.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "place.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "place.after"
+      }
+    },
+    {
+      "id": "before",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "place.before"
+      }
+    },
+    {
+      "id": "move",
+      "type": "records.move",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "tasksStatus",
+        "field": "rank"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statuses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "place",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "place",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "place",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "place",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "after",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "before",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "move",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "move",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "before",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "before"
+      }
+    }
+  ]
+}

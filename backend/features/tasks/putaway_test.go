@@ -2,6 +2,7 @@ package tasks_test
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -112,4 +113,64 @@ func TestTasksHaveAWayOut(t *testing.T) {
 	if state(till) != "active" {
 		t.Error("another project's task went too")
 	}
+}
+
+// Forge 099-169: a project's statuses are put in another order, by its
+// administrators, and only among their own.
+func TestStatusesAreReordered(t *testing.T) {
+	f := setup(t)
+	web := f.newProject(owner, "Website relaunch", []string{strconv.FormatUint(alice, 10)}, nil)
+	other := f.newProject(owner, "Shop", nil, nil)
+	eventually(t, "their grants", 10*time.Second, func() bool { return has(alice, "member", web) && has(owner, "projectAdmin", web) })
+	ws, far := f.statuses(web), f.statuses(other)
+	order := func(want string) {
+		t.Helper()
+		f.settle()
+		at := map[string]string{}
+		var ranks []string
+		for name, id := range ws {
+			r := fmt.Sprint(f.get(tasks.EntityStatus, id)["rank"])
+			at[r] = name
+			ranks = append(ranks, r)
+		}
+		slices.Sort(ranks)
+		var names []string
+		for _, r := range ranks {
+			names = append(names, at[r])
+		}
+		if got := strings.Join(names, ", "); got != want {
+			t.Errorf("the order is %s, not %s", got, want)
+		}
+	}
+	move := func(name string, args map[string]any) {
+		t.Helper()
+		f.okOn(owner, "tasks.status.move", tasks.EntityStatus, ws[name], args)
+	}
+	order("To do, Doing, Review, Done")
+	move("Review", map[string]any{"after": ws["To do"], "before": ws["Doing"]})
+	order("To do, Review, Doing, Done")
+	move("Done", map[string]any{"before": ws["To do"]}) // first
+	order("Done, To do, Review, Doing")
+	move("Done", map[string]any{"after": ws["Doing"]}) // last
+	order("To do, Review, Doing, Done")
+	move("Doing", map[string]any{"after": ws["To do"]}) // right after it, though what follows is not named
+	order("To do, Doing, Review, Done")
+	move("To do", map[string]any{"before": ws["Done"]}) // right before it
+	order("Doing, Review, To do, Done")
+
+	for why, c := range map[string]struct {
+		as   uint64
+		args map[string]any
+	}{
+		"administrator":    {alice, map[string]any{"after": ws["Done"]}},
+		"say which status": {owner, map[string]any{}},
+		"beside itself":    {owner, map[string]any{"after": ws["To do"]}},
+		"in its project":   {owner, map[string]any{"after": far["Done"]}},
+	} {
+		res := f.doAs(user(c.as), "tasks.status.move", ws["To do"], c.args)
+		if said := res.Common.Message + fmt.Sprint(res.Problems); res.Common.Code < 400 || strings.Contains(said, "graph failed") || (c.as == owner && !strings.Contains(said, why)) {
+			t.Errorf("%s: %d %s", why, res.Common.Code, said)
+		}
+	}
+	order("Doing, Review, To do, Done")
 }

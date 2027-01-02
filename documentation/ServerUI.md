@@ -1043,3 +1043,6 @@ A document that nobody may type in (a post's article, a lesson, a page being rea
 
 ## Changed in forge 77i: how long something has been quiet
 `time.stamp` takes `quietAfter`, in minutes: once that long has passed since `value`, when something last moved, it reads *Quiet for 45 minutes* in `quietColor`. It changes by itself each minute. Leave `quietAfter` out while nothing is expected to move. `mui.image` with a `height` and no `cover` now keeps the picture's proportions in its box; a wide one was stretched.
+
+## Changed in forge 099-169: a table's rows put in another order
+`mui.table` takes `reorder`, for rows that have an order of their own, such as by a rank field. Each row, and each card on a phone, gets a handle to drag it by. Pressed, the handle offers *Move up* and *Move down*, and Alt+Up and Alt+Down on it do the same. The table sends `move {id, after, before}`, the keys of the rows it is now between, as `mui.list` does, and keeps the row there for up to five seconds until the rows come back in the new order. There is no handle while `sort` is set or a search is on. Read the rows sorted by their rank, and send a command that moves the record.
