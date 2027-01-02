@@ -114,6 +114,18 @@
       }
     },
     {
+      "id": "priv",
+      "type": "records.get",
+      "title": "Their private records, when the sender may see them",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffPrivate"
+      }
+    },
+    {
       "id": "why",
       "type": "data.expression",
       "position": {
@@ -122,7 +134,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "r == nil ? \"this person is not in the directory any more\" : len(used ?? []) + len(claims ?? []) \u003e 0 ? \"there is time off or a claim of theirs: say that they leave instead, so that it is kept\" : \"\""
+        "expr": "r == nil ? \"this person is not in the directory any more\" : len(used ?? []) + len(claims ?? []) \u003e 0 ? \"there is time off or a claim of theirs: say that they leave instead, so that it is kept\" : priv != nil ? \"private records of theirs are kept: delete those first, or say that they leave instead\" : \"\""
       }
     },
     {
@@ -231,6 +243,16 @@
     {
       "from": {
         "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "priv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
         "pin": "state"
       },
       "to": {
@@ -256,6 +278,16 @@
       "to": {
         "node": "why",
         "pin": "claims"
+      }
+    },
+    {
+      "from": {
+        "node": "priv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "priv"
       }
     },
     {
