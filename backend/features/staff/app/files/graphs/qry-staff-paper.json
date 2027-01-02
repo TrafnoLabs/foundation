@@ -1,0 +1,618 @@
+{
+  "id": "qry-staff-paper",
+  "name": "paper",
+  "description": "One policy to read: params {id, edition? (an earlier version, by id; the one that holds now when left out)}. {paper: {id, title, about, teams (ids), within, statement, page, number, archived} (null when it is not there or not for the caller), edition: {id, number, title, document, file, changes, at, byName} (null while it is not published), editions: [{id, number, at, changes, askAgain}] the latest first, asks: {state, due, at, number} (how the caller stands with it; null when it is not for them), confirmId (the target of staff.paper.confirm), mayChange, pageTitle and changed (whether the page in Docs has changed since), for a staff administrator}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "paper",
+    "title": "A policy",
+    "description": "One policy to read: params {id, edition? (an earlier version, by id; the one that holds now when left out)}. {paper: {id, title, about, teams (ids), within, statement, page, number, archived} (null when it is not there or not for the caller), edition: {id, number, title, document, file, changes, at, byName} (null while it is not published), editions: [{id, number, at, changes, askAgain}] the latest first, asks: {state, due, at, number} (how the caller stands with it; null when it is not for them), confirmId (the target of staff.paper.confirm), mayChange, pageTitle and changed (whether the page in Docs has changed since), for a staff administrator}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The policy, by id"
+        },
+        "edition": {
+          "type": "string",
+          "description": "An earlier version, by id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "edition",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "(id ?? \"\") == \"\" ? \"none\" : id"
+      }
+    },
+    {
+      "id": "get",
+      "type": "records.get",
+      "title": "The policy",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPaper"
+      }
+    },
+    {
+      "id": "papers",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r == nil ? [] : [r]"
+      }
+    },
+    {
+      "id": "edQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"paper\", op: \"eq\", value: id}, sort: [{field: \"number\", desc: true}], limit: 500, fields: [\"paper\", \"number\", \"title\", \"document\", \"file\", \"changes\", \"askAgain\", \"askedAt\", \"askedBy\"]}"
+      }
+    },
+    {
+      "id": "eds",
+      "type": "records.query",
+      "title": "Its versions",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffEdition"
+      }
+    },
+    {
+      "id": "conQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"paper\", op: \"eq\", value: id}, {field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "cons",
+      "type": "records.query",
+      "title": "What the caller confirmed",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffConfirm"
+      }
+    },
+    {
+      "id": "self",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(people ?? [], me != \"\" \u0026\u0026 string(#.user ?? \"\") == me)"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "staff.papers",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "pagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], filter(map(ps ?? [], string(#.page ?? \"\")), # != \"\"))}, limit: 500, fields: [\"hash\", \"title\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "title": "Their pages in Docs",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage",
+        "quiet": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let users = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\"), [string(#.user), string(#.name)])); let e = string(want ?? \"\") == \"\" ? find(eds ?? [], string(#._id) == string(r?.edition ?? \"\")) : find(eds ?? [], string(#._id) == want); let a = first(rows ?? []);\n{paper: r == nil ? nil : {id: string(r._id), title: string(r.title), about: string(r.about ?? \"\"), teams: r.teams ?? [], within: int(r.within ?? 14), statement: string(r.statement ?? \"\"), page: string(r.page ?? \"\"), number: int(r.number ?? 0), archived: r.archived == true},\n edition: e == nil ? nil : {id: string(e._id), number: int(e.number), title: string(e.title ?? \"\"), document: e.document, file: e.file, changes: string(e.changes ?? \"\"), at: string(e.askedAt ?? \"\"), byName: string(users[string(e.askedBy ?? \"\")] ?? \"A staff administrator\")},\n editions: map(eds ?? [], ({id: string(#._id), number: int(#.number), at: string(#.askedAt ?? \"\"), changes: string(#.changes ?? \"\"), askAgain: #.askAgain == true})),\n asks: a == nil ? nil : {state: a.state, due: a.due, at: a.at, number: a.number}, confirmId: r == nil || len(self ?? []) == 0 ? \"\" : string(r.edition ?? \"\") + \"-\" + string(self[0]._id), mayChange: may, pageTitle: may ? string(first(pages ?? [])?.title ?? \"\") : \"\", changed: may \u0026\u0026 r != nil \u0026\u0026 string(r.page ?? \"\") != \"\" \u0026\u0026 int(r.number ?? 0) \u003e 0 \u0026\u0026 any(pages ?? [], string(#._id) == string(r.page) \u0026\u0026 !(string(#.hash ?? \"\") in [\"\", string(r.hash ?? \"\")]))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "get",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "papers",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "edQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "conQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "conQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cons",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "self",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "self",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "self",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "papers"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "editions"
+      }
+    },
+    {
+      "from": {
+        "node": "cons",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "confirms"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "papers",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "pagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "edition"
+      },
+      "to": {
+        "node": "out",
+        "pin": "want"
+      }
+    },
+    {
+      "from": {
+        "node": "eds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "eds"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "self",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "self"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

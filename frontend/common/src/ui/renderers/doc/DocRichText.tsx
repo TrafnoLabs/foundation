@@ -9,17 +9,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Box, Typography } from '@mui/material'
-import { EditorContent, useEditor } from '@tiptap/react'
-import type { EditorView } from '@tiptap/pm/view'
 import { Collab } from '../../../services/Collab.ts'
 import { useCollabSession, useCollabState } from '../../../editors/markdown/collab/useCollabSession.ts'
 import { richTextContent } from '../../../editors/richtext/content.ts'
-import { contentSx } from '../../../editors/richtext/contentSx.ts'
-import { baseExtensions } from '../../../editors/richtext/extensions.ts'
-import { enteredLink, pressedLink } from '../../../editors/richtext/linkPress.ts'
-import { followLink } from '../../../editors/richtext/followLink.ts'
 import { RichTextView, type RichTextMode, type RichTextSelection } from '../../../editors/richtext/RichTextView.tsx'
-import { defaultStyles } from '../../../editors/richtext/styles.ts'
 import type { SlashItem } from '../../../editors/richtext/blockOps.ts'
 import type { BlockCommand } from '../../../editors/richtext/BlockChrome.tsx'
 import { openWorkbenchLink } from '../../../workbench/links.ts'
@@ -33,6 +26,8 @@ import { revealPassage } from '../../../editors/richtext/reveal.ts'
 import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
 import { shownOf, type Shown } from '../../../editors/richtext/find.ts'
 import { keeperOf, type KeeperInfo } from '../../../editors/richtext/keepers.ts'
+import { docFileOf, FileRichText } from './FileRichText.tsx'
+import { StaticRichText } from './StaticRichText.tsx'
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
 
@@ -97,12 +92,12 @@ export default function DocRichText(p: RendererProps) {
     ? (p.props.people as Person[])
     : [...members].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name))
   const room = roomOf(p.props.room)
-  if (!room && !str(p.props.page) && !str(p.props.entity) && !str(p.props.id) && p.props.value && typeof p.props.value === 'object') {
-    // A reader's links open (forge 170j-7: a lesson's article): a
-    // workbench: link in Axiom, an outside one in a new tab
-    return <StaticRichText value={p.props.value as Record<string, unknown>} minHeight={minHeight} maxHeight={maxHeight}
-      onLink={(href) => (href.startsWith('workbench:') && host.registry ? openWorkbenchLink(host.registry, href) : false)} />
-  }
+  // A reader's links open (forge 170j-7: a lesson's article): a workbench:
+  // link in Axiom, an outside one in a new tab
+  const reads = { minHeight, maxHeight, onLink: (href: string) => (href.startsWith('workbench:') && host.registry ? openWorkbenchLink(host.registry, href) : false) }
+  const file = docFileOf(p.props.file)
+  if (file) return <FileRichText file={file} {...reads} />
+  if (!room && !str(p.props.page) && !str(p.props.entity) && !str(p.props.id) && p.props.value && typeof p.props.value === 'object') return <StaticRichText value={p.props.value as Record<string, unknown>} {...reads} />
   return (
     <RichTextField entity={str(p.props.entity)} id={str(p.props.id)} field={str(p.props.field)} mode={mode}
       page={str(p.props.page) || undefined} room={room} people={people}
@@ -185,35 +180,4 @@ function roomOf(v: unknown): { kind: string; ref: Record<string, unknown> } | un
   if (!v || typeof v !== 'object') return undefined
   const r = v as { kind?: unknown; ref?: unknown }
   return typeof r.kind === 'string' && r.kind !== '' && r.ref && typeof r.ref === 'object' ? { kind: r.kind, ref: r.ref as Record<string, unknown> } : undefined
-}
-
-// A document shown read-only, such as a committed version
-function StaticRichText({ value, minHeight, maxHeight, onLink }: { value: Record<string, unknown>; minHeight?: number; maxHeight?: number; onLink?(href: string): boolean | Promise<boolean> }) {
-  const follow = useRef(onLink)
-  follow.current = onLink
-  const press = (view: EditorView, href: string | undefined): boolean => {
-    if (!href) return false
-    void followLink(view, href, '', { onLink: follow.current })
-    return true
-  }
-  const editor = useEditor({
-    extensions: baseExtensions(), editable: false, content: value,
-    editorProps: {
-      // A link opens what it names: through onLink, else an outside page in a new tab
-      handleClick: (view, _pos, event) => press(view, pressedLink(event.target)),
-      handleDOMEvents: { click: (view, event) => press(view, enteredLink(event)) && (event.preventDefault(), true) },
-    },
-  }, [])
-  const key = JSON.stringify(value)
-  useEffect(() => {
-    if (editor && !editor.isDestroyed) editor.commands.setContent(JSON.parse(key) as Record<string, unknown>, false)
-  }, [editor, key])
-  return (
-    <Box sx={(theme) => {
-      const content = contentSx(theme, defaultStyles)
-      return { minHeight, maxHeight, overflow: 'auto', ...content, '& .ProseMirror a': { ...content['& .ProseMirror a'], cursor: 'pointer' } }
-    }} data-doc-richtext-static>
-      <EditorContent editor={editor} />
-    </Box>
-  )
 }
