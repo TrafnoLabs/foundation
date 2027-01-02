@@ -302,3 +302,7 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 ## Changed in forge 77h-5: work that goes quiet
 
 **`tasksProject.quietAfter`** (*Say when work goes quiet, after minutes*, empty by default) is after how many minutes without a change a task in a status of the category Doing counts as quiet. It is a wish a view keeps to: the library sends nothing and changes nothing. A change is one of the task, its steps or its comments. `tasks.project.copy` keeps it. Tasks' board shows it (Forge `TaskboardApp.md`).
+
+## Changed in forge 099-169: statuses in another order
+
+**`tasks.status.move {after?, before?}`** (the target a status) puts it right after another of its project, or, with `after` empty, right before one. The one on its other side is found by the command, so whatever was added there meanwhile stays outside. It needs `entity:tasksStatus.update`, which a project's administrators and a Tasks manager have. The order is the board's columns'; it also says which status is the first that is to do, where a new task goes, and the first that is done, where a completed one does. Test: `TestStatusesAreReordered`.
